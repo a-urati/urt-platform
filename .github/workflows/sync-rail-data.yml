@@ -2,13 +2,10 @@ name: Build National Rail Stations Dataset
 
 on:
   schedule:
-    # 毎月1日 02:00 JST (UTC 17:00) に自動実行
     - cron: '0 17 1 * *'
-  # GitHubの画面から「Run workflow」ボタンでいつでも手動実行可能にする
   workflow_dispatch:
 
 permissions:
-  # GitHub標準のトークンでリポジトリへの書き込みを許可（追加のログイン設定不要）
   contents: write
 
 jobs:
@@ -26,12 +23,11 @@ jobs:
       - name: Download MLIT Rail Data (N02) and Municipality Boundaries
         run: |
           mkdir -p tmp_data
-          # 国土交通省 国土数値情報 鉄道データ（N02-25_GML.zip: 令和7年12月時点の全国データ）
           curl -fL "https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-25/N02-25_GML.zip" -o tmp_data/n02.zip
           unzip -q tmp_data/n02.zip -d tmp_data/n02
 
-          # 全国市区町村境界GeoJSON（muni_code 判定用・軽量版）
-          curl -fL "https://raw.githubusercontent.com/niiyz/JapanCityGeoJson/master/geojson/prefectures.json" -o tmp_data/munis.json || echo "Muni fallback"
+          # 全国市区町村GeoJSON（N03_007 5桁JISコード付き）を取得
+          curl -fL "https://raw.githubusercontent.com/smartnews-smri/japan-topography/main/data/municipality/geojson/s0010/N03-21_210101.json" -o tmp_data/munis.json
 
       - name: Convert to NTF Lightweight JSON
         run: |
@@ -44,7 +40,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # 'data' ブランチが存在しなければ作成して切り替え
           git fetch origin data || true
           if git show-ref --verify --quiet refs/remotes/origin/data; then
             git checkout -B data origin/data
@@ -59,9 +54,6 @@ jobs:
 
           git add rail/mlit_stations.json
           if ! git diff --staged --quiet; then
-            git commit -m "chore(data): update national rail stations dataset [skip ci]"
+            git commit -m "chore(data): update national rail stations with muni_code [skip ci]"
             git push origin data
-            echo "Published updated dataset to 'data' branch."
-          else
-            echo "No changes in station dataset."
           fi
