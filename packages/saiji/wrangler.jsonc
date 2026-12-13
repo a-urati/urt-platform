@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "saiji-app",
+  "main": "src/index.ts",
+  "compatibility_date": "2024-11-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "services": [
+    {
+      "binding": "NTF",
+      "service": "ntf-core",
+      "entrypoint": "NtfService"
+    }
+  ]
+}
