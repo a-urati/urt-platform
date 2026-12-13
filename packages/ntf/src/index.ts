@@ -2,6 +2,48 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { Env, PrefCoverage, MuniCoverage, StopRecord } from './types';
 import { runScheduledDataSync } from './updater';
 
+type NtfEnv = Env & {
+  ADMIN_TOKEN?: string;
+};
+
+/**
+ * タイミング攻撃を防ぐ定数時間での文字列比較
+ */
+function isValidToken(provided: string | null, expected: string): boolean {
+  if (!provided || provided.length !== expected.length) {
+    return false;
+  }
+  const encoder = new TextEncoder();
+  return crypto.subtle.timingSafeEqual(
+    encoder.encode(provided),
+    encoder.encode(expected)
+  );
+}
+
+/**
+ * /debug/* エンドポイント用の認証チェック
+ * - ローカル開発（ADMIN_TOKEN 未設定）時は通過
+ * - 本番（ADMIN_TOKEN 設定済み）時は Authorization ヘッダまたは token クエリを検証
+ */
+function checkDebugAuth(request: Request, url: URL, env: NtfEnv): Response | null {
+  if (!env.ADMIN_TOKEN) {
+    return null;
+  }
+
+  const authHeader = request.headers.get('Authorization');
+  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const providedToken = bearerToken || url.searchParams.get('token');
+
+  if (!isValidToken(providedToken, env.ADMIN_TOKEN)) {
+    return new Response('Unauthorized', {
+      status: 401,
+      headers: { 'WWW-Authenticate': 'Bearer realm="ntf-debug"' },
+    });
+  }
+
+  return null;
+}
+
 // 1. 実際のDB検索・集計ロジックを持つ通常クラス（どこからでも new できる）
 class NtfLogic {
   constructor(private env: Env) {}
@@ -164,44 +206,53 @@ export default {
     ctx.waitUntil(runScheduledDataSync(env));
   },
 
-async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: NtfEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    const logic = new NtfLogic(env);
 
-    // 1. 全国47都道府県サマリ（例: /debug/coverage）
-    if (url.pathname === '/debug/coverage') {
-      const data = await logic.getPrefectureCoverage();
-      return Response.json(data);
-    }
+    // /debug/* 配下へのアクセスはすべて認証を強制
+    if (url.pathname.startsWith('/debug/')) {
+      const authError = checkDebugAuth(request, url, env);
+      if (authError) return authError;
 
-    // 2. 都道府県内の市区町村ドリルダウン（例: /debug/coverage/13）
-    if (url.pathname.startsWith('/debug/coverage/')) {
-      const prefCode = url.pathname.split('/').pop() ?? '13';
-      const data = await logic.getMunicipalityCoverage(prefCode);
-      return Response.json(data);
-    }
+      const logic = new NtfLogic(env);
 
-    // 3. 未対応エリアへの投票テスト（例: /debug/vote?pref=27&muni=27127）
-    if (url.pathname === '/debug/vote') {
-      const prefCode = url.searchParams.get('pref') ?? '27';
-      const muniCode = url.searchParams.get('muni') ?? '27127';
-      const res = await logic.voteMunicipalityRequest(prefCode, muniCode);
-      return Response.json(res);
-    }
+      // 1. 全国47都道府県サマリ（例: /debug/coverage）
+      if (url.pathname === '/debug/coverage') {
+        const data = await logic.getPrefectureCoverage();
+        return Response.json(data);
+      }
 
-    // 4. 最寄り駅・バス停検索テスト（例: /debug/nearest?lat=35.7027&lng=139.5608&radius=1.5）
-    if (url.pathname === '/debug/nearest') {
-      const lat = Number(url.searchParams.get('lat') ?? '35.7027');
-      const lng = Number(url.searchParams.get('lng') ?? '139.5608');
-      const radius = Number(url.searchParams.get('radius') ?? '1.5');
-      const data = await logic.findNearestStops(lat, lng, radius);
-      return Response.json(data);
-    }
+      // 2. 都道府県内の市区町村ドリルダウン（例: /debug/coverage/13）
+      if (url.pathname.startsWith('/debug/coverage/')) {
+        const prefCode = url.pathname.split('/').pop() ?? '13';
+        const data = await logic.getMunicipalityCoverage(prefCode);
+        return Response.json(data);
+      }
 
-    // 5. Cronバッチの手動実行テスト
-    if (url.pathname === '/debug/sync') {
-      await runScheduledDataSync(env);
-      return new Response('Sync triggered');
+      // 3. 未対応エリアへの投票テスト（例: /debug/vote?pref=27&muni=27127）
+      if (url.pathname === '/debug/vote') {
+        const prefCode = url.searchParams.get('pref') ?? '27';
+        const muniCode = url.searchParams.get('muni') ?? '27127';
+        const res = await logic.voteMunicipalityRequest(prefCode, muniCode);
+        return Response.json(res);
+      }
+
+      // 4. 最寄り駅・バス停検索テスト（例: /debug/nearest?lat=35.7027&lng=139.5608&radius=1.5）
+      if (url.pathname === '/debug/nearest') {
+        const lat = Number(url.searchParams.get('lat') ?? '35.7027');
+        const lng = Number(url.searchParams.get('lng') ?? '139.5608');
+        const radius = Number(url.searchParams.get('radius') ?? '1.5');
+        const data = await logic.findNearestStops(lat, lng, radius);
+        return Response.json(data);
+      }
+
+      // 5. Cronバッチの手動実行テスト
+      if (url.pathname === '/debug/sync') {
+        await runScheduledDataSync(env);
+        return new Response('Sync triggered');
+      }
+
+      return new Response('Not Found', { status: 404 });
     }
 
     return new Response('NTF Core Worker is running.', { status: 200 });
