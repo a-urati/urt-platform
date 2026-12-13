@@ -4,18 +4,24 @@
   "main": "src/index.ts",
   "compatibility_date": "2024-11-27",
   "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "app.urt-lab.net/saiji*",
+      "zone_name": "urt-lab.net"
+    }
+  ],
   "services": [
     {
       "binding": "NTF",
       "service": "ntf-core",
       "entrypoint": "NtfService"
-	  },
+    }
   ],
   "d1_databases": [
-  {
-    "binding": "DB",
-    "database_name": "urt-ntf-db",
-    "database_id": "d147bb61-5196-4977-93eb-fc9c146eddb8"
-  }
-]
+    {
+      "binding": "DB",
+      "database_name": "urt-ntf-db",
+      "database_id": "d147bb61-5196-4977-93eb-fc9c146eddb8"
+    }
+  ]
 }
