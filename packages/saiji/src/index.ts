@@ -126,4 +126,24 @@ app.post('/saiji/api/events', async (c) => {
   }
 });
 
+// 8. バッチ同期・自動有効化の手動トリガー（RPC経由）
+app.post('/saiji/api/admin/sync', async (c) => {
+  if (c.env.ADMIN_TOKEN) {
+    const authHeader = c.req.header('Authorization') || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+    const token = bearer || c.req.header('X-Admin-Token') || '';
+    if (token !== c.env.ADMIN_TOKEN) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+  }
+  const result = await c.env.NTF.triggerSync();
+  return c.json(result);
+});
+
+// 9. 自動有効化履歴の取得（RPC経由）
+app.get('/saiji/api/admin/activations', async (c) => {
+  const logs = await c.env.NTF.getRecentActivations(20);
+  return c.json(logs);
+});
+
 export default app;

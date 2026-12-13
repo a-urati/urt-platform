@@ -21,6 +21,8 @@ export interface NtfRpcService {
     radiusKm?: number,
     limit?: number
   ): Promise<NearestStopResult[]>;
+  triggerSync(): Promise<unknown>;
+  getRecentActivations(limit?: number): Promise<unknown[]>;
 }
 
 export interface SaijiBindings {

@@ -22,8 +22,6 @@ function isValidToken(provided: string | null, expected: string): boolean {
 
 /**
  * /debug/* エンドポイント用の認証チェック
- * - ローカル開発（ADMIN_TOKEN 未設定）時は通過
- * - 本番（ADMIN_TOKEN 設定済み）時は Authorization ヘッダまたは token クエリを検証
  */
 function checkDebugAuth(request: Request, url: URL, env: NtfEnv): Response | null {
   if (!env.ADMIN_TOKEN) {
@@ -44,7 +42,7 @@ function checkDebugAuth(request: Request, url: URL, env: NtfEnv): Response | nul
   return null;
 }
 
-// 1. 実際のDB検索・集計ロジックを持つ通常クラス（どこからでも new できる）
+// 1. 実際のDB検索・集計ロジックを持つ通常クラス
 class NtfLogic {
   constructor(private env: Env) {}
 
@@ -82,7 +80,7 @@ class NtfLogic {
       const catalogBus = sr?.catalog_bus_operators ?? 0;
 
       let status: PrefCoverage['status'] = 'rail_only';
-      if (activeBus > 0) status = 'active';
+      if (activeBus > 0 || (sr?.active_bus_operators ?? 0) > 0) status = 'active';
       else if (catalogBus > 0) status = 'requestable';
 
       coverageList.push({
@@ -131,7 +129,11 @@ class NtfLogic {
     }));
   }
 
-  async voteMunicipalityRequest(prefCode: string, muniCode: string): Promise<{ vote_count: number; threshold: number }> {
+  async voteMunicipalityRequest(
+    prefCode: string,
+    muniCode: string,
+    _voterHash?: string
+  ): Promise<{ vote_count: number; threshold: number }> {
     const now = new Date().toISOString();
     await this.env.DB.prepare(`
       INSERT INTO area_requests (muni_code, pref_code, vote_count, updated_at)
@@ -172,6 +174,28 @@ class NtfLogic {
       .sort((a, b) => a.distance_km - b.distance_km)
       .slice(0, limit);
   }
+
+  async getRecentActivations(limit = 20) {
+    const { results } = await this.env.DB.prepare(`
+      SELECT id, pref_code, muni_code, vote_count, threshold, activated_sources_json, activated_at
+      FROM ntf_activation_logs
+      ORDER BY activated_at DESC
+      LIMIT ?
+    `).bind(limit).all<{
+      id: string;
+      pref_code: string;
+      muni_code: string;
+      vote_count: number;
+      threshold: number;
+      activated_sources_json: string;
+      activated_at: string;
+    }>();
+
+    return results.map((r) => ({
+      ...r,
+      activated_sources: JSON.parse(r.activated_sources_json || '[]'),
+    }));
+  }
 }
 
 // 2. 他のWorker（saiji / hlutn）からRPCで呼び出すための公開窓口
@@ -182,11 +206,17 @@ export class NtfService extends WorkerEntrypoint<Env> {
   async getMunicipalityCoverage(prefCode: string) {
     return new NtfLogic(this.env).getMunicipalityCoverage(prefCode);
   }
-  async voteMunicipalityRequest(prefCode: string, muniCode: string) {
-    return new NtfLogic(this.env).voteMunicipalityRequest(prefCode, muniCode);
+  async voteMunicipalityRequest(prefCode: string, muniCode: string, voterHash?: string) {
+    return new NtfLogic(this.env).voteMunicipalityRequest(prefCode, muniCode, voterHash);
   }
   async findNearestStops(lat: number, lng: number, radiusKm = 2.0, limit = 10) {
     return new NtfLogic(this.env).findNearestStops(lat, lng, radiusKm, limit);
+  }
+  async getRecentActivations(limit = 20) {
+    return new NtfLogic(this.env).getRecentActivations(limit);
+  }
+  async triggerSync() {
+    return runScheduledDataSync(this.env);
   }
 }
 
@@ -209,7 +239,6 @@ export default {
   async fetch(request: Request, env: NtfEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
-    // /debug/* 配下へのアクセスはすべて認証を強制
     if (url.pathname.startsWith('/debug/')) {
       const authError = checkDebugAuth(request, url, env);
       if (authError) return authError;
@@ -229,10 +258,10 @@ export default {
         return Response.json(data);
       }
 
-      // 3. 未対応エリアへの投票テスト（例: /debug/vote?pref=27&muni=27127）
+      // 3. 未対応エリアへの投票テスト（例: /debug/vote?pref=27&muni=27109）
       if (url.pathname === '/debug/vote') {
         const prefCode = url.searchParams.get('pref') ?? '27';
-        const muniCode = url.searchParams.get('muni') ?? '27127';
+        const muniCode = url.searchParams.get('muni') ?? '27109';
         const res = await logic.voteMunicipalityRequest(prefCode, muniCode);
         return Response.json(res);
       }
@@ -246,10 +275,16 @@ export default {
         return Response.json(data);
       }
 
-      // 5. Cronバッチの手動実行テスト
+      // 5. Cronバッチの手動実行テスト（昇格した自治体・同期結果をJSON返却）
       if (url.pathname === '/debug/sync') {
-        await runScheduledDataSync(env);
-        return new Response('Sync triggered');
+        const summary = await runScheduledDataSync(env);
+        return Response.json(summary);
+      }
+
+      // 6. 自動有効化履歴の確認（例: /debug/activations）
+      if (url.pathname === '/debug/activations') {
+        const logs = await logic.getRecentActivations(20);
+        return Response.json(logs);
       }
 
       return new Response('Not Found', { status: 404 });
