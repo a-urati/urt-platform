@@ -2,16 +2,18 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ntf-core",
   "main": "src/index.ts",
-  "compatibility_date": "2026-12-01",
-  // 毎日深夜 3:15 (JST = UTC 18:15) に自動更新バッチを起動
+  "compatibility_date": "2024-11-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
   "triggers": {
-    "crons": ["15 18 * * *"]
+    "crons": ["0 18 * * *"]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "ntf-db",
-      "database_id": "d147bb61-5196-4977-93eb-fc9c146eddb8" // npx wrangler d1 create ntf-db で取得したIDに置換
+      "database_id": "d147bb61-5196-4977-93eb-fc9c146eddb8",
+      "migrations_dir": "migrations"
     }
   ]
 }

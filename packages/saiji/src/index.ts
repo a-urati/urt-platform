@@ -1,41 +1,119 @@
 import { Hono } from 'hono';
+import { basicAuth } from 'hono/basic-auth';
 import { renderSaijiHtml } from './ui';
 import {
   SaijiBindings,
-  listEvents,
+  listGenres,
+  discoverNearby,
   getEventWithAccess,
   createEventWithVenue,
 } from './events';
 
-const app = new Hono<{ Bindings: SaijiBindings }>();
+type AppBindings = SaijiBindings & {
+  PREVIEW_USER?: string;
+  PREVIEW_PASS?: string;
+};
 
-async function computeVoterHash(ip: string, ua: string, muniCode: string): Promise<string> {
-  const raw = `urt-saiji-vote-v1:${ip}:${ua}:${muniCode}`;
+const app = new Hono<{ Bindings: AppBindings }>();
+
+function isValidToken(provided: string, expected: string): boolean {
+  if (!provided || provided.length !== expected.length) {
+    return false;
+  }
+  const encoder = new TextEncoder();
+  return crypto.subtle.timingSafeEqual(
+    encoder.encode(provided),
+    encoder.encode(expected)
+  );
+}
+
+async function computeClientHash(ip: string, ua: string, salt: string): Promise<string> {
+  const raw = `${salt}:${ip}:${ua}`;
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
   return Array.from(new Uint8Array(buf))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
 
-// ルートまたは /saiji 配下でUI画面を配信
+app.use('*', async (c, next) => {
+  await next();
+  c.res.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  c.res.headers.set('X-Content-Type-Options', 'nosniff');
+  c.res.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+});
+
+app.use('*', async (c, next) => {
+  if (!c.env.PREVIEW_USER || !c.env.PREVIEW_PASS) {
+    return next();
+  }
+
+  const cache =
+    typeof caches !== 'undefined'
+      ? (caches as unknown as { default?: Cache }).default
+      : undefined;
+
+  const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || 'local-dev';
+  const ua = c.req.header('User-Agent') || 'unknown';
+  const clientHash = await computeClientHash(ip, ua, 'urt-saiji-auth-rl-v1');
+  const failKey = new Request(`https://auth-rl.urt-lab.internal/${clientHash}`);
+
+  let failCount = 0;
+  if (cache) {
+    const hit = await cache.match(failKey);
+    if (hit) {
+      failCount = Number(await hit.text()) || 0;
+      if (failCount >= 20) {
+        return c.text('Too Many Failed Attempts. Please wait 10 minutes.', 429, {
+          'Retry-After': '600',
+        });
+      }
+    }
+  }
+
+  const auth = basicAuth({
+    username: c.env.PREVIEW_USER,
+    password: c.env.PREVIEW_PASS,
+    realm: 'saiji-preview',
+  });
+
+  const authResult = await auth(c, next);
+
+  if (cache && c.res.status === 401) {
+    await cache.put(
+      failKey,
+      new Response(String(failCount + 1), {
+        headers: { 'Cache-Control': 'public, max-age=600' },
+      })
+    );
+  }
+
+  return authResult;
+});
+
+function checkAdminAuth(headerAuth: string | undefined, headerToken: string | undefined, expected: string | undefined): boolean {
+  if (!expected) return true;
+  const bearer = headerAuth && headerAuth.startsWith('Bearer ') ? headerAuth.slice(7).trim() : '';
+  const provided = bearer || (headerToken || '').trim();
+  return isValidToken(provided, expected);
+}
+
 app.get('/', (c) => c.html(renderSaijiHtml()));
 app.get('/saiji', (c) => c.html(renderSaijiHtml()));
 app.get('/saiji/', (c) => c.html(renderSaijiHtml()));
 
-// 1. 全国47都道府県カバー率サマリ（Service Binding RPC経由）
 app.get('/saiji/api/coverage', async (c) => {
   const data = await c.env.NTF.getPrefectureCoverage();
   return c.json(data);
 });
 
-// 2. 都道府県内の市区町村ドリルダウン
 app.get('/saiji/api/coverage/:prefCode', async (c) => {
   const prefCode = c.req.param('prefCode');
   const data = await c.env.NTF.getMunicipalityCoverage(prefCode);
   return c.json(data);
 });
 
-// 3. バス路線追加リクエスト投票（重複投票防止付き）
 app.post('/saiji/api/vote', async (c) => {
   const body = await c.req.json<{ prefCode: string; muniCode: string }>();
   if (!body.prefCode || !body.muniCode) {
@@ -44,9 +122,8 @@ app.post('/saiji/api/vote', async (c) => {
 
   const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || 'local-dev';
   const ua = c.req.header('User-Agent') || 'unknown';
-  const voterHash = await computeVoterHash(ip, ua, body.muniCode);
+  const voterHash = await computeClientHash(ip, ua, `urt-saiji-vote-v1:${body.muniCode}`);
 
-  // Cloudflare Cache API によるエッジレベルの重複連打防止（ローカルdevではcaches.defaultが未定義の場合があるためガード）
   const cache = typeof caches !== 'undefined' ? (caches as unknown as { default?: Cache }).default : undefined;
   const cacheKey = new Request(`https://vote-guard.urt-lab.internal/${voterHash}`);
   if (cache) {
@@ -71,7 +148,6 @@ app.post('/saiji/api/vote', async (c) => {
   return c.json(result);
 });
 
-// 4. 催事会場周辺の最寄り駅・バス停検索
 app.get('/saiji/api/nearest', async (c) => {
   const lat = Number(c.req.query('lat') ?? '35.7027');
   const lng = Number(c.req.query('lng') ?? '139.5608');
@@ -80,17 +156,45 @@ app.get('/saiji/api/nearest', async (c) => {
   return c.json(data);
 });
 
-// 5. 催事一覧・条件検索API
-app.get('/saiji/api/events', async (c) => {
-  const pref = c.req.query('pref');
-  const category = c.req.query('category');
-  const q = c.req.query('q');
-  const date = c.req.query('date');
-  const events = await listEvents(c.env.DB, { pref, category, q, date });
-  return c.json(events);
+app.get('/saiji/api/genres', async (c) => {
+  const genres = await listGenres(c.env.DB);
+  return c.json(genres);
 });
 
-// 6. 催事詳細 ＋ 会場周辺の最寄り駅・バス停一括取得API
+app.get('/saiji/api/discover', async (c) => {
+  const latStr = c.req.query('lat');
+  const lngStr = c.req.query('lng');
+  const lat = latStr !== undefined && latStr !== '' ? Number(latStr) : undefined;
+  const lng = lngStr !== undefined && lngStr !== '' ? Number(lngStr) : undefined;
+  const radiusKm = Number(c.req.query('radius') ?? '15');
+  const genreId = c.req.query('genre') || undefined;
+  const venueId = c.req.query('venue') || undefined;
+  const brandId = c.req.query('brand') || undefined;
+  const q = c.req.query('q') || undefined;
+  const eatInOnly = c.req.query('eat_in') === '1';
+  const stationDirectOnly = c.req.query('station_direct') === '1';
+
+  const result = await discoverNearby(c.env.DB, {
+    lat,
+    lng,
+    radiusKm,
+    genreId,
+    venueId,
+    brandId,
+    q,
+    eatInOnly,
+    stationDirectOnly,
+  });
+  return c.json(result);
+});
+
+app.get('/saiji/api/events', async (c) => {
+  const q = c.req.query('q') || undefined;
+  const category = c.req.query('category') || undefined;
+  const result = await discoverNearby(c.env.DB, { genreId: category, q });
+  return c.json(result.events);
+});
+
 app.get('/saiji/api/events/:id', async (c) => {
   const id = c.req.param('id');
   const radius = Number(c.req.query('radius') ?? '2.0');
@@ -101,15 +205,9 @@ app.get('/saiji/api/events/:id', async (c) => {
   return c.json(result);
 });
 
-// 7. 新規催事（および新規会場の同時登録）API
 app.post('/saiji/api/events', async (c) => {
-  if (c.env.ADMIN_TOKEN) {
-    const authHeader = c.req.header('Authorization') || '';
-    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-    const token = bearer || c.req.header('X-Admin-Token') || '';
-    if (token !== c.env.ADMIN_TOKEN) {
-      return c.json({ error: 'Unauthorized' }, 401);
-    }
+  if (!checkAdminAuth(c.req.header('Authorization'), c.req.header('X-Admin-Token'), c.env.ADMIN_TOKEN)) {
+    return c.json({ error: 'Unauthorized' }, 401);
   }
 
   const body = await c.req.json();
@@ -126,22 +224,18 @@ app.post('/saiji/api/events', async (c) => {
   }
 });
 
-// 8. バッチ同期・自動有効化の手動トリガー（RPC経由）
 app.post('/saiji/api/admin/sync', async (c) => {
-  if (c.env.ADMIN_TOKEN) {
-    const authHeader = c.req.header('Authorization') || '';
-    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-    const token = bearer || c.req.header('X-Admin-Token') || '';
-    if (token !== c.env.ADMIN_TOKEN) {
-      return c.json({ error: 'Unauthorized' }, 401);
-    }
+  if (!checkAdminAuth(c.req.header('Authorization'), c.req.header('X-Admin-Token'), c.env.ADMIN_TOKEN)) {
+    return c.json({ error: 'Unauthorized' }, 401);
   }
   const result = await c.env.NTF.triggerSync();
   return c.json(result);
 });
 
-// 9. 自動有効化履歴の取得（RPC経由）
 app.get('/saiji/api/admin/activations', async (c) => {
+  if (!checkAdminAuth(c.req.header('Authorization'), c.req.header('X-Admin-Token'), c.env.ADMIN_TOKEN)) {
+    return c.json({ error: 'Unauthorized' }, 401);
+  }
   const logs = await c.env.NTF.getRecentActivations(20);
   return c.json(logs);
 });
