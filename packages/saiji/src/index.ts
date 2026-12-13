@@ -1,23 +1,13 @@
 import { Hono } from 'hono';
 import { renderSaijiHtml } from './ui';
+import {
+  SaijiBindings,
+  listEvents,
+  getEventWithAccess,
+  createEventWithVenue,
+} from './events';
 
-// ntf-core の NtfService RPC インターフェース定義
-interface NtfRpcService {
-  getPrefectureCoverage(): Promise<unknown[]>;
-  getMunicipalityCoverage(prefCode: string): Promise<unknown[]>;
-  voteMunicipalityRequest(
-    prefCode: string,
-    muniCode: string,
-    voterHash?: string
-  ): Promise<{ vote_count: number; threshold: number; already_voted?: boolean }>;
-  findNearestStops(lat: number, lng: number, radiusKm?: number, limit?: number): Promise<unknown[]>;
-}
-
-type Bindings = {
-  NTF: NtfRpcService;
-};
-
-const app = new Hono<{ Bindings: Bindings }>();
+const app = new Hono<{ Bindings: SaijiBindings }>();
 
 async function computeVoterHash(ip: string, ua: string, muniCode: string): Promise<string> {
   const raw = `urt-saiji-vote-v1:${ip}:${ua}:${muniCode}`;
@@ -88,6 +78,52 @@ app.get('/saiji/api/nearest', async (c) => {
   const radius = Number(c.req.query('radius') ?? '2.0');
   const data = await c.env.NTF.findNearestStops(lat, lng, radius, 10);
   return c.json(data);
+});
+
+// 5. 催事一覧・条件検索API
+app.get('/saiji/api/events', async (c) => {
+  const pref = c.req.query('pref');
+  const category = c.req.query('category');
+  const q = c.req.query('q');
+  const date = c.req.query('date');
+  const events = await listEvents(c.env.DB, { pref, category, q, date });
+  return c.json(events);
+});
+
+// 6. 催事詳細 ＋ 会場周辺の最寄り駅・バス停一括取得API
+app.get('/saiji/api/events/:id', async (c) => {
+  const id = c.req.param('id');
+  const radius = Number(c.req.query('radius') ?? '2.0');
+  const result = await getEventWithAccess(c.env, id, radius, 10);
+  if (!result) {
+    return c.json({ error: 'Event not found' }, 404);
+  }
+  return c.json(result);
+});
+
+// 7. 新規催事（および新規会場の同時登録）API
+app.post('/saiji/api/events', async (c) => {
+  if (c.env.ADMIN_TOKEN) {
+    const authHeader = c.req.header('Authorization') || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+    const token = bearer || c.req.header('X-Admin-Token') || '';
+    if (token !== c.env.ADMIN_TOKEN) {
+      return c.json({ error: 'Unauthorized' }, 401);
+    }
+  }
+
+  const body = await c.req.json();
+  if (!body?.title || !body?.start_date) {
+    return c.json({ error: 'title and start_date are required' }, 400);
+  }
+
+  try {
+    const created = await createEventWithVenue(c.env.DB, body);
+    return c.json(created, 201);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Invalid request';
+    return c.json({ error: message }, 400);
+  }
 });
 
 export default app;

@@ -9,6 +9,13 @@
       "binding": "NTF",
       "service": "ntf-core",
       "entrypoint": "NtfService"
-    }
-  ]
+	  },
+  ],
+  "d1_databases": [
+  {
+    "binding": "DB",
+    "database_name": "urt-ntf-db",
+    "database_id": "d147bb61-5196-4977-93eb-fc9c146eddb8"
+  }
+]
 }
