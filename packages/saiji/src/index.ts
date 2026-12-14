@@ -1,5 +1,6 @@
-import { Hono } from 'hono';
+import { Hono, MiddlewareHandler } from 'hono';
 import { basicAuth } from 'hono/basic-auth';
+import { HTTPException } from 'hono/http-exception';
 import { renderSaijiHtml } from './ui';
 import {
   SaijiBindings,
@@ -17,23 +18,20 @@ type AppBindings = SaijiBindings & {
   PREVIEW_PASS?: string;
 };
 
-type CloudflareSubtleCrypto = SubtleCrypto & {
-  timingSafeEqual?: (a: ArrayBufferView | ArrayBuffer, b: ArrayBufferView | ArrayBuffer) => boolean;
-};
-
 const app = new Hono<{ Bindings: AppBindings }>();
 
-function isValidToken(provided: string, expected: string): boolean {
-  if (!provided || provided.length !== expected.length) {
+function isValidToken(provided: unknown, expected: unknown): boolean {
+  if (typeof provided !== 'string' || typeof expected !== 'string') {
+    return false;
+  }
+  if (!provided || !expected) {
     return false;
   }
   const encoder = new TextEncoder();
   const a = encoder.encode(provided);
   const b = encoder.encode(expected);
-
-  const subtle = crypto.subtle as CloudflareSubtleCrypto;
-  if (typeof subtle.timingSafeEqual === 'function') {
-    return subtle.timingSafeEqual(a, b);
+  if (a.length !== b.length) {
+    return false;
   }
 
   let diff = 0;
@@ -51,6 +49,28 @@ async function computeClientHash(ip: string, ua: string, salt: string): Promise<
     .join('');
 }
 
+function getDefaultCache(): Cache | undefined {
+  return typeof caches !== 'undefined'
+    ? (caches as unknown as { default?: Cache }).default
+    : undefined;
+}
+
+/**
+ * 管理系API専用の X-Admin-Token 認証ミドルウェア
+ */
+const requireAdminToken: MiddlewareHandler<{ Bindings: AppBindings }> = async (c, next) => {
+  const expected = typeof c.env.ADMIN_TOKEN === 'string' ? c.env.ADMIN_TOKEN.trim() : '';
+  if (!expected) {
+    return next();
+  }
+  const provided = (c.req.header('X-Admin-Token') || '').trim();
+  if (!isValidToken(provided, expected)) {
+    return c.json({ error: 'Unauthorized' }, 401);
+  }
+  return next();
+};
+
+// 共通セキュリティヘッダ
 app.use('*', async (c, next) => {
   await next();
   c.res.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
@@ -60,16 +80,24 @@ app.use('*', async (c, next) => {
   c.res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
 });
 
+// プレビュー環境向け Hono 標準 Basic 認証（管理系ルートは X-Admin-Token で保護するため除外）
 app.use('*', async (c, next) => {
-  if (!c.env.PREVIEW_USER || !c.env.PREVIEW_PASS) {
+  const previewUser = typeof c.env.PREVIEW_USER === 'string' ? c.env.PREVIEW_USER.trim() : '';
+  const previewPass = typeof c.env.PREVIEW_PASS === 'string' ? c.env.PREVIEW_PASS.trim() : '';
+  if (!previewUser || !previewPass) {
     return next();
   }
 
-  const cache =
-    typeof caches !== 'undefined'
-      ? (caches as unknown as { default?: Cache }).default
-      : undefined;
+  const pathname = new URL(c.req.url).pathname;
+  const isAdminRoute =
+    pathname.startsWith('/saiji/api/admin/') ||
+    (pathname === '/saiji/api/events' && c.req.method === 'POST');
 
+  if (isAdminRoute) {
+    return next();
+  }
+
+  const cache = getDefaultCache();
   const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || 'local-dev';
   const ua = c.req.header('User-Agent') || 'unknown';
   const clientHash = await computeClientHash(ip, ua, 'urt-saiji-auth-rl-v1');
@@ -77,63 +105,61 @@ app.use('*', async (c, next) => {
 
   let failCount = 0;
   if (cache) {
-    const hit = await cache.match(failKey);
-    if (hit) {
-      failCount = Number(await hit.text()) || 0;
-      if (failCount >= 20) {
-        return c.text('Too Many Failed Attempts. Please wait 10 minutes.', 429, {
-          'Retry-After': '600',
-        });
+    try {
+      const hit = await cache.match(failKey);
+      if (hit) {
+        failCount = Number(await hit.text()) || 0;
+        if (failCount >= 20) {
+          return c.text('Too Many Failed Attempts. Please wait 10 minutes.', 429, {
+            'Retry-After': '600',
+          });
+        }
       }
+    } catch {
+      // キャッシュ読み取りエラー時は認証処理を継続
     }
   }
 
   const auth = basicAuth({
-    username: c.env.PREVIEW_USER,
-    password: c.env.PREVIEW_PASS,
+    username: previewUser,
+    password: previewPass,
     realm: 'saiji-preview',
   });
 
-  const authResult = await auth(c, next);
-
-  if (cache && c.res.status === 401) {
-    await cache.put(
-      failKey,
-      new Response(String(failCount + 1), {
-        headers: { 'Cache-Control': 'public, max-age=600' },
-      })
-    );
+  try {
+    await auth(c, next);
+  } catch (err) {
+    if (err instanceof HTTPException && err.status === 401 && cache) {
+      try {
+        await cache.put(
+          failKey,
+          new Response(String(failCount + 1), {
+            headers: { 'Cache-Control': 'public, max-age=600' },
+          })
+        );
+      } catch {
+        // キャッシュ書き込みエラー時はそのまま401応答を返却
+      }
+    }
+    throw err;
   }
-
-  return authResult;
 });
 
-function checkAdminAuth(
-  headerAuth: string | undefined,
-  headerToken: string | undefined,
-  expected: string | undefined
-): boolean {
-  if (!expected) return true;
-  const bearer = headerAuth && headerAuth.startsWith('Bearer ') ? headerAuth.slice(7).trim() : '';
-  const provided = bearer || (headerToken || '').trim();
-  return isValidToken(provided, expected);
-}
-
+// グローバルエラーハンドラ（Hono の HTTPException は本来のステータスコードでそのまま返却）
 app.onError((err, c) => {
+  if (err instanceof HTTPException) {
+    return err.getResponse();
+  }
   console.error('Unhandled API Error:', err);
-  return c.json(
-    {
-      error: 'サーバー内部処理でエラーが発生しました',
-      detail: err instanceof Error ? err.message : 'Unknown error',
-    },
-    500
-  );
+  return c.json({ error: 'サーバー内部処理でエラーが発生しました' }, 500);
 });
 
+// UI エントリポイント
 app.get('/', (c) => c.html(renderSaijiHtml()));
 app.get('/saiji', (c) => c.html(renderSaijiHtml()));
 app.get('/saiji/', (c) => c.html(renderSaijiHtml()));
 
+// 交通カバレッジ・リクエスト投票API
 app.get('/saiji/api/coverage', async (c) => {
   try {
     const data = await c.env.NTF.getPrefectureCoverage();
@@ -176,7 +202,7 @@ app.post('/saiji/api/vote', async (c) => {
   const ua = c.req.header('User-Agent') || 'unknown';
   const voterHash = await computeClientHash(ip, ua, `urt-saiji-vote-v1:${muniCode}`);
 
-  const cache = typeof caches !== 'undefined' ? (caches as unknown as { default?: Cache }).default : undefined;
+  const cache = getDefaultCache();
   const cacheKey = new Request(`https://vote-guard.urt-lab.internal/${voterHash}`);
   if (cache) {
     const hit = await cache.match(cacheKey);
@@ -221,6 +247,7 @@ app.get('/saiji/api/nearest', async (c) => {
   }
 });
 
+// 公開探索API（3軸探索・催事一覧・詳細）
 app.get('/saiji/api/genres', async (c) => {
   const genres = await listGenres(c.env.DB);
   return c.json(genres);
@@ -260,11 +287,10 @@ app.get('/saiji/api/events/:id', async (c) => {
   return c.json(result);
 });
 
-app.post('/saiji/api/events', async (c) => {
-  if (!checkAdminAuth(c.req.header('Authorization'), c.req.header('X-Admin-Token'), c.env.ADMIN_TOKEN)) {
-    return c.json({ error: 'Unauthorized' }, 401);
-  }
+// 管理系API（X-Admin-Token ミドルウェアで一括保護）
+app.use('/saiji/api/admin/*', requireAdminToken);
 
+app.post('/saiji/api/events', requireAdminToken, async (c) => {
   let body: unknown;
   try {
     body = await c.req.json();
@@ -281,14 +307,49 @@ app.post('/saiji/api/events', async (c) => {
   }
 });
 
-/**
- * 双方向インジェストAPI（軸A: venue_official / 軸B: brand_official）
- */
-app.post('/saiji/api/admin/ingest', async (c) => {
-  if (!checkAdminAuth(c.req.header('Authorization'), c.req.header('X-Admin-Token'), c.env.ADMIN_TOKEN)) {
-    return c.json({ error: 'Unauthorized' }, 401);
+app.get('/saiji/api/admin/health', async (c) => {
+  const [venues, events, genres, brands, exhibitors, sources, logs] = await Promise.all([
+    c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM saiji_venues').first<{ cnt: number }>(),
+    c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM saiji_events').first<{ cnt: number }>(),
+    c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM saiji_genres').first<{ cnt: number }>(),
+    c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM saiji_brands').first<{ cnt: number }>(),
+    c.env.DB.prepare('SELECT COUNT(*) AS cnt FROM saiji_event_exhibitors').first<{ cnt: number }>(),
+    c.env.DB.prepare("SELECT COUNT(*) AS cnt FROM saiji_data_sources WHERE status = 'active'").first<{ cnt: number }>(),
+    c.env.DB.prepare(
+      'SELECT id, source_id, axis_type, status, inserted_count, merged_count, quarantined_count, executed_at FROM saiji_ingest_logs ORDER BY executed_at DESC LIMIT 5'
+    ).all(),
+  ]);
+
+  let ntfStatus: 'ok' | 'error' = 'ok';
+  let ntfPrefCount = 0;
+  try {
+    const cov = await c.env.NTF.getPrefectureCoverage();
+    ntfPrefCount = Array.isArray(cov) ? cov.length : 0;
+  } catch {
+    ntfStatus = 'error';
   }
 
+  return c.json({
+    ok: ntfStatus === 'ok',
+    admin_token_configured: Boolean(c.env.ADMIN_TOKEN),
+    ntf_service_binding: {
+      status: ntfStatus,
+      prefecture_records: ntfPrefCount,
+    },
+    d1_counts: {
+      venues: Number(venues?.cnt ?? 0),
+      events: Number(events?.cnt ?? 0),
+      genres: Number(genres?.cnt ?? 0),
+      brands: Number(brands?.cnt ?? 0),
+      exhibitors: Number(exhibitors?.cnt ?? 0),
+      active_sources: Number(sources?.cnt ?? 0),
+    },
+    recent_ingest_logs: logs.results ?? [],
+    checked_at: new Date().toISOString(),
+  });
+});
+
+app.post('/saiji/api/admin/ingest', async (c) => {
   let body: { axis?: unknown; source_id?: unknown; records?: unknown };
   try {
     body = await c.req.json();
@@ -316,10 +377,57 @@ app.post('/saiji/api/admin/ingest', async (c) => {
   return c.json(result, result.status === 'failed' ? 422 : 200);
 });
 
-app.get('/saiji/api/admin/ingest-logs', async (c) => {
-  if (!checkAdminAuth(c.req.header('Authorization'), c.req.header('X-Admin-Token'), c.env.ADMIN_TOKEN)) {
-    return c.json({ error: 'Unauthorized' }, 401);
+app.delete('/saiji/api/admin/cleanup-tests', async (c) => {
+  const targetSource = (c.req.query('source_id') || 'manual-smoke-test').trim();
+  if (!targetSource.startsWith('manual-smoke-') && !targetSource.startsWith('test-')) {
+    return c.json(
+      { error: "安全のため source_id は 'manual-smoke-' または 'test-' で始まるもののみ削除可能です" },
+      400
+    );
   }
+
+  const delExhibitors = await c.env.DB.prepare(
+    `DELETE FROM saiji_event_exhibitors
+     WHERE event_id IN (
+       SELECT id FROM saiji_events
+       WHERE title LIKE 'スモークテスト%' OR external_id LIKE ?
+     )`
+  )
+    .bind(`${targetSource}:%`)
+    .run();
+
+  const delEvents = await c.env.DB.prepare(
+    `DELETE FROM saiji_events
+     WHERE title LIKE 'スモークテスト%' OR external_id LIKE ?`
+  )
+    .bind(`${targetSource}:%`)
+    .run();
+
+  const delOrphanTestBrands = await c.env.DB.prepare(
+    `DELETE FROM saiji_brands
+     WHERE normalized_name LIKE 'テスト%'
+       AND id NOT IN (SELECT DISTINCT brand_id FROM saiji_event_exhibitors)`
+  ).run();
+
+  const delTestLogs = await c.env.DB.prepare(
+    'DELETE FROM saiji_ingest_logs WHERE source_id = ?'
+  )
+    .bind(targetSource)
+    .run();
+
+  return c.json({
+    ok: true,
+    source_id: targetSource,
+    deleted: {
+      exhibitors: delExhibitors.meta?.changes ?? 0,
+      events: delEvents.meta?.changes ?? 0,
+      test_brands: delOrphanTestBrands.meta?.changes ?? 0,
+      ingest_logs: delTestLogs.meta?.changes ?? 0,
+    },
+  });
+});
+
+app.get('/saiji/api/admin/ingest-logs', async (c) => {
   const logs = await c.env.DB.prepare(
     `SELECT id, source_id, axis_type, status, inserted_count, merged_count, quarantined_count, error_details_json, executed_at
      FROM saiji_ingest_logs
@@ -330,9 +438,6 @@ app.get('/saiji/api/admin/ingest-logs', async (c) => {
 });
 
 app.post('/saiji/api/admin/sync', async (c) => {
-  if (!checkAdminAuth(c.req.header('Authorization'), c.req.header('X-Admin-Token'), c.env.ADMIN_TOKEN)) {
-    return c.json({ error: 'Unauthorized' }, 401);
-  }
   const [ntfResult, saijiResult] = await Promise.all([
     c.env.NTF.triggerSync(),
     runScheduledSaijiSync(c.env.DB),
@@ -341,9 +446,6 @@ app.post('/saiji/api/admin/sync', async (c) => {
 });
 
 app.get('/saiji/api/admin/activations', async (c) => {
-  if (!checkAdminAuth(c.req.header('Authorization'), c.req.header('X-Admin-Token'), c.env.ADMIN_TOKEN)) {
-    return c.json({ error: 'Unauthorized' }, 401);
-  }
   const logs = await c.env.NTF.getRecentActivations(20);
   return c.json(logs);
 });

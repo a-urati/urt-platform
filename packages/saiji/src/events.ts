@@ -248,6 +248,10 @@ export function parseAndValidateDiscoverParams(urlSearchParams: URLSearchParams)
     targetDate = dateRaw;
   }
 
+  const cleanVenue = sanitizeSearchText(urlSearchParams.get('venue'), 64);
+  const cleanBrand = sanitizeSearchText(urlSearchParams.get('brand'), 64);
+  const cleanQ = sanitizeSearchText(urlSearchParams.get('q'), 80);
+
   return {
     ok: true,
     params: {
@@ -256,10 +260,10 @@ export function parseAndValidateDiscoverParams(urlSearchParams: URLSearchParams)
       radiusKm,
       prefCode,
       genreId,
-      venueId: sanitizeSearchText(urlSearchParams.get('venue'), 64),
-      brandId: sanitizeSearchText(urlSearchParams.get('brand'), 64),
+      venueId: typeof cleanVenue === 'string' && cleanVenue ? cleanVenue : undefined,
+      brandId: typeof cleanBrand === 'string' && cleanBrand ? cleanBrand : undefined,
       targetDate,
-      q: sanitizeSearchText(urlSearchParams.get('q'), 80),
+      q: typeof cleanQ === 'string' && cleanQ ? cleanQ : undefined,
       eatInOnly: urlSearchParams.get('eat_in') === '1',
       stationDirectOnly: urlSearchParams.get('station_direct') === '1',
       ongoingOnly: urlSearchParams.get('ongoing') === '1',
@@ -337,15 +341,26 @@ export async function discoverNearby(
     eventExhibitorMap.set(r.event_id, arr);
   }
 
-  const keyword = (params.q ?? '').trim().toLowerCase();
+  const keyword = typeof params.q === 'string' ? params.q.trim().toLowerCase() : '';
 
   const allEvents: DiscoverEventItem[] = (eventRows.results ?? []).map((ev) => {
-    const dist = hasOrigin ? calcDistanceKm(params.lat!, params.lng!, ev.lat, ev.lng) : null;
+    const latNum = Number(ev.lat);
+    const lngNum = Number(ev.lng);
+    const dist =
+      hasOrigin && Number.isFinite(latNum) && Number.isFinite(lngNum)
+        ? calcDistanceKm(params.lat!, params.lng!, latNum, lngNum)
+        : null;
     const genres = eventGenreMap.get(ev.id) ?? [];
     const exhibitors = eventExhibitorMap.get(ev.id) ?? [];
-    const isOngoing = ev.start_date <= todayJst && ev.end_date >= todayJst;
+    const startStr = String(ev.start_date ?? '');
+    const endStr = String(ev.end_date ?? '');
+    const isOngoing = startStr <= todayJst && endStr >= todayJst;
     return {
       ...ev,
+      lat: latNum,
+      lng: lngNum,
+      has_eat_in: Number(ev.has_eat_in ?? 0),
+      station_direct: Number(ev.station_direct ?? 0),
       is_ongoing: isOngoing,
       distance_km: dist,
       genres,
@@ -372,12 +387,12 @@ export async function discoverNearby(
       }
       if (keyword) {
         const hayParts = [
-          ev.title,
+          ev.title ?? '',
           ev.summary ?? '',
-          ev.venue_name,
-          ev.address,
-          ...ev.genres.map((g) => g.name),
-          ...ev.exhibitors.map((ex) => `${ex.brand_name} ${ex.featured_menu ?? ''}`),
+          ev.venue_name ?? '',
+          ev.address ?? '',
+          ...ev.genres.map((g) => g.name ?? ''),
+          ...ev.exhibitors.map((ex) => `${ex.brand_name ?? ''} ${ex.featured_menu ?? ''}`),
         ];
         if (!hayParts.join(' ').toLowerCase().includes(keyword)) return false;
       }
@@ -390,7 +405,7 @@ export async function discoverNearby(
         }
       }
       if (a.is_ongoing !== b.is_ongoing) return a.is_ongoing ? -1 : 1;
-      return a.start_date.localeCompare(b.start_date);
+      return String(a.start_date).localeCompare(String(b.start_date));
     });
 
   // 2. 会場軸フィルタ
@@ -403,7 +418,12 @@ export async function discoverNearby(
 
   const venues: DiscoverVenueItem[] = (venueRows.results ?? [])
     .map((v) => {
-      const dist = hasOrigin ? calcDistanceKm(params.lat!, params.lng!, v.lat, v.lng) : null;
+      const latNum = Number(v.lat);
+      const lngNum = Number(v.lng);
+      const dist =
+        hasOrigin && Number.isFinite(latNum) && Number.isFinite(lngNum)
+          ? calcDistanceKm(params.lat!, params.lng!, latNum, lngNum)
+          : null;
       const vEvents = allEvents
         .filter((ev) => ev.venue_id === v.id)
         .filter((ev) => {
@@ -427,7 +447,14 @@ export async function discoverNearby(
           has_eat_in: ev.has_eat_in,
           genre_icons: ev.genres.map((g) => g.icon),
         }));
-      return { ...v, distance_km: dist, events: vEvents };
+      return {
+        ...v,
+        lat: latNum,
+        lng: lngNum,
+        station_direct: Number(v.station_direct ?? 0),
+        distance_km: dist,
+        events: vEvents,
+      };
     })
     .filter((v) => {
       if (hasOrigin && v.distance_km !== null && v.distance_km > radiusKm) return false;
@@ -437,7 +464,7 @@ export async function discoverNearby(
         return false;
       }
       if (keyword) {
-        const hay = `${v.name} ${v.address} ${v.events.map((e) => e.title).join(' ')}`.toLowerCase();
+        const hay = `${v.name ?? ''} ${v.address ?? ''} ${v.events.map((e) => e.title ?? '').join(' ')}`.toLowerCase();
         if (!hay.includes(keyword)) return false;
       }
       return true;
@@ -500,7 +527,7 @@ export async function discoverNearby(
         if (hasOrigin && a.distance_km !== null && b.distance_km !== null) {
           return a.distance_km - b.distance_km;
         }
-        return a.start_date.localeCompare(b.start_date);
+        return String(a.start_date).localeCompare(String(b.start_date));
       });
       const nearestDist = exhibits.length > 0 ? exhibits[0].distance_km : null;
       return {
@@ -520,8 +547,8 @@ export async function discoverNearby(
         return false;
       }
       if (keyword) {
-        const exText = b.exhibits.map((e) => `${e.venue_name} ${e.featured_menu ?? ''}`).join(' ');
-        const hay = `${b.name} ${b.summary ?? ''} ${exText}`.toLowerCase();
+        const exText = b.exhibits.map((e) => `${e.venue_name ?? ''} ${e.featured_menu ?? ''}`).join(' ');
+        const hay = `${b.name ?? ''} ${b.summary ?? ''} ${exText}`.toLowerCase();
         if (!hay.includes(keyword)) return false;
       }
       return true;
@@ -530,7 +557,7 @@ export async function discoverNearby(
       if (hasOrigin && a.nearest_distance_km !== null && b.nearest_distance_km !== null) {
         return a.nearest_distance_km - b.nearest_distance_km;
       }
-      return a.name.localeCompare(b.name, 'ja');
+      return String(a.name ?? '').localeCompare(String(b.name ?? ''), 'ja');
     });
 
   return { events: filteredEvents, venues, brands };
