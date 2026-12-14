@@ -1,0 +1,79 @@
+name: Sync NTF Bus GTFS to Data Branch
+
+on:
+  schedule:
+    # 毎週日曜 15:00 UTC（日本時間 月曜 00:00）に定期チェック
+    - cron: '0 15 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-push-bus-json:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Checkout data branch into _data_branch
+        run: |
+          git fetch origin data || true
+          if git show-ref --verify --quiet refs/remotes/origin/data; then
+            git worktree add _data_branch origin/data
+            cd _data_branch && git checkout -B data
+          else
+            git worktree add --detach _data_branch
+            cd _data_branch && git checkout --orphan data && git rm -rf . || true
+          fi
+
+      - name: Convert GTFS feeds to NTF JSON
+        env:
+          ODPT_TOKEN: ${{ secrets.ODPT_ACCESS_TOKEN }}
+        run: |
+          SUFFIX=""
+          if [ -n "$ODPT_TOKEN" ]; then
+            SUFFIX="?acl:consumerKey=${ODPT_TOKEN}"
+          fi
+
+          # 1. 都営バス（東京都: 13）
+          node scripts/build-gtfs-bus-stops.mjs \
+            --source-id bus_toei \
+            --operator "都営バス" \
+            --pref 13 \
+            --url "https://api-public.odpt.org/api/v4/files/Toei/data/ToeiBus-GTFS.zip" \
+            --out "_data_branch/bus/bus_toei.json" || echo "Skip bus_toei on fetch error"
+
+          # 2. 小田急バス（東京都: 13）
+          node scripts/build-gtfs-bus-stops.mjs \
+            --source-id bus_odakyu \
+            --operator "小田急バス" \
+            --pref 13 \
+            --url "https://api-public.odpt.org/api/v4/files/odpt/OdakyuBus/AllLines.zip${SUFFIX}" \
+            --out "_data_branch/bus/bus_odakyu.json" || echo "Skip bus_odakyu on fetch error"
+
+          # 3. 大阪シティバス（大阪府: 27）
+          node scripts/build-gtfs-bus-stops.mjs \
+            --source-id bus_osaka_city \
+            --operator "大阪シティバス" \
+            --pref 27 \
+            --url "https://api-public.odpt.org/api/v4/files/OsakaCityBus/GTFS.zip${SUFFIX}" \
+            --out "_data_branch/bus/bus_osaka_city.json" || echo "Skip bus_osaka_city on fetch error"
+
+      - name: Commit and push updated JSON to data branch
+        run: |
+          cd _data_branch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bus/
+          if git diff --cached --quiet; then
+            echo "No changes in bus JSON files."
+          else
+            git commit -m "chore(ntf): update GTFS bus stops JSON"
+            git push origin data
+          fi
