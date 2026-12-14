@@ -1,4 +1,5 @@
 import {
+  getTodayJst,
   normalizeEntityName,
   validateVenueEventRecord,
   validateBrandPopupRecord,
@@ -556,8 +557,7 @@ export async function runScheduledSaijiSync(db: D1Database): Promise<{
   synced_sources: IngestBatchResult[];
 }> {
   // 1. 終了日が昨日以前の催事を自動的に archived へ更新（JST基準）
-  const jstNow = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  const todayJst = jstNow.toISOString().slice(0, 10);
+  const todayJst = getTodayJst();
 
   const archiveRes = await db
     .prepare(

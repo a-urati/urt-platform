@@ -1,4 +1,5 @@
 import {
+  getTodayJst,
   isValidIsoDate,
   isValidJapanCoordinate,
   normalizePrefCode,
@@ -140,11 +141,6 @@ export interface DiscoverBrandItem {
     featured_menu: string | null;
     source_origin: string;
   }[];
-}
-
-function getTodayJst(): string {
-  const jst = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  return jst.toISOString().slice(0, 10);
 }
 
 function calcDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -572,9 +568,63 @@ export async function getEventWithAccess(
   const safeId = sanitizeSearchText(eventId, 64);
   if (!safeId) return null;
 
-  const res = await discoverNearby(env.DB, { radiusKm: 99999 });
-  const event = res.events.find((e) => e.id === safeId);
-  if (!event) return null;
+  const evRow = await env.DB.prepare(
+    `SELECT
+      e.id, e.title, e.category, e.venue_id, e.start_date, e.end_date,
+      e.summary, e.official_url, e.regular_hours, e.last_day_closing_time,
+      e.has_eat_in, e.source_type,
+      v.name AS venue_name, v.venue_type, v.station_direct, v.floor_note,
+      v.pref_code, v.muni_code, v.address, v.lat, v.lng
+     FROM saiji_events e
+     INNER JOIN saiji_venues v ON e.venue_id = v.id
+     WHERE e.id = ? AND e.status = 'published'
+     LIMIT 1`
+  )
+    .bind(safeId)
+    .first<Omit<DiscoverEventItem, 'distance_km' | 'genres' | 'exhibitors' | 'is_ongoing'>>();
+
+  if (!evRow) return null;
+
+  const [egRes, exRes] = await Promise.all([
+    env.DB.prepare(
+      `SELECT g.id, g.name, g.icon
+       FROM saiji_event_genres eg
+       INNER JOIN saiji_genres g ON eg.genre_id = g.id
+       WHERE eg.event_id = ?
+       ORDER BY g.sort_order ASC`
+    )
+      .bind(safeId)
+      .all<{ id: string; name: string; icon: string }>(),
+    env.DB.prepare(
+      `SELECT
+        ex.brand_id, b.name AS brand_name, b.origin_pref,
+        ex.source_origin, ex.serving_style, ex.featured_menu,
+        ex.exhibit_start_date, ex.exhibit_end_date
+       FROM saiji_event_exhibitors ex
+       INNER JOIN saiji_brands b ON ex.brand_id = b.id
+       WHERE ex.event_id = ?`
+    )
+      .bind(safeId)
+      .all<ExhibitorPreview>(),
+  ]);
+
+  const todayJst = getTodayJst();
+  const latNum = Number(evRow.lat);
+  const lngNum = Number(evRow.lng);
+  const startStr = String(evRow.start_date ?? '');
+  const endStr = String(evRow.end_date ?? '');
+
+  const event: DiscoverEventItem = {
+    ...evRow,
+    lat: latNum,
+    lng: lngNum,
+    has_eat_in: Number(evRow.has_eat_in ?? 0),
+    station_direct: Number(evRow.station_direct ?? 0),
+    is_ongoing: startStr <= todayJst && endStr >= todayJst,
+    distance_km: null,
+    genres: egRes.results ?? [],
+    exhibitors: exRes.results ?? [],
+  };
 
   let nearestStops: NearestStopResult[] = [];
   let ntfStatus: 'ok' | 'degraded' = 'ok';

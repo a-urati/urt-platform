@@ -100,15 +100,22 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /**
+ * 日本標準時（JST）の今日の日付を YYYY-MM-DD 形式で返す
+ */
+export function getTodayJst(): string {
+  const jst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  return jst.toISOString().slice(0, 10);
+}
+
+/**
  * 店舗名・会場名の表記ゆれ吸収（全角英数→半角、記号・空白除去、法人格除去）
  */
 export function normalizeEntityName(raw: string): string {
-  const half = raw
+  return raw
     .normalize('NFKC')
     .replace(/[\s ・･\-‐‑‒–—―/／()（）【】「」『』\[\]]+/g, '')
     .replace(/(株式会社|有限会社|合同会社|合資会社|\(株\)|（株）|\(有\)|（有）)/g, '')
     .toLowerCase();
-  return half;
 }
 
 export function isValidIsoDate(val: unknown): val is string {

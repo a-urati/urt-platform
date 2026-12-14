@@ -72,8 +72,8 @@ request_json "POST" "${BASE_URL}/saiji/api/admin/ingest" "200" '{
   "records": [
     {
       "title": "スモークテスト冬季スイーツ催事",
-      "category": "sweets",
-      "genre_ids": ["sweets"],
+      "category": "sweets_bakery",
+      "genre_ids": ["sweets_bakery"],
       "start_date": "2026-12-20",
       "end_date": "2026-12-25",
       "last_day_closing_time": "17:00",
@@ -130,11 +130,14 @@ request_json "POST" "${BASE_URL}/saiji/api/admin/ingest" "200" '{
 
 echo "=== 5. 3軸探索API（/saiji/api/discover）反映確認 ==="
 DISCOVER_BODY=$(mktemp)
+CURL_AUTH_ARGS=()
 if [[ -n "${PREVIEW_USER:-}" && -n "${PREVIEW_PASS:-}" ]]; then
-  DISCOVER_STATUS=$(curl -sS -u "${PREVIEW_USER}:${PREVIEW_PASS}" -o "${DISCOVER_BODY}" -w "%{http_code}" "${BASE_URL}/saiji/api/discover?lat=35.6909&lng=139.7003&radius=3&q=%E3%82%B9%E3%83%A2%E3%83%BC%E3%82%AF%E3%83%86%E3%82%B9%E3%83%88")
-else
-  DISCOVER_STATUS=$(curl -sS -o "${DISCOVER_BODY}" -w "%{http_code}" "${BASE_URL}/saiji/api/discover?lat=35.6909&lng=139.7003&radius=3&q=%E3%82%B9%E3%83%A2%E3%83%BC%E3%82%AF%E3%83%86%E3%82%B9%E3%83%88")
+  CURL_AUTH_ARGS=(-u "${PREVIEW_USER}:${PREVIEW_PASS}")
 fi
+
+DISCOVER_STATUS=$(curl -sS ${CURL_AUTH_ARGS[@]+"${CURL_AUTH_ARGS[@]}"} -o "${DISCOVER_BODY}" -w "%{http_code}" \
+  "${BASE_URL}/saiji/api/discover?lat=35.6909&lng=139.7003&radius=3&q=%E3%82%B9%E3%83%A2%E3%83%BC%E3%82%AF%E3%83%86%E3%82%B9%E3%83%88")
+
 echo "HTTP Status: ${DISCOVER_STATUS}"
 if [[ "${DISCOVER_STATUS}" == "200" ]]; then
   jq '{event_count: (.events | length), first_event: .events[0].title, exhibitors: .events[0].exhibitors}' "${DISCOVER_BODY}" 2>/dev/null || cat "${DISCOVER_BODY}"

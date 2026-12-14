@@ -670,24 +670,30 @@ export function renderSaijiHtml(): string {
       inspectBrand(brandId);
     }
 
+    function renderStopsListHtml(stops, prefCode) {
+      if (!stops || !stops.length) {
+        const voteLink = prefCode
+          ? '下の地図から<span class="link-btn" onclick="selectPrefecture(\\'' + esc(prefCode) + '\\', false)">該当都道府県のバス追加希望を投票</span>できます。'
+          : '';
+        return '<p style="color:var(--muted); font-size:0.82rem;">半径2km以内に登録された駅・バス停が見つかりませんでした。' + voteLink + '</p>';
+      }
+      return stops.slice(0, 6).map(s => {
+        const isRail = s.type === 'rail';
+        const tagHtml = isRail ? '<span class="stop-tag-rail">鉄道</span>' : '<span class="stop-tag-bus">バス</span>';
+        const walkMin = Math.max(1, Math.round((s.distance_km * 1000) / 80));
+        return '<div class="stop-row">' +
+          '<div>' + tagHtml + '<strong>' + esc(s.name) + '</strong><div style="font-size:0.75rem;color:var(--muted)">' + esc(s.line_name || '') + '</div></div>' +
+          '<div style="text-align:right;font-size:0.8rem;white-space:nowrap;">約' + s.distance_km.toFixed(2) + 'km<div style="font-size:0.73rem;color:var(--muted)">徒歩約' + walkMin + '分</div></div>' +
+        '</div>';
+      }).join('');
+    }
+
     async function fetchStopsHtml(lat, lng, prefCode) {
       try {
         const res = await fetch('/saiji/api/nearest?lat=' + lat + '&lng=' + lng + '&radius=2.0');
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const stops = await res.json();
-        if (!stops.length) {
-          return '<p style="color:var(--muted); font-size:0.82rem;">半径2km以内に登録された駅・バス停が見つかりませんでした。下の地図から' +
-            '<span class="link-btn" onclick="selectPrefecture(\\'' + esc(prefCode) + '\\', false)">該当都道府県のバス追加希望を投票</span>できます。</p>';
-        }
-        return stops.slice(0, 6).map(s => {
-          const isRail = s.type === 'rail';
-          const tagHtml = isRail ? '<span class="stop-tag-rail">鉄道</span>' : '<span class="stop-tag-bus">バス</span>';
-          const walkMin = Math.max(1, Math.round((s.distance_km * 1000) / 80));
-          return '<div class="stop-row">' +
-            '<div>' + tagHtml + '<strong>' + esc(s.name) + '</strong><div style="font-size:0.75rem;color:var(--muted)">' + esc(s.line_name || '') + '</div></div>' +
-            '<div style="text-align:right;font-size:0.8rem;white-space:nowrap;">約' + s.distance_km.toFixed(2) + 'km<div style="font-size:0.73rem;color:var(--muted)">徒歩約' + walkMin + '分</div></div>' +
-          '</div>';
-        }).join('');
+        return renderStopsListHtml(stops, prefCode);
       } catch (err) {
         console.error('Stops fetch error:', err);
         return '<p style="color:#fcd34d; font-size:0.82rem;">⚠️ 交通アクセス情報の取得が一時的に遅延しています（催事・出店情報は正常に閲覧できます）。</p>';
@@ -727,17 +733,7 @@ export function renderSaijiHtml(): string {
             }).join('')
           : '<p style="color:var(--muted); font-size:0.82rem;">個別出店ブランドはまだ登録されていません。</p>';
 
-        const stopsHtml = stops.length
-          ? stops.slice(0, 6).map(s => {
-              const isRail = s.type === 'rail';
-              const tagHtml = isRail ? '<span class="stop-tag-rail">鉄道</span>' : '<span class="stop-tag-bus">バス</span>';
-              const walkMin = Math.max(1, Math.round((s.distance_km * 1000) / 80));
-              return '<div class="stop-row">' +
-                '<div>' + tagHtml + '<strong>' + esc(s.name) + '</strong><div style="font-size:0.75rem;color:var(--muted)">' + esc(s.line_name || '') + '</div></div>' +
-                '<div style="text-align:right;font-size:0.8rem;white-space:nowrap;">約' + s.distance_km.toFixed(2) + 'km<div style="font-size:0.73rem;color:var(--muted)">徒歩約' + walkMin + '分</div></div>' +
-              '</div>';
-            }).join('')
-          : '<p style="color:var(--muted); font-size:0.82rem;">半径2km以内に登録された駅・バス停が見つかりませんでした。</p>';
+        const stopsHtml = renderStopsListHtml(stops, ev.pref_code);
 
         panel.innerHTML =
           '<div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">' +

@@ -48,7 +48,7 @@ const BUILTIN_REAL_STOPS = [
   { id: 'odakyu_0104', source_id: 'bus_odakyu', type: 'bus', name: '吉祥寺駅公園口', line_name: '小田急バス', pref_code: '13', muni_code: '13203', lat: 35.702150, lng: 139.579920 },
 ];
 
-let records = [...BUILTIN_REAL_STOPS];
+const records = [...BUILTIN_REAL_STOPS];
 
 // 外部JSONファイルが指定された場合は追加で読み込む
 if (externalInputPath) {
@@ -93,5 +93,6 @@ for (const r of records) {
   );
 }
 
-fs.writeFileSync(outputSqlPath, sqlLines.join('\n') + '\n', 'utf-8');
+fs.mkdirSync(path.dirname(outputSqlPath), { recursive: true });
+fs.writeFileSync(outputSqlPath, `${sqlLines.join('\n')}\n`, 'utf-8');
 console.log(`Generated ${outputSqlPath} with ${records.length} records.`);
