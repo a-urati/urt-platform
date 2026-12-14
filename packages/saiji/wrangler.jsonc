@@ -11,6 +11,9 @@
       "zone_name": "urt-lab.net"
     }
   ],
+  "triggers": {
+    "crons": ["15 */6 * * *"]
+  },
   "services": [
     {
       "binding": "NTF",
