@@ -1,0 +1,86 @@
+[
+  {
+    "source_id": "bus_toei",
+    "operator_name": "都営バス",
+    "pref_code": "13",
+    "gtfs_url": "https://api-public.odpt.org/api/v4/files/Toei/data/ToeiBus-GTFS.zip",
+    "requires_odpt_token": false
+  },
+  {
+    "source_id": "bus_odakyu",
+    "operator_name": "小田急バス",
+    "pref_code": "13",
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/OdakyuBus/AllLines.zip",
+    "requires_odpt_token": true
+  },
+  {
+    "source_id": "bus_tokyu",
+    "operator_name": "東急バス",
+    "pref_code": "13",
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/TokyuBus/AllLines.zip",
+    "requires_odpt_token": true
+  },
+  {
+    "source_id": "bus_keio",
+    "operator_name": "京王バス",
+    "pref_code": "13",
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/KeioBus/AllLines.zip",
+    "requires_odpt_token": true
+  },
+  {
+    "source_id": "bus_seibu",
+    "operator_name": "西武バス",
+    "pref_code": "13",
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/SeibuBus/AllLines.zip",
+    "requires_odpt_token": true
+  },
+  {
+    "source_id": "bus_kanto",
+    "operator_name": "関東バス",
+    "pref_code": "13",
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/KantoBus/AllLines.zip",
+    "requires_odpt_token": true
+  },
+  {
+    "source_id": "bus_kokusai_kogyo",
+    "operator_name": "国際興業バス",
+    "pref_code": "13",
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/KokusaiKogyoBus/AllLines.zip",
+    "requires_odpt_token": true
+  },
+  {
+    "source_id": "bus_tachikawa",
+    "operator_name": "立川バス",
+    "pref_code": "13",
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/TachikawaBus/AllLines.zip",
+    "requires_odpt_token": true
+  },
+  {
+    "source_id": "bus_nishitokyo",
+    "operator_name": "西東京バス",
+    "pref_code": "13",
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/NishiTokyoBus/AllLines.zip",
+    "requires_odpt_token": true
+  },
+  {
+    "source_id": "bus_kanachu",
+    "operator_name": "神奈川中央交通",
+    "pref_code": "14",
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/KanachuBus/AllLines.zip",
+    "requires_odpt_token": true
+  },
+  {
+    "source_id": "bus_yokohama_city",
+    "operator_name": "横浜市営バス",
+    "pref_code": "14",
+    "gtfs_url": "https://api-public.odpt.org/api/v4/files/YokohamaMunicipal/data/YokohamaMunicipalBus-GTFS.zip",
+    "requires_odpt_token": false
+  },
+  {
+    "source_id": "bus_sotetsu",
+    "operator_name": "相鉄バス",
+    "pref_code": "14",
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/SotetsuBus/AllLines.zip",
+    "requires_odpt_token": true
+  }
+]

@@ -56,6 +56,20 @@ function getDefaultCache(): Cache | undefined {
 }
 
 /**
+ * 2点間の直線距離（km）を計算（同名・別地点の駅/バス停分離判定用）
+ */
+function calcDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/**
  * 管理系API専用の X-Admin-Token 認証ミドルウェア
  */
 const requireAdminToken: MiddlewareHandler<{ Bindings: AppBindings }> = async (c, next) => {
@@ -244,6 +258,219 @@ app.get('/saiji/api/nearest', async (c) => {
   } catch (err) {
     console.error('NTF findNearestStops error:', err);
     return c.json({ error: '最寄り駅・バス停の検索に失敗しました' }, 502);
+  }
+});
+
+// 7桁郵便番号（大口事業所個別番号含む）または任意ワード地点検索 ＋ NTF最寄り駅・バス停候補取得API
+app.get('/saiji/api/postal', async (c) => {
+  const rawQuery = (c.req.query('q') || c.req.query('code') || '').trim();
+  if (!rawQuery) {
+    return c.json({ error: '郵便番号（7桁）または駅名・地名を入力してください' }, 400);
+  }
+
+  const digitsOnly = rawQuery.replace(/[-ー－\s]/g, '');
+  const isPostal = /^\d{7}$/.test(digitsOnly);
+
+  let resolvedLabel = '';
+  let resolvedCode = '';
+  let lat = NaN;
+  let lng = NaN;
+
+  try {
+    if (isPostal) {
+      resolvedCode = `${digitsOnly.slice(0, 3)}-${digitsOnly.slice(3)}`;
+
+      // 1. まず標準の町域郵便番号（HeartRails Geo API）を検索
+      const hrRes = await fetch(
+        `https://geoapi.heartrails.com/api/json?method=searchByPostal&postal=${digitsOnly}`,
+        { headers: { 'User-Agent': 'urt-lab-saiji/1.0' } }
+      );
+      if (hrRes.ok) {
+        const hrData = await hrRes.json<{
+          response?: {
+            location?: Array<{
+              prefecture?: string;
+              city?: string;
+              town?: string;
+              x?: string;
+              y?: string;
+            }>;
+          };
+        }>();
+        const first = hrData?.response?.location?.[0];
+        if (first) {
+          lat = Number(first.y);
+          lng = Number(first.x);
+          resolvedLabel = `${first.prefecture ?? ''}${first.city ?? ''}${first.town ?? ''}`;
+        }
+      }
+
+      // 2. 見つからない場合は大口事業所個別番号（postal-code-api）へフォールバック
+      if (!isValidJapanCoordinate(lat, lng)) {
+        const prefix = digitsOnly.slice(0, 3);
+        const suffix = digitsOnly.slice(3);
+        const corpRes = await fetch(
+          `https://madefor.github.io/postal-code-api/api/v1/${prefix}/${suffix}.json`,
+          { headers: { 'User-Agent': 'urt-lab-saiji/1.0' } }
+        );
+        if (corpRes.ok) {
+          const corpData = await corpRes.json<{
+            data?: Array<{
+              ja?: {
+                prefecture?: string;
+                address1?: string;
+                address2?: string;
+                address3?: string;
+                address4?: string;
+              };
+            }>;
+          }>();
+          const item = corpData?.data?.[0]?.ja;
+          if (item) {
+            const fullAddr = `${item.prefecture ?? ''}${item.address1 ?? ''}${item.address2 ?? ''}${item.address3 ?? ''}`;
+            const corpName = (item.address4 ?? '').trim();
+            resolvedLabel = corpName ? `${corpName}（${fullAddr}）` : fullAddr;
+
+            // 国土地理院ジオコーディングAPIで住所から座標を取得
+            const gsiRes = await fetch(
+              `https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(fullAddr)}`,
+              { headers: { 'User-Agent': 'urt-lab-saiji/1.0' } }
+            );
+            if (gsiRes.ok) {
+              const gsiList = await gsiRes.json<
+                Array<{ geometry?: { coordinates?: [number, number] } }>
+              >();
+              const coords = gsiList?.[0]?.geometry?.coordinates;
+              if (Array.isArray(coords) && coords.length >= 2) {
+                lng = Number(coords[0]);
+                lat = Number(coords[1]);
+              }
+            }
+          }
+        }
+      }
+
+      if (!isValidJapanCoordinate(lat, lng)) {
+        return c.json({ error: '該当する郵便番号（事業所番号含む）が見つかりませんでした' }, 404);
+      }
+    } else {
+      // 3. 任意ワード（駅名・施設名・地名）からのジオコーディング検索
+      const gsiRes = await fetch(
+        `https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(rawQuery)}`,
+        { headers: { 'User-Agent': 'urt-lab-saiji/1.0' } }
+      );
+      if (!gsiRes.ok) {
+        return c.json({ error: '地名・駅名検索サービスへの接続に失敗しました' }, 502);
+      }
+      const gsiList = await gsiRes.json<
+        Array<{
+          geometry?: { coordinates?: [number, number] };
+          properties?: { title?: string };
+        }>
+      >();
+      const top = gsiList?.[0];
+      const coords = top?.geometry?.coordinates;
+      if (!top || !Array.isArray(coords) || coords.length < 2) {
+        return c.json({ error: `「${rawQuery}」に一致する場所が見つかりませんでした` }, 404);
+      }
+      lng = Number(coords[0]);
+      lat = Number(coords[1]);
+      if (!isValidJapanCoordinate(lat, lng)) {
+        return c.json({ error: '取得した座標が日本国内の有効範囲外です' }, 400);
+      }
+      resolvedLabel = top.properties?.title || rawQuery;
+    }
+
+    // NTF最寄り駅・バス停を取得し、近接（300m未満）の同一駅・バス停（複数路線乗り入れ）を集約
+    // ※同名でも300m以上離れている別の駅・バス停は統合せず別地点として保持する
+    let nearbyStops: Array<Record<string, unknown>> = [];
+    try {
+      const rawStops = await c.env.NTF.findNearestStops(lat, lng, 2.0, 20);
+      const list = Array.isArray(rawStops)
+        ? (rawStops as unknown as Array<Record<string, unknown>>)
+        : [];
+
+      type GroupedStop = Record<string, unknown> & {
+        _normKey: string;
+        _lat: number | null;
+        _lng: number | null;
+        lines: string[];
+      };
+      const groupedList: GroupedStop[] = [];
+      const SAME_STOP_THRESHOLD_KM = 0.3; // 300m未満なら同一駅・同一停留所群とみなす
+
+      for (const s of list) {
+        const stopType = s.type === 'rail' ? 'rail' : 'bus';
+        const rawName = String(s.name ?? '').trim();
+        if (!rawName) continue;
+
+        const normName = stopType === 'rail' ? rawName.replace(/駅$/, '') : rawName;
+        const normKey = `${stopType}:${normName}`;
+        const lineName = String(s.line_name ?? '').trim();
+        const dist = typeof s.distance_km === 'number' ? s.distance_km : Infinity;
+        const sLat = typeof s.lat === 'number' && Number.isFinite(s.lat) ? s.lat : null;
+        const sLng = typeof s.lng === 'number' && Number.isFinite(s.lng) ? s.lng : null;
+
+        // 既に登録済みの同名・同種別候補の中で、座標が300m未満のものを探す
+        const existing = groupedList.find((item) => {
+          if (item._normKey !== normKey) return false;
+          if (item._lat !== null && item._lng !== null && sLat !== null && sLng !== null) {
+            return calcDistanceKm(item._lat, item._lng, sLat, sLng) < SAME_STOP_THRESHOLD_KM;
+          }
+          // 片方に座標がない場合は、検索起点からの距離差が300m未満であれば同一とみなす
+          const itemDist = typeof item.distance_km === 'number' ? item.distance_km : Infinity;
+          return Math.abs(itemDist - dist) < SAME_STOP_THRESHOLD_KM;
+        });
+
+        if (!existing) {
+          groupedList.push({
+            ...s,
+            _normKey: normKey,
+            _lat: sLat,
+            _lng: sLng,
+            type: stopType,
+            name: stopType === 'rail' ? `${normName}駅` : rawName,
+            line_name: lineName,
+            lines: lineName ? [lineName] : [],
+          });
+        } else {
+          if (lineName && !existing.lines.includes(lineName)) {
+            existing.lines.push(lineName);
+            existing.line_name = existing.lines.join(' / ');
+          }
+          const prevDist =
+            typeof existing.distance_km === 'number' ? existing.distance_km : Infinity;
+          if (dist < prevDist) {
+            existing.distance_km = s.distance_km;
+            if (sLat !== null) {
+              existing.lat = sLat;
+              existing._lat = sLat;
+            }
+            if (sLng !== null) {
+              existing.lng = sLng;
+              existing._lng = sLng;
+            }
+          }
+        }
+      }
+
+      nearbyStops = groupedList.slice(0, 8).map(({ _normKey, _lat, _lng, ...clean }) => clean);
+    } catch (err) {
+      console.error('NTF findNearestStops in /postal error:', err);
+    }
+
+    return c.json({
+      query_type: isPostal ? 'postal' : 'keyword',
+      postal_code: resolvedCode || null,
+      raw_query: rawQuery,
+      area_name: resolvedLabel,
+      lat,
+      lng,
+      nearby_stops: nearbyStops,
+    });
+  } catch (err) {
+    console.error('Location lookup error:', err);
+    return c.json({ error: '地点の検索中にエラーが発生しました' }, 500);
   }
 });
 

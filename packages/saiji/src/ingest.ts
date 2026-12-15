@@ -6,6 +6,27 @@ import {
   ValidatedVenueInput,
   ValidationIssue,
 } from './validator';
+import { extractCleanTextFromHtml, extractEventsWithWorkersAi } from './ai_extractor';
+
+export type CardVariant = 'department_fair' | 'brand_popup' | 'outdoor_fes';
+
+const VALID_CARD_VARIANTS = new Set<CardVariant>([
+  'department_fair',
+  'brand_popup',
+  'outdoor_fes',
+]);
+
+function resolveCardVariant(rawRecord: unknown, validatedData?: unknown, fallback: CardVariant = 'department_fair'): CardVariant {
+  const fromValidated = (validatedData as { card_variant?: unknown } | undefined)?.card_variant;
+  if (typeof fromValidated === 'string' && VALID_CARD_VARIANTS.has(fromValidated as CardVariant)) {
+    return fromValidated as CardVariant;
+  }
+  const fromRaw = (rawRecord as { card_variant?: unknown } | null | undefined)?.card_variant;
+  if (typeof fromRaw === 'string' && VALID_CARD_VARIANTS.has(fromRaw as CardVariant)) {
+    return fromRaw as CardVariant;
+  }
+  return fallback;
+}
 
 export interface QuarantinedRecord {
   index: number;
@@ -158,6 +179,8 @@ export async function ingestVenueEvents(
     }
 
     const rec = validated.data;
+    const cardVariant = resolveCardVariant(records[i], rec, 'department_fair');
+
     let venueId = rec.venue_id;
     if (venueId) {
       const checkVenue = await db
@@ -209,6 +232,8 @@ export async function ingestVenueEvents(
         .prepare(
           `UPDATE saiji_events
            SET title = ?,
+               category = ?,
+               card_variant = ?,
                end_date = CASE WHEN ? > end_date THEN ? ELSE end_date END,
                regular_hours = COALESCE(?, regular_hours),
                last_day_closing_time = COALESCE(?, last_day_closing_time),
@@ -221,6 +246,8 @@ export async function ingestVenueEvents(
         )
         .bind(
           rec.title,
+          rec.category,
+          cardVariant,
           rec.end_date,
           rec.end_date,
           rec.regular_hours,
@@ -238,15 +265,16 @@ export async function ingestVenueEvents(
       await db
         .prepare(
           `INSERT INTO saiji_events (
-            id, title, category, venue_id, start_date, end_date, summary, official_url,
+            id, title, category, card_variant, venue_id, start_date, end_date, summary, official_url,
             regular_hours, last_day_closing_time, has_eat_in, admission_type,
             source_type, external_id, dedup_hash, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
         )
         .bind(
           eventId,
           rec.title,
           rec.category,
+          cardVariant,
           venueId,
           rec.start_date,
           rec.end_date,
@@ -355,6 +383,7 @@ export async function ingestBrandPopups(
     }
 
     const rec = validated.data;
+    const cardVariant = resolveCardVariant(records[i], rec, 'brand_popup');
 
     // 1. 出店先会場の解決（同一都道府県 × 正規化会場名）
     const existingVenue = await db
@@ -439,14 +468,15 @@ export async function ingestBrandPopups(
       await db
         .prepare(
           `INSERT INTO saiji_events (
-            id, title, category, venue_id, start_date, end_date, summary, official_url,
+            id, title, category, card_variant, venue_id, start_date, end_date, summary, official_url,
             has_eat_in, admission_type, source_type, external_id, dedup_hash, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'free', 'brand_official', ?, ?, datetime('now'))`
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'free', 'brand_official', ?, ?, datetime('now'))`
         )
         .bind(
           eventId,
           popupTitle,
           rec.primary_genre_id,
+          cardVariant,
           venueId,
           rec.start_date,
           rec.end_date,
@@ -550,9 +580,12 @@ async function recordIngestLog(
 }
 
 /**
- * Cron Trigger からの定期収集・ステータス更新バッチ
+ * Cron Trigger からの定期収集・ステータス更新バッチ（JSONフィード・HTML＋Workers AI両対応）
  */
-export async function runScheduledSaijiSync(db: D1Database): Promise<{
+export async function runScheduledSaijiSync(
+  db: D1Database,
+  ai?: Ai
+): Promise<{
   archived_count: number;
   synced_sources: IngestBatchResult[];
 }> {
@@ -571,19 +604,28 @@ export async function runScheduledSaijiSync(db: D1Database): Promise<{
   // 2. アクティブな外部データソースを古い順に最大5件巡回
   const sources = await db
     .prepare(
-      `SELECT source_id, axis_type, feed_url, etag
+      `SELECT source_id, axis_type, feed_url, default_venue_id, etag
        FROM saiji_data_sources
        WHERE status = 'active'
        ORDER BY COALESCE(last_checked_at, '1970-01-01') ASC
        LIMIT 5`
     )
-    .all<{ source_id: string; axis_type: 'venue_official' | 'brand_official'; feed_url: string; etag: string | null }>();
+    .all<{
+      source_id: string;
+      axis_type: 'venue_official' | 'brand_official';
+      feed_url: string;
+      default_venue_id: string | null;
+      etag: string | null;
+    }>();
 
   const syncedSources: IngestBatchResult[] = [];
 
   for (const src of sources.results ?? []) {
     try {
-      const headers: Record<string, string> = { 'User-Agent': 'URT-Saiji-Ingest/1.0' };
+      const headers: Record<string, string> = {
+        'User-Agent': 'URT-Saiji-Ingest/1.0',
+        Accept: 'application/json, text/html;q=0.9, */*;q=0.8',
+      };
       if (src.etag) headers['If-None-Match'] = src.etag;
 
       const res = await fetch(src.feed_url, { headers });
@@ -599,11 +641,28 @@ export async function runScheduledSaijiSync(db: D1Database): Promise<{
         throw new Error(`HTTP ${res.status} ${res.statusText}`);
       }
 
-      const payload = await res.json<{ records?: unknown[] } | unknown[]>();
-      const records = Array.isArray(payload) ? payload : Array.isArray(payload?.records) ? payload.records : null;
+      const contentType = (res.headers.get('Content-Type') ?? '').toLowerCase();
+      let records: unknown[] | null = null;
+
+      if (contentType.includes('text/html') || contentType.includes('application/xhtml+xml')) {
+        if (!ai) {
+          throw new Error('HTMLソースの解析には env.AI バインディングが必要です');
+        }
+        const html = await res.text();
+        const pageText = await extractCleanTextFromHtml(html);
+        records = await extractEventsWithWorkersAi(ai, {
+          pageText,
+          sourceUrl: src.feed_url,
+          defaultVenueId: src.default_venue_id,
+          todayJst,
+        });
+      } else {
+        const payload = await res.json<{ records?: unknown[] } | unknown[]>();
+        records = Array.isArray(payload) ? payload : Array.isArray(payload?.records) ? payload.records : null;
+      }
 
       if (!records) {
-        throw new Error('JSONフィードに配列または records 配列が含まれていません');
+        throw new Error('データソースから有効な records 配列を取得できませんでした');
       }
 
       const batchRes =

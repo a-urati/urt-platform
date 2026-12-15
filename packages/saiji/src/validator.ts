@@ -9,6 +9,14 @@ export const VALID_GENRE_IDS = [
 
 export type GenreId = (typeof VALID_GENRE_IDS)[number];
 
+export const VALID_CARD_VARIANTS = [
+  'department_fair',
+  'brand_popup',
+  'outdoor_fes',
+] as const;
+
+export type CardVariant = (typeof VALID_CARD_VARIANTS)[number];
+
 export const VALID_VENUE_TYPES = [
   'department_store',
   'commercial_facility',
@@ -60,6 +68,7 @@ export interface ValidatedIngestEventRecord {
   title: string;
   category: GenreId;
   genre_ids: GenreId[];
+  card_variant: CardVariant;
   start_date: string;
   end_date: string;
   regular_hours: string | null;
@@ -79,6 +88,7 @@ export interface ValidatedBrandPopupRecord {
   normalized_brand_name: string;
   origin_pref: string | null;
   primary_genre_id: GenreId;
+  card_variant: CardVariant;
   brand_summary: string | null;
   brand_official_url: string | null;
   brand_social_url: string | null;
@@ -177,6 +187,13 @@ export function sanitizeOptionalUrl(raw: unknown): string | null {
 export function normalizeGenreId(raw: unknown, fallback: GenreId = 'bussanten'): GenreId {
   if (typeof raw === 'string' && (VALID_GENRE_IDS as readonly string[]).includes(raw)) {
     return raw as GenreId;
+  }
+  return fallback;
+}
+
+export function normalizeCardVariant(raw: unknown, fallback: CardVariant = 'department_fair'): CardVariant {
+  if (typeof raw === 'string' && (VALID_CARD_VARIANTS as readonly string[]).includes(raw)) {
+    return raw as CardVariant;
   }
   return fallback;
 }
@@ -325,6 +342,10 @@ export function validateVenueEventRecord(
     )
   ) as GenreId[];
 
+  const defaultVariant: CardVariant =
+    validatedVenue?.venue_type === 'park_outdoor' ? 'outdoor_fes' : 'department_fair';
+  const cardVariant = normalizeCardVariant(obj.card_variant, defaultVariant);
+
   const admissionType: AdmissionType =
     typeof obj.admission_type === 'string' &&
     (VALID_ADMISSION_TYPES as readonly string[]).includes(obj.admission_type)
@@ -406,6 +427,7 @@ export function validateVenueEventRecord(
       title,
       category,
       genre_ids: genreIds,
+      card_variant: cardVariant,
       start_date: obj.start_date as string,
       end_date: rawEnd as string,
       regular_hours:
@@ -492,6 +514,7 @@ export function validateBrandPopupRecord(
       normalized_brand_name: normalizeEntityName(brandName),
       origin_pref: normalizePrefCode(obj.origin_pref),
       primary_genre_id: normalizeGenreId(obj.primary_genre_id, 'sweets_bakery'),
+      card_variant: normalizeCardVariant(obj.card_variant, 'brand_popup'),
       brand_summary:
         typeof obj.brand_summary === 'string' && obj.brand_summary.trim()
           ? obj.brand_summary.trim().slice(0, 400)

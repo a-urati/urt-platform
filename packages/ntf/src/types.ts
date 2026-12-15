@@ -8,10 +8,13 @@ export interface StopRecord {
   type: 'rail' | 'bus';
   name: string;
   line_name: string;
+  platform_code?: string;
   pref_code: string;
   muni_code: string;
   lat: number;
   lng: number;
+  source_type?: 'gtfs' | 'p11';
+  has_timetable?: 0 | 1;
 }
 
 export interface PrefCoverage {
@@ -28,6 +31,9 @@ export interface MuniCoverage {
   active_bus_stops: number;
   active_rail_stations: number;
   operators: string[];
+  status: 'active' | 'requestable';
+  hlutn_status: 'active' | 'requestable';
+  timetable_requested: number;
   vote_count: number;
   threshold: number;
 }
