@@ -1,0 +1,101 @@
+[
+  {
+    "fromId": "jre_tokyo",
+    "toId": "jre_nishifunabashi",
+    "fromName": "東京",
+    "toName": "西船橋",
+    "officialFare": 341,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shinagawa",
+    "toId": "jre_higashikanagawa",
+    "fromName": "品川",
+    "toName": "東神奈川",
+    "officialFare": 341,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shinagawa",
+    "toId": "jre_yokohama",
+    "fromName": "品川",
+    "toName": "横浜",
+    "officialFare": 341,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shinjuku",
+    "toId": "jre_hachioji",
+    "fromName": "新宿",
+    "toName": "八王子",
+    "officialFare": 616,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_okubo",
+    "toId": "jre_hachioji",
+    "fromName": "大久保",
+    "toName": "八王子",
+    "officialFare": 616,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shinjuku",
+    "toId": "jre_akishima",
+    "fromName": "新宿",
+    "toName": "昭島",
+    "officialFare": 528,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shinjuku",
+    "toId": "jre_haijima",
+    "fromName": "新宿",
+    "toName": "拝島",
+    "officialFare": 528,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shinjuku",
+    "toId": "jre_takao",
+    "fromName": "新宿",
+    "toName": "高尾",
+    "officialFare": 715,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shinbashi",
+    "toId": "jre_zushi",
+    "fromName": "新橋",
+    "toName": "逗子",
+    "officialFare": 902,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_hamamatsucho",
+    "toId": "jre_zushi",
+    "fromName": "浜松町",
+    "toName": "逗子",
+    "officialFare": 902,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_tamachi",
+    "toId": "jre_zushi",
+    "fromName": "田町",
+    "toName": "逗子",
+    "officialFare": 902,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  }
+]

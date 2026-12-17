@@ -1,5 +1,5 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { Env, PrefCoverage, MuniCoverage, StopRecord } from './types';
+import { Env, PrefCoverage, MuniCoverage, StopRecord, NearestRailResult } from './types';
 import { runScheduledDataSync } from './updater';
 
 type NtfEnv = Env & { ADMIN_TOKEN?: string };
@@ -140,6 +140,25 @@ class NtfLogic {
       .slice(0, limit);
   }
 
+  async findNearestJrStations(lat: number, lng: number, radiusKm = 3.0, limit = 5): Promise<NearestRailResult[]> {
+    const latDelta = radiusKm / 111.0;
+    const lngDelta = radiusKm / 91.0;
+    const { results } = await this.env.DB.prepare(`
+      SELECT s.stop_id AS ntf_stop_id, m.trp_station_id, s.name, s.line_name, s.lat, s.lng
+      FROM stops s
+      LEFT JOIN trp_stop_mappings m ON s.stop_id = m.ntf_stop_id
+      WHERE s.is_active = 1 AND s.type = 'rail'
+        AND s.lat BETWEEN ? AND ? AND s.lng BETWEEN ? AND ?
+        AND (m.trp_station_id IS NOT NULL OR s.line_name LIKE '%JR%' OR s.line_name LIKE '%東日本%')
+    `).bind(lat - latDelta, lat + latDelta, lng - lngDelta, lng + lngDelta).all<Omit<NearestRailResult, 'distance_km'>>();
+
+    return results
+      .map((s) => ({ ...s, distance_km: calcHaversineKm(lat, lng, s.lat, s.lng) }))
+      .filter((s) => s.distance_km <= radiusKm)
+      .sort((a, b) => a.distance_km - b.distance_km)
+      .slice(0, limit);
+  }
+
   async getRecentActivations(limit = 20) {
     const { results } = await this.env.DB.prepare(`
       SELECT id, pref_code, muni_code, vote_count, threshold, activated_sources_json, activated_at
@@ -157,6 +176,7 @@ export class NtfService extends WorkerEntrypoint<Env> {
   getMunicipalityCoverage(prefCode: string) { return new NtfLogic(this.env).getMunicipalityCoverage(prefCode); }
   voteMunicipalityRequest(prefCode: string, muniCode: string) { return new NtfLogic(this.env).voteMunicipalityRequest(prefCode, muniCode); }
   findNearestStops(lat: number, lng: number, radiusKm = 2.0, limit = 10) { return new NtfLogic(this.env).findNearestStops(lat, lng, radiusKm, limit); }
+  findNearestJrStations(lat: number, lng: number, radiusKm = 3.0, limit = 5) { return new NtfLogic(this.env).findNearestJrStations(lat, lng, radiusKm, limit); }
   getRecentActivations(limit = 20) { return new NtfLogic(this.env).getRecentActivations(limit); }
   triggerSync() { return runScheduledDataSync(this.env); }
 }

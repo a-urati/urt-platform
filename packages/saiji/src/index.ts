@@ -137,7 +137,7 @@ app.use('*', async (c, next) => {
   const auth = basicAuth({
     username: previewUser,
     password: previewPass,
-    realm: 'saiji-preview',
+    realm: 'u-app_preview',
   });
 
   try {

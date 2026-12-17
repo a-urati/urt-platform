@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "wrangler dev --config wrangler.jsonc --port 8788",
+    "dev": "wrangler dev --config wrangler.jsonc --port 8788 --persist-to ../../.wrangler/state",
 	"deploy": "wrangler deploy --config wrangler.jsonc"
   },
   "dependencies": {

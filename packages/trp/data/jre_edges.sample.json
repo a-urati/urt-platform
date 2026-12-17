@@ -1,0 +1,10 @@
+[
+  { "from_station_id": "jre_tokyo", "to_station_id": "jre_shinagawa", "line_name": "東海道線", "operating_km": 6.8, "pseudo_km": 6.8 },
+  { "from_station_id": "jre_shinagawa", "to_station_id": "jre_shibuya", "line_name": "山手線", "operating_km": 7.2, "pseudo_km": 7.2 },
+  { "from_station_id": "jre_shibuya", "to_station_id": "jre_shinjuku", "line_name": "山手線", "operating_km": 3.4, "pseudo_km": 3.4 },
+  { "from_station_id": "jre_shinjuku", "to_station_id": "jre_nakano", "line_name": "中央線", "operating_km": 4.4, "pseudo_km": 4.4 },
+  { "from_station_id": "jre_nakano", "to_station_id": "jre_kichijoji", "line_name": "中央線", "operating_km": 8.1, "pseudo_km": 8.1 },
+  { "from_station_id": "jre_kichijoji", "to_station_id": "jre_mitaka", "line_name": "中央線", "operating_km": 1.6, "pseudo_km": 1.6 },
+  { "from_station_id": "jre_mitaka", "to_station_id": "jre_tachikawa", "line_name": "中央線", "operating_km": 13.4, "pseudo_km": 13.4 },
+  { "from_station_id": "jre_tachikawa", "to_station_id": "jre_hachioji", "line_name": "中央線", "operating_km": 9.9, "pseudo_km": 9.9 }
+]

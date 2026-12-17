@@ -37,3 +37,13 @@ export interface MuniCoverage {
   vote_count: number;
   threshold: number;
 }
+
+export interface NearestRailResult {
+  ntf_stop_id: string;
+  trp_station_id: string | null;
+  name: string;
+  line_name: string;
+  lat: number;
+  lng: number;
+  distance_km: number;
+}

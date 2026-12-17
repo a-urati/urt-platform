@@ -1,0 +1,20 @@
+{
+  "name": "@urt-platform/trp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --persist-to ../../.wrangler/state",
+    "deploy": "wrangler deploy",
+    "import:stops": "node scripts/import_from_ntf_stops.ts",
+    "build:data": "node scripts/build_jre_fares.ts",
+    "verify:fares": "node scripts/verify_jre_fares.ts"
+  },
+  "dependencies": {
+    "hono": "^4.7.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "typescript": "^5.7.3"
+  }
+}

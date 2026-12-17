@@ -1,0 +1,32 @@
+[
+  {
+    "ntf_stop_id": "rail_1130205",
+    "trp_station_id": "jre_shibuya",
+    "line_name": "JR山手線"
+  },
+  {
+    "ntf_stop_id": "rail_1130201",
+    "trp_station_id": "jre_tokyo",
+    "line_name": "JR山手線"
+  },
+  {
+    "ntf_stop_id": "rail_1130208",
+    "trp_station_id": "jre_shinjuku",
+    "line_name": "JR中央線"
+  },
+  {
+    "ntf_stop_id": "rail_1131107",
+    "trp_station_id": "jre_musashisakai",
+    "line_name": "JR中央線"
+  },
+  {
+    "ntf_stop_id": "rail_1131106",
+    "trp_station_id": "jre_mitaka",
+    "line_name": "JR中央線"
+  },
+  {
+    "ntf_stop_id": "rail_1131105",
+    "trp_station_id": "jre_kichijoji",
+    "line_name": "JR中央線"
+  }
+]
