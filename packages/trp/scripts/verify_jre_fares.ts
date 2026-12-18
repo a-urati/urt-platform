@@ -202,14 +202,24 @@ const suicaPairChecks = [
   { fromId: 'jre_kisarazu', toId: 'jre_kururi', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '久留里線 往路' },
   { fromId: 'jre_kururi', toId: 'jre_kisarazu', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'PATH_NON_SUICA'], memo: '久留里線 復路(方向性)' },
   { fromId: 'jre_tokyo', toId: 'jre_mito', ok: true, hasNon: false, cross: false, over200: false, req: [] as string[], memo: '水戸は和集合でCAPITAL維持' },
-  { fromId: 'jre_mito', toId: 'jre_hitachiomiya', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '水郡線 非対応' },
+  // 別表第1号の2（一部駅のみSuica対応：水郡線・吾妻線・小海線）
+  { fromId: 'jre_mito', toId: 'jre_hitachiomiya', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '水郡線 一部対応駅(常陸大宮)' },
+  { fromId: 'jre_mito', toId: 'jre_hitachidaigo', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '水郡線 一部対応駅(常陸大子)' },
+  { fromId: 'jre_mito', toId: 'jre_hitachiota', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '水郡線支線 一部対応駅(常陸太田)' },
+  { fromId: 'jre_mito', toId: 'jre_hitachiaoyagi', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '水郡線 通過可区間上の非対応駅' },
+  { fromId: 'jre_mito', toId: 'jre_shimonomiya', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '水郡線 末端非対応区間(下野宮)' },
+  { fromId: 'jre_tokyo', toId: 'jre_manzakazawaguchi', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '吾妻線 一部対応駅(東京-万座・鹿沢口)' },
+  { fromId: 'jre_shibukawa', toId: 'jre_kanashima', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '吾妻線 通過可区間上の非対応駅' },
+  { fromId: 'jre_shibukawa', toId: 'jre_omae', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '吾妻線 末端非対応区間(大前)' },
+  { fromId: 'jre_tokyo', toId: 'jre_kiyosato', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '小海線 一部対応駅(東京-清里)' },
+  { fromId: 'jre_kobuchizawa', toId: 'jre_kaikoizumi', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '小海線 通過可区間上の非対応駅' },
   { fromId: 'jre_ito', toId: 'jre_otsuko', ok: false, hasNon: false, cross: false, over200: true, req: ['EXCEEDS_200KM'], memo: '200km超（首都圏内）' },
 ];
 for (const sc of suicaPairChecks) {
   const pair = getPairBase(sc.fromId, sc.toId);
   if (!pair) { fail(`Suica check pair missing: ${sc.fromId}->${sc.toId}`); continue; }
   const r = pair.suica;
-  const reqOk = sc.req.every((x) => r.reasons.includes(x as never));
+  const reqOk = r.reasons.length === sc.req.length && sc.req.every((x) => r.reasons.includes(x as never));
   if (r.ok !== sc.ok || r.has_non_suica !== sc.hasNon || r.crosses_area !== sc.cross || r.exceeds_200km !== sc.over200 || !reqOk) {
     fail(`Suica mismatch ${sc.fromId}->${sc.toId} (${sc.memo}): got ${JSON.stringify(r)}`);
   }

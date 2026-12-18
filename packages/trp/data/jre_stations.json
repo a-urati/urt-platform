@@ -10739,7 +10739,7 @@
     "fare_category": "CHIHOU",
     "reentry_minutes": 5,
     "suica_areas": [
-      "NONE"
+      "CAPITAL"
     ],
     "suburban_area": "TOKYO"
   },
@@ -10841,7 +10841,7 @@
     "fare_category": "CHIHOU",
     "reentry_minutes": 5,
     "suica_areas": [
-      "NONE"
+      "CAPITAL"
     ],
     "suburban_area": "TOKYO"
   },
@@ -10909,7 +10909,7 @@
     "fare_category": "CHIHOU",
     "reentry_minutes": 5,
     "suica_areas": [
-      "NONE"
+      "CAPITAL"
     ],
     "suburban_area": "TOKYO"
   },
@@ -11113,7 +11113,7 @@
     "fare_category": "CHIHOU",
     "reentry_minutes": 5,
     "suica_areas": [
-      "NONE"
+      "CAPITAL"
     ],
     "suburban_area": "TOKYO"
   },
@@ -11181,7 +11181,7 @@
     "fare_category": "CHIHOU",
     "reentry_minutes": 5,
     "suica_areas": [
-      "NONE"
+      "CAPITAL"
     ],
     "suburban_area": "TOKYO"
   },
@@ -11334,7 +11334,7 @@
     "fare_category": "CHIHOU",
     "reentry_minutes": 5,
     "suica_areas": [
-      "NONE"
+      "CAPITAL"
     ],
     "suburban_area": "TOKYO"
   },
@@ -11436,7 +11436,7 @@
     "fare_category": "CHIHOU",
     "reentry_minutes": 5,
     "suica_areas": [
-      "NONE"
+      "CAPITAL"
     ],
     "suburban_area": "TOKYO"
   },
@@ -11487,7 +11487,7 @@
     "fare_category": "CHIHOU",
     "reentry_minutes": 5,
     "suica_areas": [
-      "NONE"
+      "CAPITAL"
     ],
     "suburban_area": "TOKYO"
   }

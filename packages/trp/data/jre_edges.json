@@ -6180,7 +6180,7 @@
     "operating_km": 5.5,
     "pseudo_km": 6.05,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_kanashima",
@@ -6189,7 +6189,7 @@
     "operating_km": 2.2,
     "pseudo_km": 2.42,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_ubashima",
@@ -6198,7 +6198,7 @@
     "operating_km": 4.2,
     "pseudo_km": 4.62,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_onogami",
@@ -6207,7 +6207,7 @@
     "operating_km": 1.8,
     "pseudo_km": 1.98,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_onogamionsen",
@@ -6216,7 +6216,7 @@
     "operating_km": 2.7,
     "pseudo_km": 2.97,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_ichishiro",
@@ -6225,7 +6225,7 @@
     "operating_km": 3.4,
     "pseudo_km": 3.74,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_nakanojo",
@@ -6234,7 +6234,7 @@
     "operating_km": 3.1,
     "pseudo_km": 3.41,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_gunmaharamachi",
@@ -6243,7 +6243,7 @@
     "operating_km": 3.4,
     "pseudo_km": 3.74,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_gobara",
@@ -6252,7 +6252,7 @@
     "operating_km": 1.7,
     "pseudo_km": 1.87,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_yagura",
@@ -6261,7 +6261,7 @@
     "operating_km": 2.5,
     "pseudo_km": 2.75,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_iwashima",
@@ -6270,7 +6270,7 @@
     "operating_km": 6.5,
     "pseudo_km": 7.15,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_kawarayuonsen",
@@ -6279,7 +6279,7 @@
     "operating_km": 5,
     "pseudo_km": 5.5,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_naganoharakusatsuguchi",
@@ -6288,7 +6288,7 @@
     "operating_km": 2.2,
     "pseudo_km": 2.42,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_gunmaotsu",
@@ -6297,7 +6297,7 @@
     "operating_km": 2.2,
     "pseudo_km": 2.42,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_haneo",
@@ -6306,7 +6306,7 @@
     "operating_km": 2.9,
     "pseudo_km": 3.19,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_fukurogura",
@@ -6315,7 +6315,7 @@
     "operating_km": 2.9,
     "pseudo_km": 3.19,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_manzakazawaguchi",
@@ -6378,7 +6378,7 @@
     "operating_km": 1.9,
     "pseudo_km": 2.09,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_hitachiaoyagi",
@@ -6387,7 +6387,7 @@
     "operating_km": 2.2,
     "pseudo_km": 2.42,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_hitachitsuda",
@@ -6396,7 +6396,7 @@
     "operating_km": 2.4,
     "pseudo_km": 2.64,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_godai",
@@ -6405,7 +6405,7 @@
     "operating_km": 1.3,
     "pseudo_km": 1.43,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_shimosugaya",
@@ -6414,7 +6414,7 @@
     "operating_km": 1.2,
     "pseudo_km": 1.32,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_nakasugaya",
@@ -6423,7 +6423,7 @@
     "operating_km": 1.1,
     "pseudo_km": 1.21,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_kamisugaya",
@@ -6432,7 +6432,7 @@
     "operating_km": 3.3,
     "pseudo_km": 3.63,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_hitachikonosu",
@@ -6441,7 +6441,7 @@
     "operating_km": 3.3,
     "pseudo_km": 3.63,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_urizura",
@@ -6450,7 +6450,7 @@
     "operating_km": 1.4,
     "pseudo_km": 1.54,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_shizu",
@@ -6459,7 +6459,7 @@
     "operating_km": 5.3,
     "pseudo_km": 5.83,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_hitachiomiya",
@@ -6468,7 +6468,7 @@
     "operating_km": 5.4,
     "pseudo_km": 5.94,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_tamagawamura",
@@ -6477,7 +6477,7 @@
     "operating_km": 3.7,
     "pseudo_km": 4.07,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_nogamihara",
@@ -6486,7 +6486,7 @@
     "operating_km": 2.7,
     "pseudo_km": 2.97,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_yamagatajuku",
@@ -6495,7 +6495,7 @@
     "operating_km": 2.7,
     "pseudo_km": 2.97,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_nakafunyu",
@@ -6504,7 +6504,7 @@
     "operating_km": 2.8,
     "pseudo_km": 3.08,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_shimoogawa",
@@ -6513,7 +6513,7 @@
     "operating_km": 3.4,
     "pseudo_km": 3.74,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_saigane",
@@ -6522,7 +6522,7 @@
     "operating_km": 3.2,
     "pseudo_km": 3.52,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_kamiogawa",
@@ -6531,7 +6531,7 @@
     "operating_km": 4.5,
     "pseudo_km": 4.95,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_fukuroda",
@@ -6540,7 +6540,7 @@
     "operating_km": 3.8,
     "pseudo_km": 4.18,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_hitachidaigo",
@@ -6558,7 +6558,7 @@
     "operating_km": 2.5,
     "pseudo_km": 2.75,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_minamisakaide",
@@ -6567,7 +6567,7 @@
     "operating_km": 1.1,
     "pseudo_km": 1.21,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_nukada",
@@ -6576,7 +6576,7 @@
     "operating_km": 2.8,
     "pseudo_km": 3.08,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_kawai_ibaraki",
@@ -6585,7 +6585,7 @@
     "operating_km": 1.8,
     "pseudo_km": 1.98,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_yagawara",
@@ -6594,7 +6594,7 @@
     "operating_km": 1.3,
     "pseudo_km": 1.43,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_kobuchizawa",
@@ -6603,7 +6603,7 @@
     "operating_km": 7.1,
     "pseudo_km": 7.81,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_kaikoizumi",
@@ -6612,7 +6612,7 @@
     "operating_km": 5.1,
     "pseudo_km": 5.61,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_kaioizumi",
@@ -6621,6 +6621,6 @@
     "operating_km": 5.3,
     "pseudo_km": 5.83,
     "line_category": "CHIHOU",
-    "suica_area": "NONE"
+    "suica_area": "CAPITAL"
   }
 ]

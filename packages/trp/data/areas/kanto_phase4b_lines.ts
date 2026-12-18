@@ -83,7 +83,7 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
       "吾妻線"
     ],
     "lineCategory": "CHIHOU",
-    "suicaArea": "NONE",
+    "suicaArea": "CAPITAL",
     "stations": [
       {
         "id": "jre_shibukawa",
@@ -100,7 +100,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "かなしま",
         "pref": "10",
         "kmFromPrev": 5.5,
-        "pseudoKmFromPrev": 6.05
+        "pseudoKmFromPrev": 6.05,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_ubashima",
@@ -108,7 +111,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "うばしま",
         "pref": "10",
         "kmFromPrev": 2.2,
-        "pseudoKmFromPrev": 2.42
+        "pseudoKmFromPrev": 2.42,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_onogami",
@@ -116,7 +122,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "おのがみ",
         "pref": "10",
         "kmFromPrev": 4.2,
-        "pseudoKmFromPrev": 4.62
+        "pseudoKmFromPrev": 4.62,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_onogamionsen",
@@ -124,7 +133,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "おのがみおんせん",
         "pref": "10",
         "kmFromPrev": 1.8,
-        "pseudoKmFromPrev": 1.98
+        "pseudoKmFromPrev": 1.98,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_ichishiro",
@@ -132,7 +144,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "いちしろ",
         "pref": "10",
         "kmFromPrev": 2.7,
-        "pseudoKmFromPrev": 2.97
+        "pseudoKmFromPrev": 2.97,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_nakanojo",
@@ -149,7 +164,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "ぐんまはらまち",
         "pref": "10",
         "kmFromPrev": 3.1,
-        "pseudoKmFromPrev": 3.41
+        "pseudoKmFromPrev": 3.41,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_gobara",
@@ -157,7 +175,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "ごうばら",
         "pref": "10",
         "kmFromPrev": 3.4,
-        "pseudoKmFromPrev": 3.74
+        "pseudoKmFromPrev": 3.74,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_yagura",
@@ -165,7 +186,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "やぐら",
         "pref": "10",
         "kmFromPrev": 1.7,
-        "pseudoKmFromPrev": 1.87
+        "pseudoKmFromPrev": 1.87,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_iwashima",
@@ -173,7 +197,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "いわしま",
         "pref": "10",
         "kmFromPrev": 2.5,
-        "pseudoKmFromPrev": 2.75
+        "pseudoKmFromPrev": 2.75,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_kawarayuonsen",
@@ -181,7 +208,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "かわらゆおんせん",
         "pref": "10",
         "kmFromPrev": 6.5,
-        "pseudoKmFromPrev": 7.15
+        "pseudoKmFromPrev": 7.15,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_naganoharakusatsuguchi",
@@ -198,7 +228,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "ぐんまおおつ",
         "pref": "10",
         "kmFromPrev": 2.2,
-        "pseudoKmFromPrev": 2.42
+        "pseudoKmFromPrev": 2.42,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_haneo",
@@ -206,7 +239,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "はねお",
         "pref": "10",
         "kmFromPrev": 2.2,
-        "pseudoKmFromPrev": 2.42
+        "pseudoKmFromPrev": 2.42,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_fukurogura",
@@ -214,7 +250,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "ふくろぐら",
         "pref": "10",
         "kmFromPrev": 2.9,
-        "pseudoKmFromPrev": 3.19
+        "pseudoKmFromPrev": 3.19,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_manzakazawaguchi",
@@ -231,7 +270,11 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "おおまえ",
         "pref": "10",
         "kmFromPrev": 3.1,
-        "pseudoKmFromPrev": 3.41
+        "pseudoKmFromPrev": 3.41,
+        "suicaAreas": [
+          "NONE"
+        ],
+        "suicaAreaFromPrev": "NONE"
       }
     ]
   },
@@ -312,7 +355,7 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
       "水郡線"
     ],
     "lineCategory": "CHIHOU",
-    "suicaArea": "NONE",
+    "suicaArea": "CAPITAL",
     "stations": [
       {
         "id": "jre_mito",
@@ -329,7 +372,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "ひたちあおやぎ",
         "pref": "08",
         "kmFromPrev": 1.9,
-        "pseudoKmFromPrev": 2.09
+        "pseudoKmFromPrev": 2.09,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_hitachitsuda",
@@ -337,7 +383,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "ひたちつだ",
         "pref": "08",
         "kmFromPrev": 2.2,
-        "pseudoKmFromPrev": 2.42
+        "pseudoKmFromPrev": 2.42,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_godai",
@@ -345,7 +394,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "ごだい",
         "pref": "08",
         "kmFromPrev": 2.4,
-        "pseudoKmFromPrev": 2.64
+        "pseudoKmFromPrev": 2.64,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_shimosugaya",
@@ -353,7 +405,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "しもすがや",
         "pref": "08",
         "kmFromPrev": 1.3,
-        "pseudoKmFromPrev": 1.43
+        "pseudoKmFromPrev": 1.43,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_nakasugaya",
@@ -361,7 +416,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "なかすがや",
         "pref": "08",
         "kmFromPrev": 1.2,
-        "pseudoKmFromPrev": 1.32
+        "pseudoKmFromPrev": 1.32,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_kamisugaya",
@@ -378,7 +436,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "ひたちこうのす",
         "pref": "08",
         "kmFromPrev": 3.3,
-        "pseudoKmFromPrev": 3.63
+        "pseudoKmFromPrev": 3.63,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_urizura",
@@ -386,7 +447,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "うりづら",
         "pref": "08",
         "kmFromPrev": 3.3,
-        "pseudoKmFromPrev": 3.63
+        "pseudoKmFromPrev": 3.63,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_shizu",
@@ -394,7 +458,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "しず",
         "pref": "08",
         "kmFromPrev": 1.4,
-        "pseudoKmFromPrev": 1.54
+        "pseudoKmFromPrev": 1.54,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_hitachiomiya",
@@ -411,7 +478,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "たまがわむら",
         "pref": "08",
         "kmFromPrev": 5.4,
-        "pseudoKmFromPrev": 5.94
+        "pseudoKmFromPrev": 5.94,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_nogamihara",
@@ -419,7 +489,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "のがみはら",
         "pref": "08",
         "kmFromPrev": 3.7,
-        "pseudoKmFromPrev": 4.07
+        "pseudoKmFromPrev": 4.07,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_yamagatajuku",
@@ -427,7 +500,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "やまがたじゅく",
         "pref": "08",
         "kmFromPrev": 2.7,
-        "pseudoKmFromPrev": 2.97
+        "pseudoKmFromPrev": 2.97,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_nakafunyu",
@@ -435,7 +511,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "なかふにゅう",
         "pref": "08",
         "kmFromPrev": 2.7,
-        "pseudoKmFromPrev": 2.97
+        "pseudoKmFromPrev": 2.97,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_shimoogawa",
@@ -443,7 +522,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "しもおがわ",
         "pref": "08",
         "kmFromPrev": 2.8,
-        "pseudoKmFromPrev": 3.08
+        "pseudoKmFromPrev": 3.08,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_saigane",
@@ -451,7 +533,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "さいがね",
         "pref": "08",
         "kmFromPrev": 3.4,
-        "pseudoKmFromPrev": 3.74
+        "pseudoKmFromPrev": 3.74,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_kamiogawa",
@@ -459,7 +544,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "かみおがわ",
         "pref": "08",
         "kmFromPrev": 3.2,
-        "pseudoKmFromPrev": 3.52
+        "pseudoKmFromPrev": 3.52,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_fukuroda",
@@ -467,7 +555,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "ふくろだ",
         "pref": "08",
         "kmFromPrev": 4.5,
-        "pseudoKmFromPrev": 4.95
+        "pseudoKmFromPrev": 4.95,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_hitachidaigo",
@@ -484,7 +575,11 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "しものみや",
         "pref": "08",
         "kmFromPrev": 6.4,
-        "pseudoKmFromPrev": 7.04
+        "pseudoKmFromPrev": 7.04,
+        "suicaAreas": [
+          "NONE"
+        ],
+        "suicaAreaFromPrev": "NONE"
       }
     ]
   },
@@ -494,7 +589,7 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
       "水郡線"
     ],
     "lineCategory": "CHIHOU",
-    "suicaArea": "NONE",
+    "suicaArea": "CAPITAL",
     "stations": [
       {
         "id": "jre_kamisugaya",
@@ -511,7 +606,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "みなみさかいで",
         "pref": "08",
         "kmFromPrev": 2.5,
-        "pseudoKmFromPrev": 2.75
+        "pseudoKmFromPrev": 2.75,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_nukada",
@@ -519,7 +617,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "ぬかだ",
         "pref": "08",
         "kmFromPrev": 1.1,
-        "pseudoKmFromPrev": 1.21
+        "pseudoKmFromPrev": 1.21,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_kawai_ibaraki",
@@ -527,7 +628,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "かわい",
         "pref": "08",
         "kmFromPrev": 2.8,
-        "pseudoKmFromPrev": 3.08
+        "pseudoKmFromPrev": 3.08,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_yagawara",
@@ -535,7 +639,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "やがわら",
         "pref": "08",
         "kmFromPrev": 1.8,
-        "pseudoKmFromPrev": 1.98
+        "pseudoKmFromPrev": 1.98,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_hitachiota",
@@ -554,7 +661,7 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
       "小海線"
     ],
     "lineCategory": "CHIHOU",
-    "suicaArea": "NONE",
+    "suicaArea": "CAPITAL",
     "stations": [
       {
         "id": "jre_kobuchizawa",
@@ -571,7 +678,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "かいこいずみ",
         "pref": "19",
         "kmFromPrev": 7.1,
-        "pseudoKmFromPrev": 7.81
+        "pseudoKmFromPrev": 7.81,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_kaioizumi",
@@ -579,7 +689,10 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "kana": "かいおおいずみ",
         "pref": "19",
         "kmFromPrev": 5.1,
-        "pseudoKmFromPrev": 5.61
+        "pseudoKmFromPrev": 5.61,
+        "suicaAreas": [
+          "NONE"
+        ]
       },
       {
         "id": "jre_kiyosato",
