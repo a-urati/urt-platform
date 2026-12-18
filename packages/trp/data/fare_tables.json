@@ -1,46 +1,167 @@
 {
   "revision": "2026-03-14",
-  "sourceUrl": "https://www.jreast.co.jp/kippu/1101.html",
+  "sourceUrl": "https://www.jreast.co.jp/kippu/yakkan/",
   "kansen": [
-    { "maxKm": 3, "icFare": 155 },
-    { "maxKm": 6, "icFare": 199 },
-    { "maxKm": 10, "icFare": 209 },
-    { "maxKm": 15, "icFare": 253 },
-    { "maxKm": 20, "icFare": 341 },
-    { "maxKm": 25, "icFare": 440 },
-    { "maxKm": 30, "icFare": 528 },
-    { "maxKm": 35, "icFare": 616 },
-    { "maxKm": 40, "icFare": 715 },
-    { "maxKm": 45, "icFare": 803 },
-    { "maxKm": 50, "icFare": 902 },
-    { "maxKm": 60, "icFare": 1034 },
-    { "maxKm": 70, "icFare": 1221 },
-    { "maxKm": 80, "icFare": 1408 },
-    { "maxKm": 90, "icFare": 1595 },
-    { "maxKm": 100, "icFare": 1782 },
-    { "maxKm": 120, "icFare": 2090 },
-    { "maxKm": 140, "icFare": 2420 },
-    { "maxKm": 160, "icFare": 2750 },
-    { "maxKm": 180, "icFare": 3190 },
-    { "maxKm": 200, "icFare": 3520 }
+    {
+      "maxKm": 3,
+      "icFare": 155
+    },
+    {
+      "maxKm": 6,
+      "icFare": 199
+    },
+    {
+      "maxKm": 10,
+      "icFare": 209
+    },
+    {
+      "maxKm": 15,
+      "icFare": 253
+    },
+    {
+      "maxKm": 20,
+      "icFare": 341
+    },
+    {
+      "maxKm": 25,
+      "icFare": 440
+    },
+    {
+      "maxKm": 30,
+      "icFare": 528
+    },
+    {
+      "maxKm": 35,
+      "icFare": 616
+    },
+    {
+      "maxKm": 40,
+      "icFare": 715
+    },
+    {
+      "maxKm": 45,
+      "icFare": 803
+    },
+    {
+      "maxKm": 50,
+      "icFare": 902
+    },
+    {
+      "maxKm": 60,
+      "icFare": 1034
+    },
+    {
+      "maxKm": 70,
+      "icFare": 1221
+    },
+    {
+      "maxKm": 80,
+      "icFare": 1408
+    },
+    {
+      "maxKm": 90,
+      "icFare": 1595
+    },
+    {
+      "maxKm": 100,
+      "icFare": 1782
+    },
+    {
+      "maxKm": 120,
+      "icFare": 2090
+    },
+    {
+      "maxKm": 140,
+      "icFare": 2420
+    },
+    {
+      "maxKm": 160,
+      "icFare": 2750
+    },
+    {
+      "maxKm": 180,
+      "icFare": 3190
+    },
+    {
+      "maxKm": 200,
+      "icFare": 3520
+    }
   ],
   "chihou": [
-    { "maxKm": 3, "icFare": 155 },
-    { "maxKm": 6, "icFare": 199 },
-    { "maxKm": 10, "icFare": 220 },
-    { "maxKm": 15, "icFare": 253 },
-    { "maxKm": 20, "icFare": 341 },
-    { "maxKm": 23, "icFare": 440 },
-    { "maxKm": 28, "icFare": 528 },
-    { "maxKm": 33, "icFare": 616 },
-    { "maxKm": 37, "icFare": 715 },
-    { "maxKm": 42, "icFare": 803 },
-    { "maxKm": 46, "icFare": 902 },
-    { "maxKm": 55, "icFare": 1034 },
-    { "maxKm": 64, "icFare": 1221 },
-    { "maxKm": 73, "icFare": 1408 },
-    { "maxKm": 82, "icFare": 1595 },
-    { "maxKm": 91, "icFare": 1782 },
-    { "maxKm": 100, "icFare": 1980 }
-  ]
+    {
+      "maxKm": 3,
+      "icFare": 155
+    },
+    {
+      "maxKm": 6,
+      "icFare": 199
+    },
+    {
+      "maxKm": 10,
+      "icFare": 220
+    },
+    {
+      "maxKm": 15,
+      "icFare": 253
+    },
+    {
+      "maxKm": 20,
+      "icFare": 341
+    },
+    {
+      "maxKm": 23,
+      "icFare": 440
+    },
+    {
+      "maxKm": 28,
+      "icFare": 528
+    },
+    {
+      "maxKm": 33,
+      "icFare": 616
+    },
+    {
+      "maxKm": 37,
+      "icFare": 715
+    },
+    {
+      "maxKm": 42,
+      "icFare": 803
+    },
+    {
+      "maxKm": 46,
+      "icFare": 902
+    },
+    {
+      "maxKm": 55,
+      "icFare": 1034
+    },
+    {
+      "maxKm": 64,
+      "icFare": 1221
+    },
+    {
+      "maxKm": 73,
+      "icFare": 1408
+    },
+    {
+      "maxKm": 82,
+      "icFare": 1595
+    },
+    {
+      "maxKm": 91,
+      "icFare": 1782
+    },
+    {
+      "maxKm": 100,
+      "icFare": 1980
+    }
+  ],
+  "monitor": {
+    "yakkanUrl": "https://www.jreast.co.jp/kippu/yakkan/",
+    "rules": {
+      "旅客営業規則": "2026年10月1日現在",
+      "ICカード乗車券取扱規則": "2026年11月20日現在"
+    }
+  }
 }

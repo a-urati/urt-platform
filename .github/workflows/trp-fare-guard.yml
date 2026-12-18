@@ -1,0 +1,80 @@
+name: TRP Fare Integrity & Revision Monitor
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/trp/**'
+      - '.github/workflows/trp-fare-guard.yml'
+  pull_request:
+    paths:
+      - 'packages/trp/**'
+  schedule:
+    - cron: '0 0 * * 1' # 毎週月曜 09:00 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify-graph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx tsc --noEmit -p packages/trp/tsconfig.json
+      - run: npm run verify:trp-fares
+
+  monitor-fare-revision:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JR East primary fare table
+        id: check
+        continue-on-error: true
+        run: |
+          set +e
+          node packages/trp/scripts/check_fare_revision.ts --report=/tmp/trp_rev_report.json
+          CODE=$?
+          echo "exit_code=$CODE" >> "$GITHUB_OUTPUT"
+          if [ "$CODE" -eq 1 ]; then exit 1; fi
+
+      - name: Open GitHub Issue on revision alert
+        if: steps.check.outputs.exit_code == '2'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const r = JSON.parse(fs.readFileSync('/tmp/trp_rev_report.json', 'utf8'));
+            const title = `[TRP] JR東日本 運賃表の変化・改定候補を検知 (${r.revision})`;
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+            });
+            if (existing.data.some((i) => i.title === title)) return;
+            const body = [
+              `公式運賃表 (${r.sourceUrl}) の定期監視で変化を検知しました。`,
+              '',
+              '### 検知内容',
+              ...r.alerts.map((a) => `- ${a}`),
+              '',
+              '### 対応手順',
+              '1. JR東日本の公式運賃表および特定区間一覧を確認する',
+              '2. `packages/trp/data/fare_tables.json` の `revision` と運賃表を更新する（D1の既存検定データは `WHERE fare_revision = ?` により自動的に「要再検定」へ移行します）',
+              '3. `npm run verify:trp-fares` を更新・通過させ、`trp-web` を再デプロイする',
+            ].join('\n');
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body,
+            });

@@ -45,7 +45,7 @@ export function buildOfficialLookupUrls(fromName: string, toName: string): Looku
     },
     {
       label: 'JR東日本 公式運賃表',
-      url: 'https://www.jreast.co.jp/kippu/1101.html',
+      url: 'https://www.jreast.co.jp/kippu/yakkan/',
     },
   ];
 }

@@ -65,6 +65,13 @@ export function computeFareFromDistances(params: {
       category: 'CHIHOU',
     };
   }
+  const totalOpKm = ceilKm(kansenOpKm + chihouOpKm);
+  if (totalOpKm <= 10) {
+    return {
+      icFare: pickBracket(CHIHOU_IC_TABLE, totalOpKm),
+      category: 'CHIHOU',
+    };
+  }
   return {
     icFare: pickBracket(KANSEN_IC_TABLE, ceilKm(kansenOpKm + chihouPseudoKm)),
     category: 'CHIHOU',

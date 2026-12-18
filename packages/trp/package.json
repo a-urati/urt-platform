@@ -7,8 +7,9 @@
     "dev": "wrangler dev --port 8789 --persist-to ../../.wrangler/state",
     "deploy": "wrangler deploy",
     "import:stops": "node scripts/import_from_ntf_stops.ts",
-    "build:data": "node scripts/build_jre_fares.ts",
-    "verify:fares": "node scripts/verify_jre_fares.ts"
+    "verify:fares": "node scripts/verify_jre_fares.ts",
+    "typecheck": "tsc --noEmit",
+    "check:revision": "node scripts/check_fare_revision.ts"
   },
   "dependencies": {
     "hono": "^4.7.0"
