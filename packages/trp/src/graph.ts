@@ -272,6 +272,7 @@ function heapPop(): void {
 
 function runSssp(srcIdx: number): SsspResult {
   const distTotalOpU = new Int32Array(stationCount).fill(INF);
+  const distCalcU = new Int32Array(stationCount).fill(0x3fffffff);
   const distKansenOpU = new Int32Array(stationCount);
   const distChihouOpU = new Int32Array(stationCount);
   const distChihouPsU = new Int32Array(stationCount);
@@ -279,6 +280,7 @@ function runSssp(srcIdx: number): SsspResult {
   const settled = new Uint8Array(stationCount);
 
   heapSize = 0;
+  distCalcU[srcIdx] = 0;
   distTotalOpU[srcIdx] = 0;
   heapPush(srcIdx, 0);
 
@@ -286,9 +288,10 @@ function runSssp(srcIdx: number): SsspResult {
     const u = heapNode[0];
     const d = heapDist[0];
     heapPop();
-    if (settled[u] === 1 || d > distTotalOpU[u]) continue;
+    if (settled[u] === 1 || d > distCalcU[u]) continue;
     settled[u] = 1;
 
+    const curOp = distTotalOpU[u];
     const curK = distKansenOpU[u];
     const curCO = distChihouOpU[u];
     const curCP = distChihouPsU[u];
@@ -298,33 +301,34 @@ function runSssp(srcIdx: number): SsspResult {
       const v = to[ei];
       if (settled[v] === 1) continue;
 
-      const candOp = d + edgeOpU[ei];
-      const bestOp = distTotalOpU[v];
-      if (candOp > bestOp) continue;
+      const candCalc = d + (edgeIsChihou[ei] === 1 ? edgePsU[ei] : edgeOpU[ei]);
+      const bestCalc = distCalcU[v];
+      if (candCalc > bestCalc) continue;
 
+      const candOp = curOp + edgeOpU[ei];
       const candK = edgeIsChihou[ei] === 1 ? curK : curK + edgeOpU[ei];
       const candCO = edgeIsChihou[ei] === 1 ? curCO + edgeOpU[ei] : curCO;
       const candCP = edgeIsChihou[ei] === 1 ? curCP + edgePsU[ei] : curCP;
       const candMask = curMask | edgeAreaMask[ei];
 
-      if (candOp === bestOp) {
-        // 営業キロが完全一致する場合は運賃計算キロが短い方、さらに同じなら Suica 対応経路を優先
-        const candCalc = candK + candCP;
-        const bestCalc = distKansenOpU[v] + distChihouPsU[v];
-        if (candCalc > bestCalc) continue;
-        if (candCalc === bestCalc) {
+      if (candCalc === bestCalc) {
+        // 運賃計算キロが完全一致する場合は営業キロが短い方、さらに同じなら Suica 対応経路を優先
+        const bestOp = distTotalOpU[v];
+        if (candOp > bestOp) continue;
+        if (candOp === bestOp) {
           const candNonSuica = (candMask & SUICA_AREA_BIT.NONE) !== 0 ? 1 : 0;
           const bestNonSuica = (suicaAreaMask[v] & SUICA_AREA_BIT.NONE) !== 0 ? 1 : 0;
           if (candNonSuica >= bestNonSuica) continue;
         }
       }
 
+      distCalcU[v] = candCalc;
       distTotalOpU[v] = candOp;
       distKansenOpU[v] = candK;
       distChihouOpU[v] = candCO;
       distChihouPsU[v] = candCP;
       suicaAreaMask[v] = candMask;
-      heapPush(v, candOp);
+      heapPush(v, candCalc);
     }
   }
 

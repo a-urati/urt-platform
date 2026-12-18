@@ -57,6 +57,21 @@ const BENCHMARKS: Benchmark[] = [
   { fromId: 'jre_tsurumi', toId: 'jre_okawa', fare: 199, cat: 'KANSEN', opKm: 5.1, memo: '鶴見線大川支線（安善分岐）' },
   { fromId: 'jre_hamakawasaki', toId: 'jre_okawa', fare: 199, cat: 'KANSEN', opKm: 3.8, memo: '浜川崎-大川（安善経由特例）' },
   { fromId: 'jre_shitte', toId: 'jre_hamakawasaki', fare: 199, cat: 'KANSEN', opKm: 4.1, memo: '南武支線' },
+  // 第3陣（房総エリア：総武本線・外房・内房・成田・東金・久留里・鹿島）
+  { fromId: 'jre_tokyo', toId: 'jre_choshi', fare: 2420, cat: 'KANSEN', opKm: 120.5, memo: '総武本線（運賃計算キロ優先）' },
+  { fromId: 'jre_nishichiba', toId: 'jre_matsuo', fare: 803, cat: 'KANSEN', opKm: 44.7, memo: '佐倉経由44.7km vs 東金換算45.08km 回帰防止' },
+  { fromId: 'jre_tokyo', toId: 'jre_naritaairport', fare: 1408, cat: 'KANSEN', opKm: 79.2, memo: '成田線・空港支線' },
+  { fromId: 'jre_tokyo', toId: 'jre_awakamogawa', fare: 2420, cat: 'KANSEN', opKm: 132.5, memo: '外房線全線' },
+  { fromId: 'jre_soga', toId: 'jre_tateyama', fare: 1595, cat: 'KANSEN', opKm: 85.9, memo: '内房線' },
+  { fromId: 'jre_abiko', toId: 'jre_narita', fare: 616, cat: 'KANSEN', opKm: 32.9, memo: '成田線・我孫子支線' },
+  { fromId: 'jre_ajiki', toId: 'jre_shimousamanzaki', fare: 199, cat: 'KANSEN', opKm: 4.6, memo: '我孫子支線 距離回帰防止' },
+  { fromId: 'jre_shimousamanzaki', toId: 'jre_narita', fare: 199, cat: 'KANSEN', opKm: 5.1, memo: '我孫子支線 距離回帰防止' },
+  { fromId: 'jre_oami', toId: 'jre_naruto', fare: 253, cat: 'CHIHOU', opKm: 13.8, memo: '東金線 CHIHOU' },
+  { fromId: 'jre_chiba', toId: 'jre_togane', fare: 528, cat: 'CHIHOU', opKm: 28.7, memo: '外房+東金 跨ぎ' },
+  { fromId: 'jre_kisarazu', toId: 'jre_kururi', fare: 440, cat: 'CHIHOU', opKm: 22.6, memo: '久留里線 CHIHOU/Suica非対応' },
+  { fromId: 'jre_katori', toId: 'jre_kashimajingu', fare: 253, cat: 'CHIHOU', opKm: 14.2, memo: '鹿島線 CHIHOU' },
+  { fromId: 'jre_sawara', toId: 'jre_itako', fare: 220, cat: 'CHIHOU', opKm: 8.8, memo: '成田+鹿島 10km以下特例' },
+  { fromId: 'jre_tokyo', toId: 'jre_kashimajingu', fare: 2090, cat: 'CHIHOU', opKm: 113.1, memo: '総武+成田+鹿島 跨ぎ' },
 ];
 
 const havKm = (a: TrpStation, b: TrpStation) => {
