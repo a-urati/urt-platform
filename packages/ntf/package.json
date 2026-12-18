@@ -1,24 +1,15 @@
 {
-  "name": "urt-platform",
+  "name": "@urt-platform/ntf",
   "private": true,
-  "workspaces": [
-    "packages/*"
-  ],
+  "version": "0.1.0",
+  "type": "module",
   "scripts": {
-	"dev": "wrangler dev --persist-to ../../.wrangler/state",
-    "dev:ntf": "npm run dev --workspace=packages/ntf",
-    "deploy:ntf": "npm run deploy --workspace=packages/ntf"
-  },
-  "allowScripts": {
-    "esbuild@0.28.2": true,
-    "workerd@1.20261208.1": true,
-    "fsevents@2.3.3": true,
-    "esbuild@0.17.19": true,
-    "sharp@0.35.5": true,
-    "sharp@0.33.5": true,
-    "workerd@1.20250718.0": true
+    "dev": "wrangler dev --port 8787 --persist-to ../../.wrangler/state",
+    "deploy": "wrangler deploy",
+    "migrate:local": "wrangler d1 migrations apply ntf-db --local --persist-to ../../.wrangler/state"
   },
   "devDependencies": {
-    "wrangler": "^4.173.1"
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "typescript": "^5.7.3"
   }
 }

@@ -5,8 +5,11 @@
     "packages/*"
   ],
   "scripts": {
+    "migrate:local": "wrangler d1 migrations apply ntf-db --local --persist-to .wrangler/state -c packages/ntf/wrangler.jsonc",
     "dev:ntf": "npm run dev --workspace=packages/ntf",
     "deploy:ntf": "npm run deploy --workspace=packages/ntf",
+    "dev:saiji": "npm run dev --workspace=packages/saiji",
+    "deploy:saiji": "npm run deploy --workspace=packages/saiji",
     "dev:trp": "npm run dev --workspace=packages/trp",
     "deploy:trp": "npm run deploy --workspace=packages/trp",
     "import:trp-stops": "npm run import:stops --workspace=packages/trp",
