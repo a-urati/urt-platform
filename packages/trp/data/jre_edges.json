@@ -792,182 +792,398 @@
     "suica_area": "CAPITAL"
   },
   {
-    "from_station_id": "jre_ochanomizu",
-    "to_station_id": "jre_akihabara",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 0.9,
-    "pseudo_km": 0.9,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_akihabara",
-    "to_station_id": "jre_asakusabashi",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 1.1,
-    "pseudo_km": 1.1,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_asakusabashi",
-    "to_station_id": "jre_ryogoku",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 0.8,
-    "pseudo_km": 0.8,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_ryogoku",
-    "to_station_id": "jre_kinshicho",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 1.5,
-    "pseudo_km": 1.5,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_kinshicho",
-    "to_station_id": "jre_kameido",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 1.2,
-    "pseudo_km": 1.2,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_kameido",
-    "to_station_id": "jre_hirai",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 1.9,
-    "pseudo_km": 1.9,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_hirai",
-    "to_station_id": "jre_shinkoiwa",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 1.8,
-    "pseudo_km": 1.8,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_shinkoiwa",
-    "to_station_id": "jre_koiwa",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 2.8,
-    "pseudo_km": 2.8,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_koiwa",
-    "to_station_id": "jre_ichikawa",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 2.6,
-    "pseudo_km": 2.6,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_ichikawa",
-    "to_station_id": "jre_motoyawata",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 2,
-    "pseudo_km": 2,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_motoyawata",
-    "to_station_id": "jre_shimousanakayama",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 1.6,
-    "pseudo_km": 1.6,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_shimousanakayama",
-    "to_station_id": "jre_nishifunabashi",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 1.6,
-    "pseudo_km": 1.6,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_nishifunabashi",
-    "to_station_id": "jre_funabashi",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 2.6,
-    "pseudo_km": 2.6,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_funabashi",
-    "to_station_id": "jre_tsudanuma",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 3.5,
-    "pseudo_km": 3.5,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_tsudanuma",
-    "to_station_id": "jre_makuharihongo",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 2.9,
-    "pseudo_km": 2.9,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_makuharihongo",
-    "to_station_id": "jre_makuhari",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 2,
-    "pseudo_km": 2,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_makuhari",
-    "to_station_id": "jre_shinkemigawa",
-    "line_name": "総武線（御茶ノ水〜千葉）",
-    "operating_km": 1.6,
-    "pseudo_km": 1.6,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_shinkemigawa",
-    "to_station_id": "jre_inage",
-    "line_name": "総武線（御茶ノ水〜千葉）",
+    "from_station_id": "jre_higashikanagawa",
+    "to_station_id": "jre_oguchi",
+    "line_name": "横浜線（東神奈川〜八王子）",
     "operating_km": 2.2,
     "pseudo_km": 2.2,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
   {
-    "from_station_id": "jre_inage",
-    "to_station_id": "jre_nishichiba",
-    "line_name": "総武線（御茶ノ水〜千葉）",
+    "from_station_id": "jre_oguchi",
+    "to_station_id": "jre_kikuna",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kikuna",
+    "to_station_id": "jre_shinyokohama",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 1.3,
+    "pseudo_km": 1.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinyokohama",
+    "to_station_id": "jre_kozukue",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kozukue",
+    "to_station_id": "jre_kamoi",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kamoi",
+    "to_station_id": "jre_nakayama",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nakayama",
+    "to_station_id": "jre_tokaichiba",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2.4,
+    "pseudo_km": 2.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tokaichiba",
+    "to_station_id": "jre_nagatsuta",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2,
+    "pseudo_km": 2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nagatsuta",
+    "to_station_id": "jre_naruse",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_naruse",
+    "to_station_id": "jre_machida",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_machida",
+    "to_station_id": "jre_kobuchi",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2.8,
+    "pseudo_km": 2.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kobuchi",
+    "to_station_id": "jre_fuchinobe",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_fuchinobe",
+    "to_station_id": "jre_yabe",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 0.8,
+    "pseudo_km": 0.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yabe",
+    "to_station_id": "jre_sagamihara",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 1.8,
+    "pseudo_km": 1.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_sagamihara",
+    "to_station_id": "jre_hashimoto",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2.8,
+    "pseudo_km": 2.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hashimoto",
+    "to_station_id": "jre_aihara",
+    "line_name": "横浜線（東神奈川〜八王子）",
     "operating_km": 1.9,
     "pseudo_km": 1.9,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
   {
-    "from_station_id": "jre_nishichiba",
-    "to_station_id": "jre_chiba",
-    "line_name": "総武線（御茶ノ水〜千葉）",
+    "from_station_id": "jre_aihara",
+    "to_station_id": "jre_hachiojiminamino",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2.9,
+    "pseudo_km": 2.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hachiojiminamino",
+    "to_station_id": "jre_katakura",
+    "line_name": "横浜線（東神奈川〜八王子）",
     "operating_km": 1.4,
     "pseudo_km": 1.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_katakura",
+    "to_station_id": "jre_hachioji",
+    "line_name": "横浜線（東神奈川〜八王子）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kawasaki",
+    "to_station_id": "jre_shitte",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shitte",
+    "to_station_id": "jre_yako",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 0.9,
+    "pseudo_km": 0.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yako",
+    "to_station_id": "jre_kashimada",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kashimada",
+    "to_station_id": "jre_hirama",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.2,
+    "pseudo_km": 1.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hirama",
+    "to_station_id": "jre_mukaigawara",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.3,
+    "pseudo_km": 1.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_mukaigawara",
+    "to_station_id": "jre_musashikosugi",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 0.9,
+    "pseudo_km": 0.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_musashikosugi",
+    "to_station_id": "jre_musashinakahara",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_musashinakahara",
+    "to_station_id": "jre_musashishinjo",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.3,
+    "pseudo_km": 1.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_musashishinjo",
+    "to_station_id": "jre_musashimizonokuchi",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_musashimizonokuchi",
+    "to_station_id": "jre_tsudayama",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.2,
+    "pseudo_km": 1.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tsudayama",
+    "to_station_id": "jre_kuji",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1,
+    "pseudo_km": 1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kuji",
+    "to_station_id": "jre_shukugawara",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.3,
+    "pseudo_km": 1.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shukugawara",
+    "to_station_id": "jre_noborito",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.1,
+    "pseudo_km": 1.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_noborito",
+    "to_station_id": "jre_nakanoshima",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nakanoshima",
+    "to_station_id": "jre_inadazutsumi",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.3,
+    "pseudo_km": 1.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_inadazutsumi",
+    "to_station_id": "jre_yanokuchi",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yanokuchi",
+    "to_station_id": "jre_inaginaganuma",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_inaginaganuma",
+    "to_station_id": "jre_minamitama",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.4,
+    "pseudo_km": 1.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_minamitama",
+    "to_station_id": "jre_fuchuhommachi",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 2.4,
+    "pseudo_km": 2.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_fuchuhommachi",
+    "to_station_id": "jre_bubaigawara",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 0.9,
+    "pseudo_km": 0.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_bubaigawara",
+    "to_station_id": "jre_nishifu",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.2,
+    "pseudo_km": 1.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nishifu",
+    "to_station_id": "jre_yaho",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yaho",
+    "to_station_id": "jre_yagawa",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.4,
+    "pseudo_km": 1.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yagawa",
+    "to_station_id": "jre_nishikunitachi",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.3,
+    "pseudo_km": 1.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nishikunitachi",
+    "to_station_id": "jre_tachikawa",
+    "line_name": "南武線（川崎〜立川）",
+    "operating_km": 1.2,
+    "pseudo_km": 1.2,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
@@ -1020,8 +1236,8 @@
     "from_station_id": "jre_higashitokorozawa",
     "to_station_id": "jre_niiza",
     "line_name": "武蔵野線（府中本町〜西船橋）",
-    "operating_km": 3.8,
-    "pseudo_km": 3.8,
+    "operating_km": 3.1,
+    "pseudo_km": 3.1,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
@@ -1090,10 +1306,55 @@
   },
   {
     "from_station_id": "jre_minamikoshigaya",
+    "to_station_id": "jre_koshigayalaketown",
+    "line_name": "武蔵野線（府中本町〜西船橋）",
+    "operating_km": 2.8,
+    "pseudo_km": 2.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_koshigayalaketown",
+    "to_station_id": "jre_yoshikawa",
+    "line_name": "武蔵野線（府中本町〜西船橋）",
+    "operating_km": 1.9,
+    "pseudo_km": 1.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yoshikawa",
+    "to_station_id": "jre_yoshikawaminami",
+    "line_name": "武蔵野線（府中本町〜西船橋）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yoshikawaminami",
+    "to_station_id": "jre_shinmisato",
+    "line_name": "武蔵野線（府中本町〜西船橋）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinmisato",
+    "to_station_id": "jre_misato",
+    "line_name": "武蔵野線（府中本町〜西船橋）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_misato",
     "to_station_id": "jre_minaminagareyama",
     "line_name": "武蔵野線（府中本町〜西船橋）",
-    "operating_km": 11.4,
-    "pseudo_km": 11.4,
+    "operating_km": 2,
+    "pseudo_km": 2,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
@@ -1108,109 +1369,46 @@
   },
   {
     "from_station_id": "jre_shinmatsudo",
+    "to_station_id": "jre_shinyahashira",
+    "line_name": "武蔵野線（府中本町〜西船橋）",
+    "operating_km": 4.1,
+    "pseudo_km": 4.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinyahashira",
     "to_station_id": "jre_shinkamagaya",
     "line_name": "武蔵野線（府中本町〜西船橋）",
-    "operating_km": 6.6,
-    "pseudo_km": 6.6,
+    "operating_km": 2.4,
+    "pseudo_km": 2.4,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_shinkamagaya",
+    "to_station_id": "jre_ichikawaono",
+    "line_name": "武蔵野線（府中本町〜西船橋）",
+    "operating_km": 1.9,
+    "pseudo_km": 1.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ichikawaono",
+    "to_station_id": "jre_funabashihoten",
+    "line_name": "武蔵野線（府中本町〜西船橋）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_funabashihoten",
     "to_station_id": "jre_nishifunabashi",
     "line_name": "武蔵野線（府中本町〜西船橋）",
-    "operating_km": 7.5,
-    "pseudo_km": 7.5,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_kawasaki",
-    "to_station_id": "jre_musashikosugi",
-    "line_name": "南武線（川崎〜立川）",
-    "operating_km": 7.5,
-    "pseudo_km": 7.5,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_musashikosugi",
-    "to_station_id": "jre_musashinakahara",
-    "line_name": "南武線（川崎〜立川）",
-    "operating_km": 1.7,
-    "pseudo_km": 1.7,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_musashinakahara",
-    "to_station_id": "jre_musashishinjo",
-    "line_name": "南武線（川崎〜立川）",
-    "operating_km": 1.3,
-    "pseudo_km": 1.3,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_musashishinjo",
-    "to_station_id": "jre_musashimizonokuchi",
-    "line_name": "南武線（川崎〜立川）",
-    "operating_km": 2.2,
-    "pseudo_km": 2.2,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_musashimizonokuchi",
-    "to_station_id": "jre_noborito",
-    "line_name": "南武線（川崎〜立川）",
-    "operating_km": 4.6,
-    "pseudo_km": 4.6,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_noborito",
-    "to_station_id": "jre_inaginaganuma",
-    "line_name": "南武線（川崎〜立川）",
-    "operating_km": 6.8,
-    "pseudo_km": 6.8,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_inaginaganuma",
-    "to_station_id": "jre_fuchuhommachi",
-    "line_name": "南武線（川崎〜立川）",
-    "operating_km": 3.8,
-    "pseudo_km": 3.8,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_fuchuhommachi",
-    "to_station_id": "jre_bubaigawara",
-    "line_name": "南武線（川崎〜立川）",
-    "operating_km": 0.9,
-    "pseudo_km": 0.9,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_bubaigawara",
-    "to_station_id": "jre_nishikunitachi",
-    "line_name": "南武線（川崎〜立川）",
-    "operating_km": 5.5,
-    "pseudo_km": 5.5,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_nishikunitachi",
-    "to_station_id": "jre_tachikawa",
-    "line_name": "南武線（川崎〜立川）",
-    "operating_km": 1.2,
-    "pseudo_km": 1.2,
+    "operating_km": 3.6,
+    "pseudo_km": 3.6,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
@@ -1279,10 +1477,19 @@
   },
   {
     "from_station_id": "jre_akabane",
+    "to_station_id": "jre_kitaakabane",
+    "line_name": "埼京線（大崎〜大宮）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitaakabane",
     "to_station_id": "jre_ukimafunado",
     "line_name": "埼京線（大崎〜大宮）",
-    "operating_km": 3.2,
-    "pseudo_km": 3.2,
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
@@ -1297,19 +1504,73 @@
   },
   {
     "from_station_id": "jre_todakoen",
+    "to_station_id": "jre_toda",
+    "line_name": "埼京線（大崎〜大宮）",
+    "operating_km": 1.3,
+    "pseudo_km": 1.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_toda",
+    "to_station_id": "jre_kitatoda",
+    "line_name": "埼京線（大崎〜大宮）",
+    "operating_km": 1.4,
+    "pseudo_km": 1.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitatoda",
     "to_station_id": "jre_musashiurawa",
     "line_name": "埼京線（大崎〜大宮）",
-    "operating_km": 5.1,
-    "pseudo_km": 5.1,
+    "operating_km": 2.4,
+    "pseudo_km": 2.4,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
   {
     "from_station_id": "jre_musashiurawa",
+    "to_station_id": "jre_nakaurawa",
+    "line_name": "埼京線（大崎〜大宮）",
+    "operating_km": 1.2,
+    "pseudo_km": 1.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nakaurawa",
+    "to_station_id": "jre_minamiyono",
+    "line_name": "埼京線（大崎〜大宮）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_minamiyono",
+    "to_station_id": "jre_yonohommachi",
+    "line_name": "埼京線（大崎〜大宮）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yonohommachi",
+    "to_station_id": "jre_kitayono",
+    "line_name": "埼京線（大崎〜大宮）",
+    "operating_km": 1.1,
+    "pseudo_km": 1.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitayono",
     "to_station_id": "jre_omiya",
     "line_name": "埼京線（大崎〜大宮）",
-    "operating_km": 7.3,
-    "pseudo_km": 7.3,
+    "operating_km": 1.8,
+    "pseudo_km": 1.8,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
@@ -1387,91 +1648,280 @@
   },
   {
     "from_station_id": "jre_matsudo",
-    "to_station_id": "jre_shinmatsudo",
+    "to_station_id": "jre_kitamatsudo",
     "line_name": "常磐線（上野〜取手）",
-    "operating_km": 5.1,
-    "pseudo_km": 5.1,
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
   {
-    "from_station_id": "jre_shinmatsudo",
-    "to_station_id": "jre_kashiwa",
+    "from_station_id": "jre_kitamatsudo",
+    "to_station_id": "jre_mabashi",
     "line_name": "常磐線（上野〜取手）",
-    "operating_km": 6.2,
-    "pseudo_km": 6.2,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_kashiwa",
-    "to_station_id": "jre_abiko",
-    "line_name": "常磐線（上野〜取手）",
-    "operating_km": 4.4,
-    "pseudo_km": 4.4,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_abiko",
-    "to_station_id": "jre_toride",
-    "line_name": "常磐線（上野〜取手）",
-    "operating_km": 6.1,
-    "pseudo_km": 6.1,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_higashikanagawa",
-    "to_station_id": "jre_kikuna",
-    "line_name": "横浜線（東神奈川〜八王子）",
-    "operating_km": 4.8,
-    "pseudo_km": 4.8,
-    "line_category": "KANSEN",
-    "suica_area": "CAPITAL"
-  },
-  {
-    "from_station_id": "jre_kikuna",
-    "to_station_id": "jre_shinyokohama",
-    "line_name": "横浜線（東神奈川〜八王子）",
     "operating_km": 1.3,
     "pseudo_km": 1.3,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
   {
-    "from_station_id": "jre_shinyokohama",
-    "to_station_id": "jre_nagatsuta",
-    "line_name": "横浜線（東神奈川〜八王子）",
-    "operating_km": 11.8,
-    "pseudo_km": 11.8,
+    "from_station_id": "jre_mabashi",
+    "to_station_id": "jre_shinmatsudo",
+    "line_name": "常磐線（上野〜取手）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
   {
-    "from_station_id": "jre_nagatsuta",
-    "to_station_id": "jre_machida",
-    "line_name": "横浜線（東神奈川〜八王子）",
-    "operating_km": 5,
-    "pseudo_km": 5,
+    "from_station_id": "jre_shinmatsudo",
+    "to_station_id": "jre_kitakogane",
+    "line_name": "常磐線（上野〜取手）",
+    "operating_km": 1.3,
+    "pseudo_km": 1.3,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
   {
-    "from_station_id": "jre_machida",
-    "to_station_id": "jre_hashimoto",
-    "line_name": "横浜線（東神奈川〜八王子）",
-    "operating_km": 10.9,
-    "pseudo_km": 10.9,
+    "from_station_id": "jre_kitakogane",
+    "to_station_id": "jre_minamikashiwa",
+    "line_name": "常磐線（上野〜取手）",
+    "operating_km": 2.5,
+    "pseudo_km": 2.5,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
   {
-    "from_station_id": "jre_hashimoto",
-    "to_station_id": "jre_hachioji",
-    "line_name": "横浜線（東神奈川〜八王子）",
-    "operating_km": 8.8,
-    "pseudo_km": 8.8,
+    "from_station_id": "jre_minamikashiwa",
+    "to_station_id": "jre_kashiwa",
+    "line_name": "常磐線（上野〜取手）",
+    "operating_km": 2.4,
+    "pseudo_km": 2.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kashiwa",
+    "to_station_id": "jre_kitakashiwa",
+    "line_name": "常磐線（上野〜取手）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitakashiwa",
+    "to_station_id": "jre_abiko",
+    "line_name": "常磐線（上野〜取手）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_abiko",
+    "to_station_id": "jre_tennodai",
+    "line_name": "常磐線（上野〜取手）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tennodai",
+    "to_station_id": "jre_toride",
+    "line_name": "常磐線（上野〜取手）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ochanomizu",
+    "to_station_id": "jre_akihabara",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 0.9,
+    "pseudo_km": 0.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_akihabara",
+    "to_station_id": "jre_asakusabashi",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.1,
+    "pseudo_km": 1.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_asakusabashi",
+    "to_station_id": "jre_ryogoku",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 0.8,
+    "pseudo_km": 0.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ryogoku",
+    "to_station_id": "jre_kinshicho",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kinshicho",
+    "to_station_id": "jre_kameido",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kameido",
+    "to_station_id": "jre_hirai",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.9,
+    "pseudo_km": 1.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hirai",
+    "to_station_id": "jre_shinkoiwa",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.8,
+    "pseudo_km": 1.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinkoiwa",
+    "to_station_id": "jre_koiwa",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 2.8,
+    "pseudo_km": 2.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_koiwa",
+    "to_station_id": "jre_ichikawa",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ichikawa",
+    "to_station_id": "jre_motoyawata",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 2,
+    "pseudo_km": 2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_motoyawata",
+    "to_station_id": "jre_shimousanakayama",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shimousanakayama",
+    "to_station_id": "jre_nishifunabashi",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nishifunabashi",
+    "to_station_id": "jre_funabashi",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_funabashi",
+    "to_station_id": "jre_higashifunabashi",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.8,
+    "pseudo_km": 1.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_higashifunabashi",
+    "to_station_id": "jre_tsudanuma",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tsudanuma",
+    "to_station_id": "jre_makuharihongo",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 2.9,
+    "pseudo_km": 2.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_makuharihongo",
+    "to_station_id": "jre_makuhari",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 2,
+    "pseudo_km": 2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_makuhari",
+    "to_station_id": "jre_shinkemigawa",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinkemigawa",
+    "to_station_id": "jre_inage",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_inage",
+    "to_station_id": "jre_nishichiba",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.9,
+    "pseudo_km": 1.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nishichiba",
+    "to_station_id": "jre_chiba",
+    "line_name": "総武線（御茶ノ水〜千葉）",
+    "operating_km": 1.4,
+    "pseudo_km": 1.4,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   },
@@ -1661,6 +2111,924 @@
     "line_name": "川越線（大宮〜高麗川）",
     "operating_km": 3.6,
     "pseudo_km": 3.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tokyo",
+    "to_station_id": "jre_shimbashi",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 1.9,
+    "pseudo_km": 1.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shimbashi",
+    "to_station_id": "jre_shinagawa",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinagawa",
+    "to_station_id": "jre_nishioi",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 3.6,
+    "pseudo_km": 3.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nishioi",
+    "to_station_id": "jre_musashikosugi",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 6.4,
+    "pseudo_km": 6.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_musashikosugi",
+    "to_station_id": "jre_shinkawasaki",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinkawasaki",
+    "to_station_id": "jre_tsurumi",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 5.1,
+    "pseudo_km": 5.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tsurumi",
+    "to_station_id": "jre_yokohama",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 7.1,
+    "pseudo_km": 7.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yokohama",
+    "to_station_id": "jre_hodogaya",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hodogaya",
+    "to_station_id": "jre_higashitotsuka",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_higashitotsuka",
+    "to_station_id": "jre_totsuka",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 4.2,
+    "pseudo_km": 4.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_totsuka",
+    "to_station_id": "jre_ofuna",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 5.6,
+    "pseudo_km": 5.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ofuna",
+    "to_station_id": "jre_kitakamakura",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitakamakura",
+    "to_station_id": "jre_kamakura",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kamakura",
+    "to_station_id": "jre_zushi",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 3.9,
+    "pseudo_km": 3.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_zushi",
+    "to_station_id": "jre_higashizushi",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 2,
+    "pseudo_km": 2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_higashizushi",
+    "to_station_id": "jre_taura",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_taura",
+    "to_station_id": "jre_yokosuka",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yokosuka",
+    "to_station_id": "jre_kinugasa",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kinugasa",
+    "to_station_id": "jre_kurihama",
+    "line_name": "横須賀線（東京〜久里浜）",
+    "operating_km": 4.6,
+    "pseudo_km": 4.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tokyo",
+    "to_station_id": "jre_shinnihombashi",
+    "line_name": "総武快速線（東京〜錦糸町）",
+    "operating_km": 1.2,
+    "pseudo_km": 1.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinnihombashi",
+    "to_station_id": "jre_bakurocho",
+    "line_name": "総武快速線（東京〜錦糸町）",
+    "operating_km": 1.1,
+    "pseudo_km": 1.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_bakurocho",
+    "to_station_id": "jre_kinshicho",
+    "line_name": "総武快速線（東京〜錦糸町）",
+    "operating_km": 2.5,
+    "pseudo_km": 2.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tokyo",
+    "to_station_id": "jre_hatchobori",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 1.2,
+    "pseudo_km": 1.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hatchobori",
+    "to_station_id": "jre_etchujima",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_etchujima",
+    "to_station_id": "jre_shiomi",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shiomi",
+    "to_station_id": "jre_shinkiba",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 2,
+    "pseudo_km": 2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinkiba",
+    "to_station_id": "jre_kasairinkaikoen",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 3.2,
+    "pseudo_km": 3.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kasairinkaikoen",
+    "to_station_id": "jre_maihama",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_maihama",
+    "to_station_id": "jre_shinurayasu",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinurayasu",
+    "to_station_id": "jre_ichikawashiohama",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ichikawashiohama",
+    "to_station_id": "jre_futamatashimmachi",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_futamatashimmachi",
+    "to_station_id": "jre_minamifunabashi",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_minamifunabashi",
+    "to_station_id": "jre_shinnarashino",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinnarashino",
+    "to_station_id": "jre_makuharitoyosuna",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_makuharitoyosuna",
+    "to_station_id": "jre_kaihinmakuhari",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kaihinmakuhari",
+    "to_station_id": "jre_kemigawahama",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 2,
+    "pseudo_km": 2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kemigawahama",
+    "to_station_id": "jre_inagekaigan",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_inagekaigan",
+    "to_station_id": "jre_chibaminato",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_chibaminato",
+    "to_station_id": "jre_soga",
+    "line_name": "京葉線（東京〜蘇我）",
+    "operating_km": 4,
+    "pseudo_km": 4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ichikawashiohama",
+    "to_station_id": "jre_nishifunabashi",
+    "line_name": "京葉線・高谷支線（市川塩浜〜西船橋）",
+    "operating_km": 5.9,
+    "pseudo_km": 5.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_minamifunabashi",
+    "to_station_id": "jre_nishifunabashi",
+    "line_name": "京葉線・二俣支線（南船橋〜西船橋）",
+    "operating_km": 5.4,
+    "pseudo_km": 5.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ofuna",
+    "to_station_id": "jre_fujisawa",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 4.6,
+    "pseudo_km": 4.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_fujisawa",
+    "to_station_id": "jre_tsujido",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tsujido",
+    "to_station_id": "jre_chigasaki",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 3.8,
+    "pseudo_km": 3.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_chigasaki",
+    "to_station_id": "jre_hiratsuka",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 5.2,
+    "pseudo_km": 5.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hiratsuka",
+    "to_station_id": "jre_oiso",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 4,
+    "pseudo_km": 4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_oiso",
+    "to_station_id": "jre_ninomiya",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 5.3,
+    "pseudo_km": 5.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ninomiya",
+    "to_station_id": "jre_kozu",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 4.6,
+    "pseudo_km": 4.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kozu",
+    "to_station_id": "jre_kamonomiya",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kamonomiya",
+    "to_station_id": "jre_odawara",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_odawara",
+    "to_station_id": "jre_hayakawa",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hayakawa",
+    "to_station_id": "jre_nebukawa",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nebukawa",
+    "to_station_id": "jre_manazuru",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 5.4,
+    "pseudo_km": 5.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_manazuru",
+    "to_station_id": "jre_yugawara",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yugawara",
+    "to_station_id": "jre_atami",
+    "line_name": "東海道線（大船〜熱海）",
+    "operating_km": 5.5,
+    "pseudo_km": 5.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_omiya",
+    "to_station_id": "jre_miyahara",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 4,
+    "pseudo_km": 4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_miyahara",
+    "to_station_id": "jre_ageo",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 4.2,
+    "pseudo_km": 4.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ageo",
+    "to_station_id": "jre_kitaageo",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitaageo",
+    "to_station_id": "jre_okegawa",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 1.9,
+    "pseudo_km": 1.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_okegawa",
+    "to_station_id": "jre_kitamoto",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 4.6,
+    "pseudo_km": 4.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitamoto",
+    "to_station_id": "jre_konosu",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 3.6,
+    "pseudo_km": 3.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_konosu",
+    "to_station_id": "jre_kitakonosu",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitakonosu",
+    "to_station_id": "jre_fukiage",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_fukiage",
+    "to_station_id": "jre_gyoda",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_gyoda",
+    "to_station_id": "jre_kumagaya",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 4.8,
+    "pseudo_km": 4.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kumagaya",
+    "to_station_id": "jre_kagohara",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 6.6,
+    "pseudo_km": 6.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kagohara",
+    "to_station_id": "jre_fukaya",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 4.8,
+    "pseudo_km": 4.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_fukaya",
+    "to_station_id": "jre_okabe",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_okabe",
+    "to_station_id": "jre_honjo",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 5.6,
+    "pseudo_km": 5.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_honjo",
+    "to_station_id": "jre_jimbohara",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 4,
+    "pseudo_km": 4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_jimbohara",
+    "to_station_id": "jre_shimmachi",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shimmachi",
+    "to_station_id": "jre_kuragano",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 6.1,
+    "pseudo_km": 6.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kuragano",
+    "to_station_id": "jre_takasaki",
+    "line_name": "高崎線（大宮〜高崎）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nippori",
+    "to_station_id": "jre_oku",
+    "line_name": "宇都宮線・尾久支線（日暮里〜尾久〜赤羽）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_oku",
+    "to_station_id": "jre_akabane",
+    "line_name": "宇都宮線・尾久支線（日暮里〜尾久〜赤羽）",
+    "operating_km": 5,
+    "pseudo_km": 5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_omiya",
+    "to_station_id": "jre_toro",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_toro",
+    "to_station_id": "jre_higashiomiya",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_higashiomiya",
+    "to_station_id": "jre_hasuda",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 3.8,
+    "pseudo_km": 3.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hasuda",
+    "to_station_id": "jre_shiraoka",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shiraoka",
+    "to_station_id": "jre_shinshiraoka",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 2.4,
+    "pseudo_km": 2.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinshiraoka",
+    "to_station_id": "jre_kuki",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kuki",
+    "to_station_id": "jre_higashiwashinomiya",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_higashiwashinomiya",
+    "to_station_id": "jre_kurihashi",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 5.6,
+    "pseudo_km": 5.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kurihashi",
+    "to_station_id": "jre_koga",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 7.5,
+    "pseudo_km": 7.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_koga",
+    "to_station_id": "jre_nogi",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 4.7,
+    "pseudo_km": 4.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nogi",
+    "to_station_id": "jre_mamada",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 3.9,
+    "pseudo_km": 3.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_mamada",
+    "to_station_id": "jre_oyama",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 7.3,
+    "pseudo_km": 7.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_oyama",
+    "to_station_id": "jre_koganei",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 7.5,
+    "pseudo_km": 7.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_koganei",
+    "to_station_id": "jre_jichiidai",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_jichiidai",
+    "to_station_id": "jre_ishibashi",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 4.7,
+    "pseudo_km": 4.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ishibashi",
+    "to_station_id": "jre_suzumenomiya",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 6.4,
+    "pseudo_km": 6.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_suzumenomiya",
+    "to_station_id": "jre_utsunomiya",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 7.7,
+    "pseudo_km": 7.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_utsunomiya",
+    "to_station_id": "jre_okamoto",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 6.2,
+    "pseudo_km": 6.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_okamoto",
+    "to_station_id": "jre_hoshakuji",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 5.5,
+    "pseudo_km": 5.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hoshakuji",
+    "to_station_id": "jre_ujiie",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 5.9,
+    "pseudo_km": 5.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ujiie",
+    "to_station_id": "jre_kamasusaka",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kamasusaka",
+    "to_station_id": "jre_kataoka",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 3.9,
+    "pseudo_km": 3.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kataoka",
+    "to_station_id": "jre_yaita",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 6.3,
+    "pseudo_km": 6.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yaita",
+    "to_station_id": "jre_nozaki",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 4.8,
+    "pseudo_km": 4.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nozaki",
+    "to_station_id": "jre_nishinasuno",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 5.2,
+    "pseudo_km": 5.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nishinasuno",
+    "to_station_id": "jre_nasushiobara",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 6,
+    "pseudo_km": 6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nasushiobara",
+    "to_station_id": "jre_kuroiso",
+    "line_name": "宇都宮線（大宮〜黒磯）",
+    "operating_km": 5.5,
+    "pseudo_km": 5.5,
     "line_category": "KANSEN",
     "suica_area": "CAPITAL"
   }

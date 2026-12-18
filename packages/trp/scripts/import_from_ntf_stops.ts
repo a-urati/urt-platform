@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { KANTO_ADDITIONAL_JR_LINES } from '../data/areas/kanto_lines.ts';
+import { KANTO_UPGRADED_JR_LINES } from '../data/areas/kanto_upgraded_lines.ts';
 import { TOKYO_METRO_JR_LINES } from '../src/metro_seed_data.ts';
 import type { TrpEdge, TrpStation } from '../src/types.ts';
 
@@ -90,7 +91,13 @@ function main() {
   const edgeSet = new Set<string>();
   const edges: TrpEdge[] = [];
 
+  const areaLines = [...KANTO_UPGRADED_JR_LINES, ...KANTO_ADDITIONAL_JR_LINES];
+  const replacedLineNames = new Set(
+    areaLines.map((l) => l.replacesLineName).filter((n): n is string => Boolean(n))
+  );
+
   for (const line of TOKYO_METRO_JR_LINES) {
+    const skipEdges = replacedLineNames.has(line.lineName);
     for (let i = 0; i < line.stations.length; i++) {
       const node = line.stations[i];
       if (!stationMap.has(node.id)) {
@@ -110,7 +117,7 @@ function main() {
           suburban_area: 'TOKYO',
         });
       }
-      if (i > 0) {
+      if (!skipEdges && i > 0) {
         const prev = line.stations[i - 1];
         const edgeKey = prev.id < node.id ? `${prev.id}::${node.id}::${line.lineName}` : `${node.id}::${prev.id}::${line.lineName}`;
         if (!edgeSet.has(edgeKey) && node.kmFromPrev > 0) {
@@ -129,7 +136,7 @@ function main() {
     }
   }
 
-  for (const line of KANTO_ADDITIONAL_JR_LINES) {
+  for (const line of areaLines) {
     const lineCategory = line.lineCategory ?? 'KANSEN';
     const suicaArea = line.suicaArea ?? 'CAPITAL';
     for (let i = 0; i < line.stations.length; i++) {
