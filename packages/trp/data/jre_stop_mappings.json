@@ -1,5 +1,10 @@
 [
   {
+    "ntf_stop_id": "rail_mlit_all_005e7f70ab68",
+    "trp_station_id": "jre_fujino",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_0124767d141b",
     "trp_station_id": "jre_tsurumiono",
     "line_name": "鶴見線"
@@ -65,6 +70,11 @@
     "line_name": "総武線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_066a2ec7528a",
+    "trp_station_id": "jre_kobuchizawa",
+    "line_name": "小海線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_06ed268daa2f",
     "trp_station_id": "jre_oyama",
     "line_name": "東北線"
@@ -118,6 +128,11 @@
     "ntf_stop_id": "rail_mlit_all_09d940049d0f",
     "trp_station_id": "jre_higashifussa",
     "line_name": "八高線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_0ab02d0a1049",
+    "trp_station_id": "jre_fujishiro",
+    "line_name": "常磐線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_0b0030619ea5",
@@ -215,6 +230,11 @@
     "line_name": "武蔵野線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_131fdaadb50f",
+    "trp_station_id": "jre_hitachi",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_13bddd8b8232",
     "trp_station_id": "jre_minamiyono",
     "line_name": "東北線"
@@ -310,14 +330,39 @@
     "line_name": "久留里線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_1baa432ee1d5",
+    "trp_station_id": "jre_haguro",
+    "line_name": "水戸線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_1c0a15a8a304",
+    "trp_station_id": "jre_yuki",
+    "line_name": "水戸線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_1c295caef4c2",
+    "trp_station_id": "jre_shiozaki",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_1c3bae82825a",
     "trp_station_id": "jre_higata",
     "line_name": "総武線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_1c625feff949",
+    "trp_station_id": "jre_ryugasakishi",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_1dbb400b69ec",
     "trp_station_id": "jre_kazusaokitsu",
     "line_name": "外房線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_1e9ed0139bc8",
+    "trp_station_id": "jre_isohara",
+    "line_name": "常磐線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_1ea90095ec1f",
@@ -328,6 +373,11 @@
     "ntf_stop_id": "rail_mlit_all_1ec91f187178",
     "trp_station_id": "jre_kamata",
     "line_name": "東海道線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_1f76f8343df6",
+    "trp_station_id": "jre_inada",
+    "line_name": "水戸線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_1f7c451bb7d5",
@@ -430,6 +480,11 @@
     "line_name": "根岸線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_289a10fb3424",
+    "trp_station_id": "jre_shimodate",
+    "line_name": "水戸線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_28a02361e17f",
     "trp_station_id": "jre_komagome",
     "line_name": "山手線"
@@ -465,6 +520,11 @@
     "line_name": "中央線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_2f7b0e711101",
+    "trp_station_id": "jre_takahama",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_2f8d013d0797",
     "trp_station_id": "jre_kozu",
     "line_name": "東海道線"
@@ -482,6 +542,11 @@
   {
     "ntf_stop_id": "rail_mlit_all_307296f1ab38",
     "trp_station_id": "jre_higashikoganei",
+    "line_name": "中央線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_309c9de4f696",
+    "trp_station_id": "jre_hinoharu",
     "line_name": "中央線"
   },
   {
@@ -535,6 +600,16 @@
     "line_name": "赤羽線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_35b1d6b3b58f",
+    "trp_station_id": "jre_kunisada",
+    "line_name": "両毛線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_35e4c677139e",
+    "trp_station_id": "jre_ohirashita",
+    "line_name": "両毛線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_3604d9ca9de0",
     "trp_station_id": "jre_chiba",
     "line_name": "外房線"
@@ -550,6 +625,11 @@
     "line_name": "東海道線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_37c14f62fd38",
+    "trp_station_id": "jre_iwase",
+    "line_name": "水戸線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_37e274829627",
     "trp_station_id": "jre_higashiyokota",
     "line_name": "久留里線"
@@ -558,6 +638,11 @@
     "ntf_stop_id": "rail_mlit_all_385550da28d3",
     "trp_station_id": "jre_tawarada",
     "line_name": "久留里線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_38da002cc41e",
+    "trp_station_id": "jre_ishioka",
+    "line_name": "常磐線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_39d34ef43187",
@@ -593,6 +678,11 @@
     "ntf_stop_id": "rail_mlit_all_3b257481865e",
     "trp_station_id": "jre_gotanda",
     "line_name": "山手線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_3b2dded9af26",
+    "trp_station_id": "jre_yanagawa",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_3b5a6e3d2454",
@@ -640,6 +730,11 @@
     "line_name": "東北線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_3df5db0eda82",
+    "trp_station_id": "jre_komagata",
+    "line_name": "両毛線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_3e20c0c5c8e4",
     "trp_station_id": "jre_yokohama",
     "line_name": "東海道線"
@@ -663,6 +758,11 @@
     "ntf_stop_id": "rail_mlit_all_3f91d3a51c2f",
     "trp_station_id": "jre_minamiurawa",
     "line_name": "武蔵野線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_3fd00b9217b4",
+    "trp_station_id": "jre_ashikagaflowerpark",
+    "line_name": "両毛線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_40271f66a86a",
@@ -710,6 +810,11 @@
     "line_name": "東北線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_426418abaa84",
+    "trp_station_id": "jre_torisawa",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_429a06aab3a0",
     "trp_station_id": "jre_musashiitsukaichi",
     "line_name": "五日市線"
@@ -745,6 +850,16 @@
     "line_name": "鶴見線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_4451880cff58",
+    "trp_station_id": "jre_enzan",
+    "line_name": "中央線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_44d5a993c799",
+    "trp_station_id": "jre_sakaori",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_451fa353900d",
     "trp_station_id": "jre_kurahashi",
     "line_name": "総武線"
@@ -757,6 +872,11 @@
   {
     "ntf_stop_id": "rail_mlit_all_4639da34357a",
     "trp_station_id": "jre_tennodai",
+    "line_name": "常磐線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_467631e7a1cc",
+    "trp_station_id": "jre_takahagi",
     "line_name": "常磐線"
   },
   {
@@ -773,6 +893,21 @@
     "ntf_stop_id": "rail_mlit_all_473bbfe1fcbd",
     "trp_station_id": "jre_kitaageo",
     "line_name": "高崎線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_484b7dadaf45",
+    "trp_station_id": "jre_kasugaicho",
+    "line_name": "中央線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_488c7993b993",
+    "trp_station_id": "jre_tokai",
+    "line_name": "常磐線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_49927d249bc7",
+    "trp_station_id": "jre_nirasaki",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_49d229f9085b",
@@ -830,6 +965,11 @@
     "line_name": "根岸線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_4d0846f33ed0",
+    "trp_station_id": "jre_shimpu",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_4d1e82df52d4",
     "trp_station_id": "jre_higashiakiru",
     "line_name": "五日市線"
@@ -870,6 +1010,11 @@
     "line_name": "成田線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_5093716b2d95",
+    "trp_station_id": "jre_arakawaoki",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_50d235d5ac10",
     "trp_station_id": "jre_hirai",
     "line_name": "総武線"
@@ -878,6 +1023,11 @@
     "ntf_stop_id": "rail_mlit_all_51218acff312",
     "trp_station_id": "jre_koshigayalaketown",
     "line_name": "武蔵野線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_5135a635a3a8",
+    "trp_station_id": "jre_ryuo",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_51af809ff3ff",
@@ -928,6 +1078,11 @@
     "ntf_stop_id": "rail_mlit_all_53b4b9d5fc0c",
     "trp_station_id": "jre_niiza",
     "line_name": "武蔵野線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_55733bf9eb49",
+    "trp_station_id": "jre_hatsukari",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_5574c99d8976",
@@ -1025,6 +1180,11 @@
     "line_name": "総武線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_5a5992bd703a",
+    "trp_station_id": "jre_yamanashishi",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_5a6a294d2a8f",
     "trp_station_id": "jre_hamamatsucho",
     "line_name": "東海道線"
@@ -1080,9 +1240,19 @@
     "line_name": "山手線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_5df990774c41",
+    "trp_station_id": "jre_kaiyamato",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_5e1782b6dc12",
     "trp_station_id": "jre_tsuruta",
     "line_name": "日光線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_5e24d5fb916b",
+    "trp_station_id": "jre_ogitsu",
+    "line_name": "常磐線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_5f1babdb3b69",
@@ -1108,6 +1278,11 @@
     "ntf_stop_id": "rail_mlit_all_605ccb79fea4",
     "trp_station_id": "jre_ishikawacho",
     "line_name": "根岸線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_6157a5ce4110",
+    "trp_station_id": "jre_tomita",
+    "line_name": "両毛線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_61669588fb14",
@@ -1175,6 +1350,16 @@
     "line_name": "内房線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_67ecc52fec00",
+    "trp_station_id": "jre_katsuta",
+    "line_name": "常磐線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_687b7d34a084",
+    "trp_station_id": "jre_kasama",
+    "line_name": "水戸線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_68c05ad44754",
     "trp_station_id": "jre_matsuo",
     "line_name": "総武線"
@@ -1200,6 +1385,16 @@
     "line_name": "鹿島線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_69cb67299172",
+    "trp_station_id": "jre_uenohara",
+    "line_name": "中央線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_6a3396912f30",
+    "trp_station_id": "jre_hitachitaga",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_6a7d9d88bf16",
     "trp_station_id": "jre_kaminakazato",
     "line_name": "東北線"
@@ -1223,6 +1418,11 @@
     "ntf_stop_id": "rail_mlit_all_6b28c05b3884",
     "trp_station_id": "jre_akihabara",
     "line_name": "総武線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_6b6aa7128c7a",
+    "trp_station_id": "jre_kandatsu",
+    "line_name": "常磐線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_6b6c82cff62c",
@@ -1260,6 +1460,11 @@
     "line_name": "八高線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_6d8d95d20532",
+    "trp_station_id": "jre_iwajuku",
+    "line_name": "両毛線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_6ea3dd73ce6d",
     "trp_station_id": "jre_kitakogane",
     "line_name": "常磐線"
@@ -1278,6 +1483,11 @@
     "ntf_stop_id": "rail_mlit_all_6f9c90207001",
     "trp_station_id": "jre_saruda",
     "line_name": "総武線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_6fe53abf7a54",
+    "trp_station_id": "jre_ashikaga",
+    "line_name": "両毛線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_70cdb71fa9eb",
@@ -1313,6 +1523,11 @@
     "ntf_stop_id": "rail_mlit_all_719e3656bf71",
     "trp_station_id": "jre_takao",
     "line_name": "中央線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_71aeab950a7d",
+    "trp_station_id": "jre_shishido",
+    "line_name": "水戸線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_71b972d8a9c4",
@@ -1470,6 +1685,26 @@
     "line_name": "横須賀線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_7dafabd818b2",
+    "trp_station_id": "jre_juo",
+    "line_name": "常磐線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_7dc1462eaf16",
+    "trp_station_id": "jre_omika",
+    "line_name": "常磐線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_7e3f5932da87",
+    "trp_station_id": "jre_yamamae",
+    "line_name": "両毛線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_7e8ee4fde488",
+    "trp_station_id": "jre_hatori",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_7ea29b1e419f",
     "trp_station_id": "jre_futamatashimmachi",
     "line_name": "京葉線"
@@ -1503,6 +1738,11 @@
     "ntf_stop_id": "rail_mlit_all_8032a9b9941a",
     "trp_station_id": "jre_koenji",
     "line_name": "中央線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_8107659b5524",
+    "trp_station_id": "jre_iwafune",
+    "line_name": "両毛線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_811cc1b3092b",
@@ -1600,6 +1840,11 @@
     "line_name": "南武線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_88f8781ee912",
+    "trp_station_id": "jre_maebashioshima",
+    "line_name": "両毛線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_897e39241041",
     "trp_station_id": "jre_kitakashiwa",
     "line_name": "常磐線"
@@ -1623,6 +1868,11 @@
     "ntf_stop_id": "rail_mlit_all_8a863e1992fc",
     "trp_station_id": "jre_minamishisui",
     "line_name": "総武線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_8a99e682d8d2",
+    "trp_station_id": "jre_tochigi",
+    "line_name": "両毛線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_8aa7dc2c1765",
@@ -1715,6 +1965,11 @@
     "line_name": "総武線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_907ee35527dd",
+    "trp_station_id": "jre_kiryu",
+    "line_name": "両毛線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_90fbf28b756a",
     "trp_station_id": "jre_higashitokorozawa",
     "line_name": "武蔵野線"
@@ -1750,6 +2005,11 @@
     "line_name": "東北線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_92b08ae23646",
+    "trp_station_id": "jre_higashiyuki",
+    "line_name": "水戸線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_92bc49e5c3b5",
     "trp_station_id": "jre_nogi",
     "line_name": "東北線"
@@ -1763,6 +2023,11 @@
     "ntf_stop_id": "rail_mlit_all_93d03b3f1d16",
     "trp_station_id": "jre_ubara",
     "line_name": "外房線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_944bb20f943d",
+    "trp_station_id": "jre_iwama",
+    "line_name": "常磐線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_9487a42596aa",
@@ -1895,6 +2160,11 @@
     "line_name": "東北線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_9b49acb27bd0",
+    "trp_station_id": "jre_tsuchiura",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_9b5b094535d3",
     "trp_station_id": "jre_nozaki",
     "line_name": "東北線"
@@ -1960,6 +2230,11 @@
     "line_name": "東北線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_a1472d22a423",
+    "trp_station_id": "jre_kofu",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_a14ba5ff39ea",
     "trp_station_id": "jre_odawara",
     "line_name": "東海道線"
@@ -1978,6 +2253,11 @@
     "ntf_stop_id": "rail_mlit_all_a1bc13813e28",
     "trp_station_id": "jre_hamano",
     "line_name": "内房線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_a1eb9734846d",
+    "trp_station_id": "jre_sasago",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_a21181718392",
@@ -2013,6 +2293,11 @@
     "ntf_stop_id": "rail_mlit_all_a3ddcbaf1af4",
     "trp_station_id": "jre_higashiome",
     "line_name": "青梅線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_a42abb62577d",
+    "trp_station_id": "jre_tomobe",
+    "line_name": "常磐線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_a558cabb23a2",
@@ -2075,9 +2360,19 @@
     "line_name": "高崎線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_aa758c32d7c7",
+    "trp_station_id": "jre_saruhashi",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_aa85c313323a",
     "trp_station_id": "jre_takanawagateway",
     "line_name": "東海道線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_aa97ebee8bdc",
+    "trp_station_id": "jre_mito",
+    "line_name": "水郡線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_ab479dd22bee",
@@ -2130,6 +2425,11 @@
     "line_name": "総武線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_aea54cba3988",
+    "trp_station_id": "jre_fukuhara",
+    "line_name": "水戸線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_aece89890b6f",
     "trp_station_id": "jre_kitauraisawa",
     "line_name": "東北線"
@@ -2155,6 +2455,11 @@
     "line_name": "武蔵野線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_b1ffd0bce0ef",
+    "trp_station_id": "jre_otsuko",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_b22458405815",
     "trp_station_id": "jre_higashiomiya",
     "line_name": "東北線"
@@ -2173,6 +2478,11 @@
     "ntf_stop_id": "rail_mlit_all_b26133399195",
     "trp_station_id": "jre_ichikawaono",
     "line_name": "武蔵野線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_b26cd4d0db7b",
+    "trp_station_id": "jre_katsunumabudokyo",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_b2ec5914d291",
@@ -2215,9 +2525,19 @@
     "line_name": "南武線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_b565ea89f290",
+    "trp_station_id": "jre_sawa",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_b58d87d51d8d",
     "trp_station_id": "jre_anegasaki",
     "line_name": "内房線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_b5a074f7947e",
+    "trp_station_id": "jre_niihari",
+    "line_name": "水戸線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_b69c521c03a0",
@@ -2248,6 +2568,16 @@
     "ntf_stop_id": "rail_mlit_all_b9fb2105a3bc",
     "trp_station_id": "jre_higashihanno",
     "line_name": "八高線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_ba85e93a4b8b",
+    "trp_station_id": "jre_tomobe",
+    "line_name": "水戸線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_bbbdb647b4c4",
+    "trp_station_id": "jre_otabayashi",
+    "line_name": "水戸線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_bbd22d7fdf06",
@@ -2290,9 +2620,24 @@
     "line_name": "総武線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_c2849cf4e874",
+    "trp_station_id": "jre_tamado",
+    "line_name": "水戸線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_c3642f9ef558",
     "trp_station_id": "jre_yokaichiba",
     "line_name": "総武線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_c38f8e0b74ba",
+    "trp_station_id": "jre_omata",
+    "line_name": "両毛線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_c45f437ad354",
+    "trp_station_id": "jre_shiotsu",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_c4688f958117",
@@ -2315,6 +2660,11 @@
     "line_name": "総武線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_c65864dcd3c1",
+    "trp_station_id": "jre_sagamiko",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_c6d4751768d4",
     "trp_station_id": "jre_komagawa",
     "line_name": "川越線"
@@ -2333,6 +2683,11 @@
     "ntf_stop_id": "rail_mlit_all_c7956c012767",
     "trp_station_id": "jre_nakaurawa",
     "line_name": "東北線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_c82ac809d609",
+    "trp_station_id": "jre_yamato",
+    "line_name": "水戸線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_c856b63bff1d",
@@ -2455,6 +2810,11 @@
     "line_name": "内房線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_cf6b722a60af",
+    "trp_station_id": "jre_uchihara",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_d0507199c21d",
     "trp_station_id": "jre_gunmafujioka",
     "line_name": "八高線"
@@ -2468,6 +2828,11 @@
     "ntf_stop_id": "rail_mlit_all_d0d1e54409cb",
     "trp_station_id": "jre_inage",
     "line_name": "総武線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_d0e0d820a925",
+    "trp_station_id": "jre_mito",
+    "line_name": "常磐線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_d135061bda0c",
@@ -2488,6 +2853,11 @@
     "ntf_stop_id": "rail_mlit_all_d200759f62b7",
     "trp_station_id": "jre_fukutawara",
     "line_name": "東金線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_d2799456fa3a",
+    "trp_station_id": "jre_maebashi",
+    "line_name": "両毛線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_d27bc54f351c",
@@ -2605,6 +2975,11 @@
     "line_name": "信越線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_dd71b8958357",
+    "trp_station_id": "jre_kawashima",
+    "line_name": "水戸線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_dd80f644495b",
     "trp_station_id": "jre_takasaki",
     "line_name": "高崎線"
@@ -2618,6 +2993,11 @@
     "ntf_stop_id": "rail_mlit_all_de5dd5be5206",
     "trp_station_id": "jre_mabashi",
     "line_name": "常磐線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_df04fb6cca29",
+    "trp_station_id": "jre_sano",
+    "line_name": "両毛線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_df1b1c0f69db",
@@ -2648,6 +3028,11 @@
     "ntf_stop_id": "rail_mlit_all_e1c8563022f7",
     "trp_station_id": "jre_maihama",
     "line_name": "京葉線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_e22c372a1928",
+    "trp_station_id": "jre_kobuchizawa",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_e2d643d75403",
@@ -2683,6 +3068,11 @@
     "ntf_stop_id": "rail_mlit_all_e432df160a1e",
     "trp_station_id": "jre_atami",
     "line_name": "伊東線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_e43b38e76675",
+    "trp_station_id": "jre_higashiyamanashi",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_e4443948e4e7",
@@ -2790,6 +3180,11 @@
     "line_name": "相模線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_edf1f73de74d",
+    "trp_station_id": "jre_minaminakago",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_ee149d161957",
     "trp_station_id": "jre_nasushiobara",
     "line_name": "東北線"
@@ -2803,6 +3198,11 @@
     "ntf_stop_id": "rail_mlit_all_ef09d2b445fa",
     "trp_station_id": "jre_nagaura",
     "line_name": "内房線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_f069446344fb",
+    "trp_station_id": "jre_isawaonsen",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_f14e3e830d00",
@@ -2840,6 +3240,16 @@
     "line_name": "横須賀線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_f3f03ac5bc12",
+    "trp_station_id": "jre_isesaki",
+    "line_name": "両毛線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_f4e2faf0430c",
+    "trp_station_id": "jre_kairakuen",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_f5122a208d01",
     "trp_station_id": "jre_bakurocho",
     "line_name": "総武線"
@@ -2868,6 +3278,11 @@
     "ntf_stop_id": "rail_mlit_all_f5c53ff297b0",
     "trp_station_id": "jre_takasaki",
     "line_name": "信越線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_f63a8ce42266",
+    "trp_station_id": "jre_otsuki",
+    "line_name": "中央線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_f6cf085f8e95",
@@ -2905,6 +3320,11 @@
     "line_name": "武蔵野線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_fa8b65ff8209",
+    "trp_station_id": "jre_anayama",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_faf40ed7fb4d",
     "trp_station_id": "jre_totsuka",
     "line_name": "東海道線"
@@ -2920,9 +3340,19 @@
     "line_name": "横浜線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_fcf94c4f2b00",
+    "trp_station_id": "jre_akatsuka",
+    "line_name": "常磐線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_fd0f421dbda3",
     "trp_station_id": "jre_hachioji",
     "line_name": "中央線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_fd27f00924f2",
+    "trp_station_id": "jre_ushiku",
+    "line_name": "常磐線"
   },
   {
     "ntf_stop_id": "rail_mlit_all_fd33d76b97d3",
@@ -2945,6 +3375,16 @@
     "line_name": "横須賀線"
   },
   {
+    "ntf_stop_id": "rail_mlit_all_fe23305f703d",
+    "trp_station_id": "jre_omoigawa",
+    "line_name": "両毛線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_fe926ea68ae0",
+    "trp_station_id": "jre_nagasaka",
+    "line_name": "中央線"
+  },
+  {
     "ntf_stop_id": "rail_mlit_all_fee40f2e5f67",
     "trp_station_id": "jre_shinjuku",
     "line_name": "山手線"
@@ -2957,6 +3397,11 @@
   {
     "ntf_stop_id": "rail_mlit_all_ff7109fd8a47",
     "trp_station_id": "jre_abiko",
+    "line_name": "常磐線"
+  },
+  {
+    "ntf_stop_id": "rail_mlit_all_ffa835366981",
+    "trp_station_id": "jre_hitachinoushiku",
     "line_name": "常磐線"
   },
   {

@@ -82,6 +82,19 @@ const BENCHMARKS: Benchmark[] = [
   { fromId: 'jre_takasaki', toId: 'jre_shinmaebashi', fare: 209, cat: 'KANSEN', opKm: 7.3, memo: '上越線（高崎-新前橋）' },
   { fromId: 'jre_takasaki', toId: 'jre_minakami', fare: 1034, cat: 'KANSEN', opKm: 59.1, memo: '上越線（高崎-水上）' },
   { fromId: 'jre_tokyo', toId: 'jre_minakami', fare: 3190, cat: 'KANSEN', opKm: 164.1, memo: '高崎+上越線' },
+  // 第4陣 4A-2（両毛・水戸・中央本線 高尾〜小淵沢・常磐線 取手〜大津港）
+  { fromId: 'jre_oyama', toId: 'jre_shinmaebashi', fare: 1595, cat: 'KANSEN', opKm: 84.4, memo: '両毛線全線' },
+  { fromId: 'jre_oyama', toId: 'jre_kiryu', fare: 1034, cat: 'KANSEN', opKm: 52.9, memo: '両毛線（小山-桐生）' },
+  { fromId: 'jre_oyama', toId: 'jre_takasaki', fare: 1782, cat: 'KANSEN', opKm: 91.7, memo: '両毛+上越線' },
+  { fromId: 'jre_oyama', toId: 'jre_tomobe', fare: 1034, cat: 'KANSEN', opKm: 50.2, memo: '水戸線全線' },
+  { fromId: 'jre_oyama', toId: 'jre_mito', fare: 1221, cat: 'KANSEN', opKm: 66.7, memo: '水戸+常磐線' },
+  { fromId: 'jre_takao', toId: 'jre_kobuchizawa', fare: 2420, cat: 'KANSEN', opKm: 120.6, memo: '中央本線（高尾-小淵沢）' },
+  { fromId: 'jre_tokyo', toId: 'jre_kofu', fare: 2420, cat: 'KANSEN', opKm: 134.1, memo: '中央本線（東京-甲府）' },
+  { fromId: 'jre_tokyo', toId: 'jre_kobuchizawa', fare: 3190, cat: 'KANSEN', opKm: 173.7, memo: '中央本線（東京-小淵沢）' },
+  { fromId: 'jre_toride', toId: 'jre_otsuko', fare: 2750, cat: 'KANSEN', opKm: 141.3, memo: '常磐線（取手-大津港）' },
+  { fromId: 'jre_ueno', toId: 'jre_mito', fare: 2090, cat: 'KANSEN', opKm: 117.5, memo: '常磐線（上野-水戸）' },
+  { fromId: 'jre_tokyo', toId: 'jre_mito', fare: 2420, cat: 'KANSEN', opKm: 121.1, memo: '常磐線（東京-水戸）' },
+  { fromId: 'jre_tokyo', toId: 'jre_otsuko', fare: 3520, cat: 'KANSEN', opKm: 184.5, memo: '常磐線（東京-大津港）' },
 ];
 
 const havKm = (a: TrpStation, b: TrpStation) => {
