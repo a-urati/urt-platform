@@ -72,7 +72,7 @@
     "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
   },
   {
-    "fromId": "jre_shinbashi",
+    "fromId": "jre_shimbashi",
     "toId": "jre_zushi",
     "fromName": "新橋",
     "toName": "逗子",
