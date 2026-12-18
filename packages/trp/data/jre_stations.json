@@ -8,7 +8,13 @@
     "lat": 35.6812,
     "lng": 139.7671,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kanda",
@@ -19,7 +25,13 @@
     "lat": 35.6918,
     "lng": 139.7709,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_akihabara",
@@ -30,7 +42,13 @@
     "lat": 35.6984,
     "lng": 139.7731,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_okachimachi",
@@ -41,7 +59,13 @@
     "lat": 35.7074,
     "lng": 139.7747,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ueno",
@@ -52,7 +76,13 @@
     "lat": 35.7141,
     "lng": 139.7774,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_uguisudani",
@@ -63,7 +93,13 @@
     "lat": 35.7215,
     "lng": 139.778,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nippori",
@@ -74,7 +110,13 @@
     "lat": 35.7281,
     "lng": 139.7707,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nishinippori",
@@ -85,7 +127,13 @@
     "lat": 35.7321,
     "lng": 139.7668,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_tabata",
@@ -96,7 +144,13 @@
     "lat": 35.7381,
     "lng": 139.7608,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_komagome",
@@ -107,7 +161,13 @@
     "lat": 35.7365,
     "lng": 139.7468,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_sugamo",
@@ -118,7 +178,13 @@
     "lat": 35.7334,
     "lng": 139.7393,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_otsuka",
@@ -129,7 +195,13 @@
     "lat": 35.7314,
     "lng": 139.7286,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ikebukuro",
@@ -140,7 +212,13 @@
     "lat": 35.7295,
     "lng": 139.7109,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_mejiro",
@@ -151,7 +229,13 @@
     "lat": 35.7212,
     "lng": 139.7066,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_takadanobaba",
@@ -162,7 +246,13 @@
     "lat": 35.7123,
     "lng": 139.7038,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinokubo",
@@ -173,7 +263,13 @@
     "lat": 35.7013,
     "lng": 139.7,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinjuku",
@@ -184,7 +280,13 @@
     "lat": 35.6896,
     "lng": 139.7006,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_yoyogi",
@@ -195,7 +297,13 @@
     "lat": 35.683,
     "lng": 139.702,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_harajuku",
@@ -206,7 +314,13 @@
     "lat": 35.6702,
     "lng": 139.7027,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shibuya",
@@ -217,7 +331,13 @@
     "lat": 35.658,
     "lng": 139.7016,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ebisu",
@@ -228,7 +348,13 @@
     "lat": 35.6467,
     "lng": 139.7101,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_meguro",
@@ -239,7 +365,13 @@
     "lat": 35.6339,
     "lng": 139.7158,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_gotanda",
@@ -250,7 +382,13 @@
     "lat": 35.6264,
     "lng": 139.7234,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_osaki",
@@ -261,7 +399,13 @@
     "lat": 35.6197,
     "lng": 139.7285,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinagawa",
@@ -272,7 +416,13 @@
     "lat": 35.6284,
     "lng": 139.7387,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_takanawagateway",
@@ -283,7 +433,13 @@
     "lat": 35.6355,
     "lng": 139.7407,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_tamachi",
@@ -294,7 +450,13 @@
     "lat": 35.6457,
     "lng": 139.7476,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_hamamatsucho",
@@ -305,7 +467,13 @@
     "lat": 35.6556,
     "lng": 139.7567,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shimbashi",
@@ -316,7 +484,13 @@
     "lat": 35.6664,
     "lng": 139.7583,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_yurakucho",
@@ -327,7 +501,13 @@
     "lat": 35.6751,
     "lng": 139.7633,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ochanomizu",
@@ -338,7 +518,13 @@
     "lat": 35.6996,
     "lng": 139.7652,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_suidobashi",
@@ -349,7 +535,13 @@
     "lat": 35.702,
     "lng": 139.7536,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_iidabashi",
@@ -360,7 +552,13 @@
     "lat": 35.702,
     "lng": 139.745,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ichigaya",
@@ -371,7 +569,13 @@
     "lat": 35.6911,
     "lng": 139.7356,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_yotsuya",
@@ -382,7 +586,13 @@
     "lat": 35.686,
     "lng": 139.7306,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinanomachi",
@@ -393,7 +603,13 @@
     "lat": 35.6801,
     "lng": 139.7203,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_sendagaya",
@@ -404,7 +620,13 @@
     "lat": 35.6812,
     "lng": 139.7116,
     "zone_type": "YAMANOTE",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_okubo",
@@ -415,7 +637,13 @@
     "lat": 35.7008,
     "lng": 139.6973,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_higashinakano",
@@ -426,7 +654,13 @@
     "lat": 35.7062,
     "lng": 139.6837,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nakano",
@@ -437,7 +671,13 @@
     "lat": 35.7058,
     "lng": 139.6658,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_koenji",
@@ -448,7 +688,13 @@
     "lat": 35.7053,
     "lng": 139.6497,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_asagaya",
@@ -459,7 +705,13 @@
     "lat": 35.7049,
     "lng": 139.6358,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ogikubo",
@@ -470,7 +722,13 @@
     "lat": 35.7045,
     "lng": 139.6201,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nishiogikubo",
@@ -481,7 +739,13 @@
     "lat": 35.7039,
     "lng": 139.5993,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kichijoji",
@@ -492,7 +756,13 @@
     "lat": 35.7031,
     "lng": 139.5798,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_mitaka",
@@ -503,7 +773,13 @@
     "lat": 35.7027,
     "lng": 139.5608,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_musashisakai",
@@ -514,7 +790,13 @@
     "lat": 35.7021,
     "lng": 139.5439,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_higashikoganei",
@@ -525,7 +807,13 @@
     "lat": 35.7016,
     "lng": 139.5244,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_musashikoganei",
@@ -536,7 +824,13 @@
     "lat": 35.7011,
     "lng": 139.5064,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kokubunji",
@@ -547,7 +841,13 @@
     "lat": 35.7001,
     "lng": 139.4803,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nishikokubunji",
@@ -558,7 +858,13 @@
     "lat": 35.6997,
     "lng": 139.4658,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kunitachi",
@@ -569,7 +875,13 @@
     "lat": 35.6992,
     "lng": 139.4463,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_tachikawa",
@@ -580,7 +892,13 @@
     "lat": 35.698,
     "lng": 139.4137,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_hino",
@@ -591,7 +909,13 @@
     "lat": 35.6793,
     "lng": 139.3941,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_toyoda",
@@ -602,7 +926,13 @@
     "lat": 35.6596,
     "lng": 139.3814,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_hachioji",
@@ -613,7 +943,13 @@
     "lat": 35.6556,
     "lng": 139.3389,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nishihachioji",
@@ -624,7 +960,13 @@
     "lat": 35.6567,
     "lng": 139.3125,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_takao",
@@ -635,7 +977,13 @@
     "lat": 35.6422,
     "lng": 139.2822,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kawasaki",
@@ -646,7 +994,13 @@
     "lat": 35.5314,
     "lng": 139.6969,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_yokohama",
@@ -657,7 +1011,13 @@
     "lat": 35.4658,
     "lng": 139.6223,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_totsuka",
@@ -668,7 +1028,13 @@
     "lat": 35.4009,
     "lng": 139.5342,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ofuna",
@@ -679,7 +1045,13 @@
     "lat": 35.3541,
     "lng": 139.5313,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_omiya",
@@ -690,7 +1062,13 @@
     "lat": 35.9063,
     "lng": 139.624,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_saitamashintoshin",
@@ -701,7 +1079,13 @@
     "lat": 35.8943,
     "lng": 139.6336,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_yono",
@@ -712,7 +1096,13 @@
     "lat": 35.8845,
     "lng": 139.6391,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kitauraisawa",
@@ -723,7 +1113,13 @@
     "lat": 35.872,
     "lng": 139.6458,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_urawa",
@@ -734,7 +1130,13 @@
     "lat": 35.8588,
     "lng": 139.6573,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_minamiurawa",
@@ -745,7 +1147,13 @@
     "lat": 35.8476,
     "lng": 139.6691,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_warabi",
@@ -756,7 +1164,13 @@
     "lat": 35.828,
     "lng": 139.6904,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nishikawaguchi",
@@ -767,7 +1181,13 @@
     "lat": 35.8156,
     "lng": 139.7044,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kawaguchi",
@@ -778,7 +1198,13 @@
     "lat": 35.8016,
     "lng": 139.7176,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_akabane",
@@ -789,7 +1215,13 @@
     "lat": 35.7777,
     "lng": 139.721,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_higashijujo",
@@ -800,7 +1232,13 @@
     "lat": 35.7644,
     "lng": 139.7266,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_oji",
@@ -811,7 +1249,13 @@
     "lat": 35.7525,
     "lng": 139.7383,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kaminakazato",
@@ -822,7 +1266,13 @@
     "lat": 35.7468,
     "lng": 139.7469,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_oimachi",
@@ -833,7 +1283,13 @@
     "lat": 35.6061,
     "lng": 139.7347,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_omori",
@@ -844,7 +1300,13 @@
     "lat": 35.5885,
     "lng": 139.728,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kamata",
@@ -855,7 +1317,13 @@
     "lat": 35.5625,
     "lng": 139.716,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_tsurumi",
@@ -866,7 +1334,13 @@
     "lat": 35.5085,
     "lng": 139.6762,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinkoyasu",
@@ -877,7 +1351,13 @@
     "lat": 35.4869,
     "lng": 139.6542,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_higashikanagawa",
@@ -888,7 +1368,13 @@
     "lat": 35.4779,
     "lng": 139.6334,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_asakusabashi",
@@ -899,7 +1385,13 @@
     "lat": 35.6974,
     "lng": 139.786,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ryogoku",
@@ -910,7 +1402,13 @@
     "lat": 35.6958,
     "lng": 139.7931,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kinshicho",
@@ -921,7 +1419,13 @@
     "lat": 35.6967,
     "lng": 139.8144,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kameido",
@@ -932,7 +1436,13 @@
     "lat": 35.6975,
     "lng": 139.8266,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_hirai",
@@ -943,7 +1453,13 @@
     "lat": 35.7064,
     "lng": 139.8423,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinkoiwa",
@@ -954,7 +1470,13 @@
     "lat": 35.7169,
     "lng": 139.858,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_koiwa",
@@ -965,7 +1487,13 @@
     "lat": 35.7332,
     "lng": 139.8818,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ichikawa",
@@ -976,7 +1504,13 @@
     "lat": 35.729,
     "lng": 139.9081,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_motoyawata",
@@ -987,7 +1521,13 @@
     "lat": 35.7211,
     "lng": 139.9272,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shimousanakayama",
@@ -998,7 +1538,13 @@
     "lat": 35.7143,
     "lng": 139.943,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nishifunabashi",
@@ -1009,7 +1555,13 @@
     "lat": 35.7073,
     "lng": 139.9593,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_funabashi",
@@ -1020,7 +1572,13 @@
     "lat": 35.7016,
     "lng": 139.9853,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_tsudanuma",
@@ -1031,7 +1589,13 @@
     "lat": 35.6913,
     "lng": 140.0204,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_makuharihongo",
@@ -1042,7 +1606,13 @@
     "lat": 35.6728,
     "lng": 140.0423,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_makuhari",
@@ -1053,7 +1623,13 @@
     "lat": 35.6594,
     "lng": 140.0579,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinkemigawa",
@@ -1064,7 +1640,13 @@
     "lat": 35.6517,
     "lng": 140.0729,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_inage",
@@ -1075,7 +1657,13 @@
     "lat": 35.6371,
     "lng": 140.0924,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nishichiba",
@@ -1086,7 +1674,13 @@
     "lat": 35.6224,
     "lng": 140.1033,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_chiba",
@@ -1097,7 +1691,13 @@
     "lat": 35.6131,
     "lng": 140.1134,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_fuchuhommachi",
@@ -1108,7 +1708,13 @@
     "lat": 35.666,
     "lng": 139.4773,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kitafuchu",
@@ -1119,7 +1725,13 @@
     "lat": 35.6813,
     "lng": 139.4716,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinkodaira",
@@ -1130,7 +1742,13 @@
     "lat": 35.7308,
     "lng": 139.4711,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinakitsu",
@@ -1141,7 +1759,13 @@
     "lat": 35.7779,
     "lng": 139.4936,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_higashitokorozawa",
@@ -1152,7 +1776,13 @@
     "lat": 35.7946,
     "lng": 139.514,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_niiza",
@@ -1163,7 +1793,13 @@
     "lat": 35.8037,
     "lng": 139.5562,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kitaasaka",
@@ -1174,7 +1810,13 @@
     "lat": 35.8154,
     "lng": 139.5873,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nishiurawa",
@@ -1185,7 +1827,13 @@
     "lat": 35.8442,
     "lng": 139.6276,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_musashiurawa",
@@ -1196,7 +1844,13 @@
     "lat": 35.8458,
     "lng": 139.6479,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_higashiurawa",
@@ -1207,7 +1861,13 @@
     "lat": 35.8641,
     "lng": 139.7046,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_higashikawaguchi",
@@ -1218,7 +1878,13 @@
     "lat": 35.8753,
     "lng": 139.7441,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_minamikoshigaya",
@@ -1229,7 +1895,13 @@
     "lat": 35.876,
     "lng": 139.7908,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_minaminagareyama",
@@ -1240,7 +1912,13 @@
     "lat": 35.838,
     "lng": 139.9038,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinmatsudo",
@@ -1251,7 +1929,13 @@
     "lat": 35.8255,
     "lng": 139.9212,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinkamagaya",
@@ -1262,7 +1946,13 @@
     "lat": 35.7703,
     "lng": 139.9437,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_musashikosugi",
@@ -1273,7 +1963,13 @@
     "lat": 35.5764,
     "lng": 139.6596,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_musashinakahara",
@@ -1284,7 +1980,13 @@
     "lat": 35.5847,
     "lng": 139.6416,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_musashishinjo",
@@ -1295,7 +1997,13 @@
     "lat": 35.5872,
     "lng": 139.6293,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_musashimizonokuchi",
@@ -1306,7 +2014,13 @@
     "lat": 35.599,
     "lng": 139.6111,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_noborito",
@@ -1317,7 +2031,13 @@
     "lat": 35.6209,
     "lng": 139.5698,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_inaginaganuma",
@@ -1328,7 +2048,13 @@
     "lat": 35.6416,
     "lng": 139.5008,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_bubaigawara",
@@ -1339,7 +2065,13 @@
     "lat": 35.6684,
     "lng": 139.4686,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nishikunitachi",
@@ -1350,7 +2082,13 @@
     "lat": 35.6913,
     "lng": 139.427,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_itabashi",
@@ -1361,7 +2099,13 @@
     "lat": 35.7453,
     "lng": 139.7196,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_jujo",
@@ -1372,7 +2116,13 @@
     "lat": 35.7606,
     "lng": 139.7224,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ukimafunado",
@@ -1383,7 +2133,13 @@
     "lat": 35.7913,
     "lng": 139.6914,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_todakoen",
@@ -1394,7 +2150,13 @@
     "lat": 35.8079,
     "lng": 139.678,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_mikawashima",
@@ -1405,7 +2167,13 @@
     "lat": 35.7336,
     "lng": 139.7773,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_minamisenju",
@@ -1416,7 +2184,13 @@
     "lat": 35.7333,
     "lng": 139.7991,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kitasenju",
@@ -1427,7 +2201,13 @@
     "lat": 35.7497,
     "lng": 139.8049,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_ayase",
@@ -1438,7 +2218,13 @@
     "lat": 35.7622,
     "lng": 139.8249,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kameari",
@@ -1449,7 +2235,13 @@
     "lat": 35.7664,
     "lng": 139.8475,
     "zone_type": "DENSHA",
-    "is_major_hub": 0
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kanamachi",
@@ -1460,7 +2252,13 @@
     "lat": 35.7697,
     "lng": 139.8705,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_matsudo",
@@ -1471,7 +2269,13 @@
     "lat": 35.7844,
     "lng": 139.9008,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kashiwa",
@@ -1482,7 +2286,13 @@
     "lat": 35.8622,
     "lng": 139.9708,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_abiko",
@@ -1493,7 +2303,13 @@
     "lat": 35.8726,
     "lng": 140.0104,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_toride",
@@ -1504,7 +2320,13 @@
     "lat": 35.8962,
     "lng": 140.0631,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_kikuna",
@@ -1515,7 +2337,13 @@
     "lat": 35.5097,
     "lng": 139.6311,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_shinyokohama",
@@ -1526,7 +2354,13 @@
     "lat": 35.5068,
     "lng": 139.6176,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_nagatsuta",
@@ -1537,7 +2371,13 @@
     "lat": 35.5318,
     "lng": 139.4947,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_machida",
@@ -1548,7 +2388,13 @@
     "lat": 35.5422,
     "lng": 139.4454,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   },
   {
     "station_id": "jre_hashimoto",
@@ -1559,6 +2405,352 @@
     "lat": 35.5947,
     "lng": 139.345,
     "zone_type": "DENSHA",
-    "is_major_hub": 1
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_sakuragicho",
+    "station_name": "桜木町",
+    "station_kana": "さくらぎちょう",
+    "pref_code": "14",
+    "muni_code": "14104",
+    "lat": 35.45034,
+    "lng": 139.63171,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kannai",
+    "station_name": "関内",
+    "station_kana": "かんない",
+    "pref_code": "14",
+    "muni_code": "14104",
+    "lat": 35.4444,
+    "lng": 139.63572,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_ishikawacho",
+    "station_name": "石川町",
+    "station_kana": "いしかわちょう",
+    "pref_code": "14",
+    "muni_code": "14104",
+    "lat": 35.43925,
+    "lng": 139.64276,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_yamate",
+    "station_name": "山手",
+    "station_kana": "やまて",
+    "pref_code": "14",
+    "muni_code": "14104",
+    "lat": 35.42769,
+    "lng": 139.64609,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_negishi",
+    "station_name": "根岸",
+    "station_kana": "ねぎし",
+    "pref_code": "14",
+    "muni_code": "14107",
+    "lat": 35.41557,
+    "lng": 139.63494,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_isogo",
+    "station_name": "磯子",
+    "station_kana": "いそご",
+    "pref_code": "14",
+    "muni_code": "14107",
+    "lat": 35.39966,
+    "lng": 139.61785,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shinsugita",
+    "station_name": "新杉田",
+    "station_kana": "しんすぎた",
+    "pref_code": "14",
+    "muni_code": "14107",
+    "lat": 35.38606,
+    "lng": 139.62003,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_yokodai",
+    "station_name": "洋光台",
+    "station_kana": "ようこうだい",
+    "pref_code": "14",
+    "muni_code": "14107",
+    "lat": 35.37887,
+    "lng": 139.59714,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_konandai",
+    "station_name": "港南台",
+    "station_kana": "こうなんだい",
+    "pref_code": "14",
+    "muni_code": "14111",
+    "lat": 35.37513,
+    "lng": 139.57605,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_hongodai",
+    "station_name": "本郷台",
+    "station_kana": "ほんごうだい",
+    "pref_code": "14",
+    "muni_code": "14115",
+    "lat": 35.3676,
+    "lng": 139.54903,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_nisshin",
+    "station_name": "日進",
+    "station_kana": "にっしん",
+    "pref_code": "11",
+    "muni_code": "11102",
+    "lat": 35.93178,
+    "lng": 139.6068,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_nishiomiya",
+    "station_name": "西大宮",
+    "station_kana": "にしおおみや",
+    "pref_code": "11",
+    "muni_code": "11101",
+    "lat": 35.92203,
+    "lng": 139.5791,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_sashiogi",
+    "station_name": "指扇",
+    "station_kana": "さしおうぎ",
+    "pref_code": "11",
+    "muni_code": "11101",
+    "lat": 35.91674,
+    "lng": 139.56435,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_minamifuruya",
+    "station_name": "南古谷",
+    "station_kana": "みなみふるや",
+    "pref_code": "11",
+    "muni_code": "11201",
+    "lat": 35.90309,
+    "lng": 139.51824,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kawagoe",
+    "station_name": "川越",
+    "station_kana": "かわごえ",
+    "pref_code": "11",
+    "muni_code": "11201",
+    "lat": 35.90688,
+    "lng": 139.48301,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_nishikawagoe",
+    "station_name": "西川越",
+    "station_kana": "にしかわごえ",
+    "pref_code": "11",
+    "muni_code": "11201",
+    "lat": 35.91898,
+    "lng": 139.46062,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_matoba",
+    "station_name": "的場",
+    "station_kana": "まとば",
+    "pref_code": "11",
+    "muni_code": "11201",
+    "lat": 35.91776,
+    "lng": 139.43603,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kasahata",
+    "station_name": "笠幡",
+    "station_kana": "かさはた",
+    "pref_code": "11",
+    "muni_code": "11201",
+    "lat": 35.90777,
+    "lng": 139.40686,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_musashitakahagi",
+    "station_name": "武蔵高萩",
+    "station_kana": "むさしたかはぎ",
+    "pref_code": "11",
+    "muni_code": "11242",
+    "lat": 35.90175,
+    "lng": 139.37161,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_komagawa",
+    "station_name": "高麗川",
+    "station_kana": "こまがわ",
+    "pref_code": "11",
+    "muni_code": "11242",
+    "lat": 35.89688,
+    "lng": 139.33784,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
   }
 ]

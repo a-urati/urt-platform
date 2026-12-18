@@ -624,7 +624,7 @@ export function renderAppHtml(): string {
         <label>1. 出発駅（文字入力 または 下の路線図からタップ）</label>
         <div class="row">
           <div class="input-wrap">
-            <input id="r-from" autocomplete="off" placeholder="例: 新宿 / 東京 / 国分寺" />
+            <input id="r-from" autocomplete="off" placeholder="例: 東京 / 新宿 / 横浜" />
             <div class="ac-dropdown hidden" id="ac-r-from"></div>
           </div>
           <button class="btn btn-sub" id="btn-r-nearest" type="button">現在地</button>
@@ -643,7 +643,7 @@ export function renderAppHtml(): string {
         <label>出発駅</label>
         <div class="row">
           <div class="input-wrap">
-            <input id="s-from" autocomplete="off" placeholder="例: 西浦和 / 新宿 / 国分寺" />
+            <input id="s-from" autocomplete="off" placeholder="例: 東京 / 新宿 / 大宮" />
             <div class="ac-dropdown hidden" id="ac-s-from"></div>
           </div>
           <button class="btn btn-sub" id="btn-s-nearest" type="button">現在地</button>
@@ -653,7 +653,7 @@ export function renderAppHtml(): string {
       <div class="field">
         <label>到着駅</label>
         <div class="input-wrap">
-          <input id="s-to" autocomplete="off" placeholder="例: 国分寺 / 八王子 / 横浜" />
+          <input id="s-to" autocomplete="off" placeholder="例: 横浜 / 大宮 / 八王子" />
           <div class="ac-dropdown hidden" id="ac-s-to"></div>
         </div>
       </div>
@@ -661,7 +661,7 @@ export function renderAppHtml(): string {
         <label>回収したいIC運賃（複数タップ可・未選択ならゾロ目/節約を自動探索）</label>
         <div class="chips-hint" id="s-target-hint">※出発駅を選ぶと、利用可能なIC運賃チップが表示されます（直接入力も可）</div>
         <div class="chips" id="s-target-chips"></div>
-        <input id="s-target-custom" type="text" placeholder="直接指定（カンマ区切り可 例: 155, 209, 253）" style="margin-top:6px; font-size:0.88rem; padding:8px 10px;" />
+        <input id="s-target-custom" type="text" placeholder="直接指定（カンマ区切り可 例: 155, 199, 209）" style="margin-top:6px; font-size:0.88rem; padding:8px 10px;" />
       </div>
       <div class="field">
         <label>途中下車の最大回数</label>
@@ -1288,7 +1288,7 @@ export function renderAppHtml(): string {
       }
       if (pinTags) {
         if (AppState.pinnedFares.length === 0) {
-          pinTags.innerHTML = '<span class="chips-hint" style="margin:0;">まだ固定された運賃はありません（例: 155, 209, 253）</span>';
+          pinTags.innerHTML = '<span class="chips-hint" style="margin:0;">まだ固定された運賃はありません（例: 155, 199, 209）</span>';
         } else {
           pinTags.innerHTML = AppState.pinnedFares.map((f) =>
             '<span class="fare-pin-tag">' + f + '円<button type="button" data-remove-pin="' + f + '" aria-label="' + f + '円を解除">×</button></span>'
@@ -1433,7 +1433,7 @@ export function renderAppHtml(): string {
       const parsed = parseFareEntries(submittedRaw);
       if (parsed.nums.length === 0 && parsed.invalid.length === 0) {
         clearPinSuggestions();
-        setPinMsg('金額を半角または全角数字で入力してください（カンマ区切り可 例: 155, 209, 253）', false);
+        setPinMsg('金額を半角または全角数字で入力してください（カンマ区切り可 例: 155, 199, 209）', false);
         return;
       }
 
@@ -1514,7 +1514,7 @@ export function renderAppHtml(): string {
       pinPanel.className = 'fare-pin-panel hidden';
       pinPanel.innerHTML =
         '<div class="fare-pin-row">' +
-          '<input type="text" id="r-pin-input" class="fare-pin-input" placeholder="先頭固定するIC運賃（全角可 例: 155, 209, 253）">' +
+          '<input type="text" id="r-pin-input" class="fare-pin-input" placeholder="先頭固定するIC運賃（全角可 例: 155, 199, 209）">' +
           '<button type="button" id="r-pin-add-btn" class="fare-pin-action">追加</button>' +
           '<button type="button" id="r-pin-clear-btn" class="fare-pin-action secondary">全解除</button>' +
         '</div>' +

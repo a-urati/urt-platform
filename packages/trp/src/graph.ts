@@ -499,3 +499,101 @@ export function getHubStationIdsSortedByDegree(limit = 50): string[] {
   hubs.sort((a, b) => b.deg - a.deg || (a.id < b.id ? -1 : 1));
   return hubs.slice(0, limit).map((h) => h.id);
 }
+export interface BundledStationSummary {
+  station_id: string;
+  station_name: string;
+  lat: number;
+  lng: number;
+  fare_category: string;
+  reentry_minutes: number;
+}
+
+export interface BundledLineGroup {
+  line_name: string;
+  stations: Array<{ station_id: string; station_name: string }>;
+}
+
+let cachedStationsSummary: BundledStationSummary[] | null = null;
+let cachedBundledLines: BundledLineGroup[] | null = null;
+
+export function getAllStations(): BundledStationSummary[] {
+  if (cachedStationsSummary) return cachedStationsSummary;
+  cachedStationsSummary = (stationsJson as TrpStation[])
+    .map((s) => ({
+      station_id: s.station_id,
+      station_name: s.station_name,
+      lat: s.lat,
+      lng: s.lng,
+      fare_category: s.fare_category ?? 'KANSEN',
+      reentry_minutes: s.reentry_minutes ?? (s.is_major_hub ? 5 : 4),
+    }))
+    .sort((a, b) => a.station_id.localeCompare(b.station_id));
+  return cachedStationsSummary;
+}
+
+export function getBundledLines(): BundledLineGroup[] {
+  if (cachedBundledLines) return cachedBundledLines;
+  const stationNames = new Map((stationsJson as TrpStation[]).map((s) => [s.station_id, s.station_name]));
+  const grouped = new Map<
+    string,
+    { edgeCount: number; adj: Map<string, string[]>; names: Map<string, string>; order: string[] }
+  >();
+
+  for (const e of edgesJson as TrpEdge[]) {
+    let g = grouped.get(e.line_name);
+    if (!g) {
+      g = { edgeCount: 0, adj: new Map(), names: new Map(), order: [] };
+      grouped.set(e.line_name, g);
+    }
+    g.edgeCount += 1;
+    if (!g.names.has(e.from_station_id)) {
+      g.names.set(e.from_station_id, stationNames.get(e.from_station_id) ?? e.from_station_id);
+      g.order.push(e.from_station_id);
+      g.adj.set(e.from_station_id, []);
+    }
+    if (!g.names.has(e.to_station_id)) {
+      g.names.set(e.to_station_id, stationNames.get(e.to_station_id) ?? e.to_station_id);
+      g.order.push(e.to_station_id);
+      g.adj.set(e.to_station_id, []);
+    }
+    const fa = g.adj.get(e.from_station_id)!;
+    if (!fa.includes(e.to_station_id)) fa.push(e.to_station_id);
+    const ta = g.adj.get(e.to_station_id)!;
+    if (!ta.includes(e.from_station_id)) ta.push(e.from_station_id);
+  }
+
+  cachedBundledLines = Array.from(grouped.entries())
+    .sort((a, b) => b[1].edgeCount - a[1].edgeCount)
+    .map(([lineName, g]) => {
+      const visited = new Set<string>();
+      const orderedIds: string[] = [];
+      const walkFrom = (startId: string) => {
+        const stack = [startId];
+        while (stack.length > 0) {
+          const cur = stack.pop()!;
+          if (visited.has(cur)) continue;
+          visited.add(cur);
+          orderedIds.push(cur);
+          const nexts = g.adj.get(cur) || [];
+          for (let i = nexts.length - 1; i >= 0; i--) {
+            if (!visited.has(nexts[i])) stack.push(nexts[i]);
+          }
+        }
+      };
+      const firstEndpoint = g.order.find((id) => (g.adj.get(id) || []).length === 1);
+      if (firstEndpoint) walkFrom(firstEndpoint);
+      else if (g.order.length > 0) walkFrom(g.order[0]);
+      for (const id of g.order) {
+        if (!visited.has(id) && (g.adj.get(id) || []).length <= 1) walkFrom(id);
+      }
+      for (const id of g.order) {
+        if (!visited.has(id)) walkFrom(id);
+      }
+      return {
+        line_name: lineName,
+        stations: orderedIds.map((id) => ({ station_id: id, station_name: g.names.get(id) || id })),
+      };
+    });
+
+  return cachedBundledLines;
+}

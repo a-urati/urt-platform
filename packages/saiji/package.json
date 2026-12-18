@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "wrangler dev --config wrangler.jsonc --port 8788 --persist-to ../../.wrangler/state",
-	"deploy": "wrangler deploy --config wrangler.jsonc"
+    "deploy": "wrangler deploy --config wrangler.jsonc"
   },
   "dependencies": {
     "hono": "^4.6.0"

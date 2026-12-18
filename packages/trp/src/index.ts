@@ -3,6 +3,8 @@ import { basicAuth } from 'hono/basic-auth';
 import { HTTPException } from 'hono/http-exception';
 import { CHIHOU_IC_TABLE, KANSEN_IC_TABLE, pairKey } from './fare_rules.ts';
 import {
+  getAllStations,
+  getBundledLines,
   getHubStationIdsSortedByDegree,
   getPairBase,
   getPairBaseFromSssp,
@@ -33,8 +35,11 @@ import {
   type VerifierEnv,
 } from './verifier';
 
+import type { NtfRpcStub } from './types.ts';
+
 export interface Env extends VerifierEnv {
   DB: D1Database;
+  NTF?: NtfRpcStub;
   PREVIEW_USER?: string;
   PREVIEW_PASS?: string;
 }
@@ -98,12 +103,9 @@ app.get('/', (c) => {
   return c.html(renderAppHtml());
 });
 
-// 駅一覧
-app.get('/api/stations', async (c) => {
-  const { results } = await c.env.DB.prepare(
-    'SELECT station_id, station_name, lat, lng, fare_category, reentry_minutes FROM trp_stations ORDER BY station_id ASC'
-  ).all<StationRow>();
-  return c.json(results);
+// 駅一覧（バンドル済みグラフ参照）
+app.get('/api/stations', (c) => {
+  return c.json(getAllStations());
 });
 
 // 運賃カタログ（東京起点および全体のユニークIC運賃帯）
@@ -175,123 +177,56 @@ app.get('/api/fares/catalog', async (c) => {
   });
 });
 
-// DB（trp_edges）から路線別・駅並びを動的生成（UI側の駅・路線ハードコード排除用）
-app.get('/api/lines', async (c) => {
-  const { results: edges } = await c.env.DB.prepare(
-    `SELECT e.id, e.line_name,
-            e.from_station_id, sf.station_name AS from_station_name,
-            e.to_station_id, st.station_name AS to_station_name
-     FROM trp_edges e
-     JOIN trp_stations sf ON sf.station_id = e.from_station_id
-     JOIN trp_stations st ON st.station_id = e.to_station_id
-     ORDER BY e.id ASC`
-  ).all<{
-    id: number;
-    line_name: string;
-    from_station_id: string;
-    from_station_name: string;
-    to_station_id: string;
-    to_station_name: string;
-  }>();
-
-  const grouped = new Map<
-    string,
-    {
-      edgeCount: number;
-      adj: Map<string, string[]>;
-      names: Map<string, string>;
-      order: string[];
-    }
-  >();
-
-  for (const e of edges) {
-    let g = grouped.get(e.line_name);
-    if (!g) {
-      g = { edgeCount: 0, adj: new Map(), names: new Map(), order: [] };
-      grouped.set(e.line_name, g);
-    }
-    g.edgeCount += 1;
-    if (!g.names.has(e.from_station_id)) {
-      g.names.set(e.from_station_id, e.from_station_name);
-      g.order.push(e.from_station_id);
-      g.adj.set(e.from_station_id, []);
-    }
-    if (!g.names.has(e.to_station_id)) {
-      g.names.set(e.to_station_id, e.to_station_name);
-      g.order.push(e.to_station_id);
-      g.adj.set(e.to_station_id, []);
-    }
-    const fa = g.adj.get(e.from_station_id)!;
-    if (!fa.includes(e.to_station_id)) fa.push(e.to_station_id);
-    const ta = g.adj.get(e.to_station_id)!;
-    if (!ta.includes(e.from_station_id)) ta.push(e.from_station_id);
-  }
-
-  const lines = Array.from(grouped.entries())
-    .sort((a, b) => b[1].edgeCount - a[1].edgeCount)
-    .map(([lineName, g]) => {
-      const visited = new Set<string>();
-      const orderedIds: string[] = [];
-
-      const walkFrom = (startId: string) => {
-        const stack = [startId];
-        while (stack.length > 0) {
-          const cur = stack.pop()!;
-          if (visited.has(cur)) continue;
-          visited.add(cur);
-          orderedIds.push(cur);
-          const nexts = g.adj.get(cur) || [];
-          for (let i = nexts.length - 1; i >= 0; i--) {
-            if (!visited.has(nexts[i])) stack.push(nexts[i]);
-          }
-        }
-      };
-
-      const firstEndpoint = g.order.find((id) => (g.adj.get(id) || []).length === 1);
-      if (firstEndpoint) walkFrom(firstEndpoint);
-      else if (g.order.length > 0) walkFrom(g.order[0]);
-
-      for (const id of g.order) {
-        if (!visited.has(id) && (g.adj.get(id) || []).length <= 1) walkFrom(id);
-      }
-      for (const id of g.order) {
-        if (!visited.has(id)) walkFrom(id);
-      }
-
-      return {
-        line_name: lineName,
-        stations: orderedIds.map((id) => ({
-          station_id: id,
-          station_name: g.names.get(id) || id,
-        })),
-      };
-    });
-
-  return c.json({ lines });
+// バンドル済みグラフから路線別・駅並びを動的生成
+app.get('/api/lines', (c) => {
+  return c.json({ lines: getBundledLines() });
 });
 
-// 現在地から半径3km以内のJR駅
+// 現在地から半径3km以内のJR駅（ntf-core RPC優先、未接続時はバンドルグラフにフォールバック）
 app.get('/api/nearest', async (c) => {
   const lat = Number(c.req.query('lat'));
   const lng = Number(c.req.query('lng'));
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     return c.json({ error: 'lat and lng are required' }, 400);
   }
-  const { results } = await c.env.DB.prepare(
-    'SELECT station_id, station_name, lat, lng FROM trp_stations WHERE lat IS NOT NULL AND lng IS NOT NULL'
-  ).all<StationRow>();
 
-  const nearby = results
+  if (c.env.NTF) {
+    try {
+      const jrRows = await c.env.NTF.findNearestJrStations(lat, lng, 3.0, 12);
+      const seen = new Set<string>();
+      const viaNtf: Array<{ station_id: string; name: string; distance_m: number; line_name?: string }> = [];
+      for (const r of jrRows) {
+        if (!r.trp_station_id || seen.has(r.trp_station_id)) continue;
+        const meta = getStationMeta(r.trp_station_id);
+        if (!meta) continue;
+        seen.add(r.trp_station_id);
+        viaNtf.push({
+          station_id: meta.station_id,
+          name: meta.station_name,
+          distance_m: Math.round(r.distance_km * 1000),
+          line_name: r.line_name,
+        });
+        if (viaNtf.length >= 8) break;
+      }
+      if (viaNtf.length > 0) {
+        return c.json({ stations: viaNtf, source: 'ntf' });
+      }
+    } catch (err) {
+      console.warn('NTF findNearestJrStations fallback:', err);
+    }
+  }
+
+  const nearby = getAllStations()
     .map((s) => ({
       station_id: s.station_id,
       name: s.station_name,
-      distance_m: Math.round(haversineMeters(lat, lng, Number(s.lat), Number(s.lng))),
+      distance_m: Math.round(haversineMeters(lat, lng, s.lat, s.lng)),
     }))
     .filter((s) => s.distance_m <= 3000)
     .sort((a, b) => a.distance_m - b.distance_m)
     .slice(0, 8);
 
-  return c.json({ stations: nearby });
+  return c.json({ stations: nearby, source: 'bundled' });
 });
 
 // 指定駅からのIC運賃別・到達可能駅数一覧

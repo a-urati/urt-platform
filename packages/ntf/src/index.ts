@@ -20,6 +20,16 @@ function checkDebugAuth(request: Request, url: URL, env: NtfEnv): Response | nul
   return null;
 }
 
+function parseRequiredCoords(url: URL): { lat: number; lng: number } | null {
+  const latStr = url.searchParams.get('lat');
+  const lngStr = url.searchParams.get('lng');
+  if (!latStr || !lngStr) return null;
+  const lat = Number(latStr);
+  const lng = Number(lngStr);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { lat, lng };
+}
+
 class NtfLogic {
   constructor(private env: Env) {}
 
@@ -128,7 +138,7 @@ class NtfLogic {
     const latDelta = radiusKm / 111.0;
     const lngDelta = radiusKm / 91.0;
     const { results } = await this.env.DB.prepare(`
-      SELECT stop_id, source_id, type, name, line_name, platform_code, pref_code, muni_code, lat, lng, source_type, has_timetable
+      SELECT stop_id, source_id, type, name, line_name, operator_name, platform_code, pref_code, muni_code, lat, lng, source_type, has_timetable
       FROM stops
       WHERE is_active = 1 AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?
     `).bind(lat - latDelta, lat + latDelta, lng - lngDelta, lng + lngDelta).all<StopRecord>();
@@ -144,19 +154,69 @@ class NtfLogic {
     const latDelta = radiusKm / 111.0;
     const lngDelta = radiusKm / 91.0;
     const { results } = await this.env.DB.prepare(`
-      SELECT s.stop_id AS ntf_stop_id, m.trp_station_id, s.name, s.line_name, s.lat, s.lng
+      SELECT s.stop_id AS ntf_stop_id, m.trp_station_id, s.name, s.line_name, s.operator_name, s.pref_code, s.lat, s.lng
       FROM stops s
       LEFT JOIN trp_stop_mappings m ON s.stop_id = m.ntf_stop_id
       WHERE s.is_active = 1 AND s.type = 'rail'
+        AND s.line_name NOT LIKE '%新幹線%'
         AND s.lat BETWEEN ? AND ? AND s.lng BETWEEN ? AND ?
-        AND (m.trp_station_id IS NOT NULL OR s.line_name LIKE '%JR%' OR s.line_name LIKE '%東日本%')
-    `).bind(lat - latDelta, lat + latDelta, lng - lngDelta, lng + lngDelta).all<Omit<NearestRailResult, 'distance_km'>>();
+        AND (
+          m.trp_station_id IS NOT NULL
+          OR s.operator_name = '東日本旅客鉄道'
+          OR s.line_name LIKE '%JR%'
+          OR s.line_name LIKE '%東日本%'
+        )
+    `).bind(lat - latDelta, lat + latDelta, lng - lngDelta, lng + lngDelta).all<{
+      ntf_stop_id: string;
+      trp_station_id: string | null;
+      name: string;
+      line_name: string;
+      operator_name: string;
+      pref_code: string;
+      lat: number;
+      lng: number;
+    }>();
 
-    return results
+    const candidates = results
       .map((s) => ({ ...s, distance_km: calcHaversineKm(lat, lng, s.lat, s.lng) }))
       .filter((s) => s.distance_km <= radiusKm)
-      .sort((a, b) => a.distance_km - b.distance_km)
-      .slice(0, limit);
+      .sort((a, b) => a.distance_km - b.distance_km);
+
+    const grouped: Array<NearestRailResult & { _pref: string; _clean: string }> = [];
+    for (const item of candidates) {
+      const clean = item.name.replace(/駅$/, '').trim();
+      const existing = grouped.find(
+        (g) =>
+          (item.trp_station_id && g.trp_station_id === item.trp_station_id) ||
+          (g._pref === item.pref_code && g._clean === clean && calcHaversineKm(g.lat, g.lng, item.lat, item.lng) <= 0.4)
+      );
+      if (existing) {
+        if (!existing.trp_station_id && item.trp_station_id) existing.trp_station_id = item.trp_station_id;
+        if (!existing.operator_name && item.operator_name) existing.operator_name = item.operator_name;
+        const lines = existing.lines ?? [];
+        if (item.line_name && !lines.includes(item.line_name)) {
+          lines.push(item.line_name);
+          existing.lines = lines;
+          existing.line_name = lines.join(' / ');
+        }
+      } else {
+        grouped.push({
+          ntf_stop_id: item.ntf_stop_id,
+          trp_station_id: item.trp_station_id,
+          name: clean,
+          line_name: item.line_name,
+          operator_name: item.operator_name || undefined,
+          lines: item.line_name ? [item.line_name] : [],
+          lat: item.lat,
+          lng: item.lng,
+          distance_km: item.distance_km,
+          _pref: item.pref_code,
+          _clean: clean,
+        });
+      }
+    }
+
+    return grouped.slice(0, limit).map(({ _pref, _clean, ...rest }) => rest);
   }
 
   async getRecentActivations(limit = 20) {
@@ -203,17 +263,28 @@ export default {
     const logic = new NtfLogic(env);
     if (url.pathname === '/debug/coverage') return Response.json(await logic.getPrefectureCoverage());
     if (url.pathname.startsWith('/debug/coverage/')) {
-      return Response.json(await logic.getMunicipalityCoverage(url.pathname.split('/').pop() ?? '13'));
+      const pref = url.pathname.slice('/debug/coverage/'.length).trim();
+      if (!pref) return Response.json({ error: 'pref code is required' }, { status: 400 });
+      return Response.json(await logic.getMunicipalityCoverage(pref));
     }
     if (url.pathname === '/debug/vote') {
-      return Response.json(await logic.voteMunicipalityRequest(url.searchParams.get('pref') ?? '27', url.searchParams.get('muni') ?? '27109'));
+      const pref = url.searchParams.get('pref');
+      const muni = url.searchParams.get('muni');
+      if (!pref || !muni) return Response.json({ error: 'pref and muni are required' }, { status: 400 });
+      return Response.json(await logic.voteMunicipalityRequest(pref, muni));
     }
     if (url.pathname === '/debug/nearest') {
-      return Response.json(await logic.findNearestStops(
-        Number(url.searchParams.get('lat') ?? '35.7027'),
-        Number(url.searchParams.get('lng') ?? '139.5608'),
-        Number(url.searchParams.get('radius') ?? '1.5')
-      ));
+      const coords = parseRequiredCoords(url);
+      if (!coords) return Response.json({ error: 'lat and lng are required' }, { status: 400 });
+      const radius = Number(url.searchParams.get('radius') ?? '1.5');
+      return Response.json(await logic.findNearestStops(coords.lat, coords.lng, Number.isFinite(radius) ? radius : 1.5));
+    }
+    if (url.pathname === '/debug/nearest-jr') {
+      const coords = parseRequiredCoords(url);
+      if (!coords) return Response.json({ error: 'lat and lng are required' }, { status: 400 });
+      const radius = Number(url.searchParams.get('radius') ?? '3.0');
+      const limit = Number(url.searchParams.get('limit') ?? '5');
+      return Response.json(await logic.findNearestJrStations(coords.lat, coords.lng, Number.isFinite(radius) ? radius : 3.0, Number.isFinite(limit) ? limit : 5));
     }
     if (url.pathname === '/debug/sync') return Response.json(await runScheduledDataSync(env));
     if (url.pathname === '/debug/activations') return Response.json(await logic.getRecentActivations(20));

@@ -8,6 +8,7 @@ export interface StopRecord {
   type: 'rail' | 'bus';
   name: string;
   line_name: string;
+  operator_name?: string;
   platform_code?: string;
   pref_code: string;
   muni_code: string;
@@ -43,6 +44,8 @@ export interface NearestRailResult {
   trp_station_id: string | null;
   name: string;
   line_name: string;
+  operator_name?: string;
+  lines?: string[];
   lat: number;
   lng: number;
   distance_km: number;

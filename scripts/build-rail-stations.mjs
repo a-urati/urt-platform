@@ -86,6 +86,7 @@ for (const entry of stationMap.values()) {
     id: stableId,
     name: entry.stationName,
     line_name: entry.lineName,
+    operator_name: entry.operatorName,
     pref_code: prefCode,
     muni_code: muniCode,
     lat: Number(avgLat.toFixed(6)),

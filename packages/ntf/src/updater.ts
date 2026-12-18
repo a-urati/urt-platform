@@ -18,7 +18,7 @@ export interface SyncRunResult {
 }
 
 async function computeRowHash(s: StopRecord): Promise<string> {
-  const raw = `${s.name}|${s.line_name}|${s.platform_code ?? ''}|${s.pref_code}|${s.muni_code}|${s.lat.toFixed(5)}|${s.lng.toFixed(5)}`;
+  const raw = `${s.name}|${s.line_name}|${s.operator_name ?? ''}|${s.platform_code ?? ''}|${s.pref_code}|${s.muni_code}|${s.lat.toFixed(5)}|${s.lng.toFixed(5)}`;
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
 }
@@ -130,17 +130,18 @@ async function syncStopsWithDiff(env: Env, sourceId: string, incoming: StopRecor
     if (existingMap.get(item.stop_id) !== newHash) {
       stmts.push(
         env.DB.prepare(`
-          INSERT INTO stops (stop_id, source_id, type, name, line_name, platform_code, pref_code, muni_code, lat, lng, row_hash, source_type, has_timetable, is_active, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+          INSERT INTO stops (stop_id, source_id, type, name, line_name, operator_name, platform_code, pref_code, muni_code, lat, lng, row_hash, source_type, has_timetable, is_active, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
           ON CONFLICT(stop_id) DO UPDATE SET
-            name = excluded.name, line_name = excluded.line_name, platform_code = excluded.platform_code,
-            pref_code = excluded.pref_code, muni_code = excluded.muni_code, lat = excluded.lat, lng = excluded.lng,
-            row_hash = excluded.row_hash, source_type = excluded.source_type,
+            name = excluded.name, line_name = excluded.line_name, operator_name = excluded.operator_name,
+            platform_code = excluded.platform_code, pref_code = excluded.pref_code, muni_code = excluded.muni_code,
+            lat = excluded.lat, lng = excluded.lng, row_hash = excluded.row_hash, source_type = excluded.source_type,
             has_timetable = MAX(stops.has_timetable, excluded.has_timetable),
             is_active = 1, updated_at = excluded.updated_at
         `).bind(
-          item.stop_id, item.source_id, item.type, item.name, item.line_name, item.platform_code ?? '',
-          item.pref_code, item.muni_code, item.lat, item.lng, newHash, item.source_type ?? 'gtfs', item.has_timetable ?? 0, now
+          item.stop_id, item.source_id, item.type, item.name, item.line_name, item.operator_name ?? '',
+          item.platform_code ?? '', item.pref_code, item.muni_code, item.lat, item.lng, newHash,
+          item.source_type ?? 'gtfs', item.has_timetable ?? 0, now
         )
       );
     }
@@ -167,6 +168,7 @@ async function fetchAndParseStops(sourceId: string, type: 'rail' | 'bus', url: s
     type,
     name: r.name,
     line_name: r.line_name ?? '',
+    operator_name: r.operator_name ?? '',
     platform_code: r.platform_code ?? '',
     pref_code: r.pref_code,
     muni_code: r.muni_code,

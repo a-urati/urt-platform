@@ -1,22 +1,27 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { KANTO_ADDITIONAL_JR_LINES } from '../data/areas/kanto_lines.ts';
 import { TOKYO_METRO_JR_LINES } from '../src/metro_seed_data.ts';
 import type { TrpEdge, TrpStation } from '../src/types.ts';
-
-/**
- * 首都圏JR東日本 統合駅マスタ・隣接グラフ・ntf-db stops マッピング構築スクリプト
- * 1. TOKYO_METRO_JR_LINES から重複排除した統合駅マスタ(jre_stations.json)と隣接エッジ(jre_edges.json)を生成
- * 2. ローカルの ntf-db (stops テーブル type='rail') を参照し、JR東日本駅との stop_id マッピング(jre_stop_mappings.json)を自動生成
- */
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '../../..');
 const DATA_DIR = path.resolve(import.meta.dirname, '../data');
 
-interface NtfRailStopRow {
-  stop_id: string;
+const JR_EAST_OPERATOR = '東日本旅客鉄道';
+const JR_EAST_FORMAL_LINE_NAMES = new Set([
+  '山手線', '中央線', '東海道線', '東北線', '総武線', '武蔵野線', '南武線',
+  '赤羽線', '常磐線', '横浜線', '根岸線', '川越線', '横須賀線', '京葉線',
+  '高崎線', '青梅線', '五日市線', '八高線', '相模線', '鶴見線', '外房線',
+  '内房線', '成田線', '東金線', '久留里線', '鹿島線', '両毛線', '水戸線',
+  '日光線', '烏山線', '吾妻線', '上越線', '伊東線',
+]);
+
+interface MlitStationRow {
+  id: string;
   name: string;
   line_name: string;
+  operator_name?: string;
   pref_code: string;
   muni_code: string;
   lat: number;
@@ -29,32 +34,34 @@ interface StopMappingRow {
   line_name: string;
 }
 
-function queryLocalNtfRailStops(): NtfRailStopRow[] {
-  try {
-    const sql = `SELECT stop_id, name, line_name, pref_code, muni_code, lat, lng FROM stops WHERE type = 'rail' AND is_active = 1;`;
-    const out = execFileSync(
-      'npx',
-      [
-        'wrangler',
-        'd1',
-        'execute',
-        'ntf-db',
-        '--local',
-        '--json',
-        '--command',
-        sql,
-        '--config',
-        'packages/ntf/wrangler.jsonc',
-        '--persist-to',
-        '.wrangler/state',
-      ],
-      { cwd: ROOT_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-    );
-    const parsed = JSON.parse(out);
-    return (parsed?.[0]?.results ?? []) as NtfRailStopRow[];
-  } catch {
-    return [];
+function normName(name: string): string {
+  return name.replace(/駅$/, '').replace(/[ヶケ]/g, 'ケ').replace(/[ノの]/g, 'ノ').trim();
+}
+
+function isJrEastConventional(row: MlitStationRow): boolean {
+  if (/新幹線/.test(row.line_name)) return false;
+  if (row.operator_name && row.operator_name.trim() !== '') {
+    return row.operator_name.trim() === JR_EAST_OPERATOR;
   }
+  return JR_EAST_FORMAL_LINE_NAMES.has(row.line_name);
+}
+
+function loadMlitStations(): MlitStationRow[] {
+  const fileArgIdx = process.argv.indexOf('--mlit-file');
+  if (fileArgIdx >= 0 && process.argv[fileArgIdx + 1]) {
+    const p = path.resolve(process.cwd(), process.argv[fileArgIdx + 1]);
+    return JSON.parse(fs.readFileSync(p, 'utf8')) as MlitStationRow[];
+  }
+  const raw = execFileSync('git', ['show', 'origin/data:rail/mlit_stations.json'], {
+    cwd: ROOT_DIR,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const parsed = JSON.parse(raw) as MlitStationRow[];
+  if (!Array.isArray(parsed) || parsed.length < 1000) {
+    throw new Error(`Invalid mlit_stations.json loaded (count=${parsed?.length ?? 0})`);
+  }
+  return parsed;
 }
 
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -67,7 +74,18 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function sqlStr(v: string): string {
+  return `'${v.replace(/'/g, "''")}'`;
+}
+
 function main() {
+  const allMlit = loadMlitStations();
+  const jrMlit = allMlit.filter(isJrEastConventional);
+  const hasOperatorName = allMlit.some((r) => Boolean(r.operator_name));
+  console.log(
+    `[INFO] Loaded mlit_stations.json: total=${allMlit.length}, jr_east_conventional=${jrMlit.length}, operator_name=${hasOperatorName ? 'present' : 'fallback_line_whitelist'}`
+  );
+
   const stationMap = new Map<string, TrpStation>();
   const edgeSet = new Set<string>();
   const edges: TrpEdge[] = [];
@@ -86,15 +104,15 @@ function main() {
           lng: node.lng,
           zone_type: node.zone,
           is_major_hub: node.hub ?? 0,
+          fare_category: 'KANSEN',
+          reentry_minutes: node.hub ? 5 : 4,
+          suica_areas: ['CAPITAL'],
+          suburban_area: 'TOKYO',
         });
       }
-
       if (i > 0) {
         const prev = line.stations[i - 1];
-        const edgeKey =
-          prev.id < node.id
-            ? `${prev.id}::${node.id}::${line.lineName}`
-            : `${node.id}::${prev.id}::${line.lineName}`;
+        const edgeKey = prev.id < node.id ? `${prev.id}::${node.id}::${line.lineName}` : `${node.id}::${prev.id}::${line.lineName}`;
         if (!edgeSet.has(edgeKey) && node.kmFromPrev > 0) {
           edgeSet.add(edgeKey);
           edges.push({
@@ -103,6 +121,69 @@ function main() {
             line_name: line.lineName,
             operating_km: node.kmFromPrev,
             pseudo_km: node.kmFromPrev,
+            line_category: 'KANSEN',
+            suica_area: 'CAPITAL',
+          });
+        }
+      }
+    }
+  }
+
+  for (const line of KANTO_ADDITIONAL_JR_LINES) {
+    const lineCategory = line.lineCategory ?? 'KANSEN';
+    const suicaArea = line.suicaArea ?? 'CAPITAL';
+    for (let i = 0; i < line.stations.length; i++) {
+      const node = line.stations[i];
+      if (!stationMap.has(node.id)) {
+        let lat = node.lat;
+        let lng = node.lng;
+        let muni = node.muni;
+        if (lat === undefined || lng === undefined || !muni) {
+          const targetName = normName(node.name);
+          const matches = jrMlit.filter(
+            (r) =>
+              normName(r.name) === targetName &&
+              r.pref_code === node.pref &&
+              line.mlitLines.includes(r.line_name)
+          );
+          if (matches.length === 0) {
+            throw new Error(`MLIT station not found for ${node.id} (${node.name}, pref=${node.pref}, lines=${line.mlitLines.join('/')})`);
+          }
+          const avgLat = matches.reduce((s, m) => s + Number(m.lat), 0) / matches.length;
+          const avgLng = matches.reduce((s, m) => s + Number(m.lng), 0) / matches.length;
+          lat = Number(avgLat.toFixed(6));
+          lng = Number(avgLng.toFixed(6));
+          muni = matches[0].muni_code;
+        }
+        stationMap.set(node.id, {
+          station_id: node.id,
+          station_name: node.name,
+          station_kana: node.kana,
+          pref_code: node.pref,
+          muni_code: muni,
+          lat,
+          lng,
+          zone_type: node.zone ?? (lineCategory === 'CHIHOU' ? 'CHIHOU' : 'KANSEN'),
+          is_major_hub: node.hub ?? 0,
+          fare_category: lineCategory,
+          reentry_minutes: node.reentryMinutes ?? (node.hub ? 5 : 4),
+          suica_areas: [suicaArea],
+          suburban_area: 'TOKYO',
+        });
+      }
+      if (i > 0) {
+        const prev = line.stations[i - 1];
+        const edgeKey = prev.id < node.id ? `${prev.id}::${node.id}::${line.lineName}` : `${node.id}::${prev.id}::${line.lineName}`;
+        if (!edgeSet.has(edgeKey) && node.kmFromPrev > 0) {
+          edgeSet.add(edgeKey);
+          edges.push({
+            from_station_id: prev.id,
+            to_station_id: node.id,
+            line_name: line.lineName,
+            operating_km: node.kmFromPrev,
+            pseudo_km: node.pseudoKmFromPrev ?? node.kmFromPrev,
+            line_category: lineCategory,
+            suica_area: suicaArea,
           });
         }
       }
@@ -110,42 +191,81 @@ function main() {
   }
 
   const stations = Array.from(stationMap.values());
+  const byNormName = new Map<string, TrpStation[]>();
+  for (const st of stations) {
+    const key = normName(st.station_name);
+    const arr = byNormName.get(key) ?? [];
+    arr.push(st);
+    byNormName.set(key, arr);
+  }
 
-  // ntf-db の stops テーブルと駅名＋座標近接（1.0km以内）で自動名寄せ
-  const ntfRails = queryLocalNtfRailStops();
   const mappings: StopMappingRow[] = [];
+  const mappedStations = new Set<string>();
 
-  for (const stop of ntfRails) {
-    const cleanName = stop.name.replace(/駅$/, '').trim();
-    const isJrLine = /JR|東日本|山手|中央|京浜東北|東海道|総武|武蔵野|南武|埼京|常磐|横浜線/.test(stop.line_name);
-    if (!isJrLine) continue;
+  for (const row of jrMlit) {
+    const candidates = byNormName.get(normName(row.name));
+    if (!candidates) continue;
 
-    let bestStation: TrpStation | null = null;
+    let best: TrpStation | null = null;
     let bestDist = Infinity;
-    for (const st of stations) {
-      if (st.station_name !== cleanName) continue;
-      const d = haversineKm(stop.lat, stop.lng, st.lat, st.lng);
-      if (d < 1.2 && d < bestDist) {
+    for (const st of candidates) {
+      if (st.pref_code !== row.pref_code) continue;
+      const d = haversineKm(row.lat, row.lng, st.lat, st.lng);
+      if (d <= 0.8 && d < bestDist) {
         bestDist = d;
-        bestStation = st;
+        best = st;
       }
     }
-
-    if (bestStation) {
+    if (best) {
       mappings.push({
-        ntf_stop_id: stop.stop_id,
-        trp_station_id: bestStation.station_id,
-        line_name: stop.line_name,
+        ntf_stop_id: `rail_mlit_all_${row.id}`,
+        trp_station_id: best.station_id,
+        line_name: row.line_name,
       });
+      mappedStations.add(best.station_id);
     }
+  }
+
+  mappings.sort((a, b) => a.ntf_stop_id.localeCompare(b.ntf_stop_id));
+
+  const unmapped = stations.filter((s) => !mappedStations.has(s.station_id));
+  if (unmapped.length > 0) {
+    console.error(`[ERROR] Unmapped stations (${unmapped.length}):`);
+    for (const u of unmapped) {
+      console.error(`  - ${u.station_id} (${u.station_name}, pref=${u.pref_code}, lat=${u.lat}, lng=${u.lng})`);
+    }
+    process.exit(1);
+  }
+
+  const sqlLines: string[] = [
+    '-- Generated by packages/trp/scripts/import_from_ntf_stops.ts',
+    '-- Syncs trp_stations and active rail_mlit_all_* trp_stop_mappings',
+  ];
+
+  for (const s of stations) {
+    sqlLines.push(
+      `INSERT INTO trp_stations (station_id, station_name, station_kana, pref_code, muni_code, lat, lng, zone_type, is_major_hub, fare_category, reentry_minutes, updated_at) ` +
+        `VALUES (${sqlStr(s.station_id)}, ${sqlStr(s.station_name)}, ${sqlStr(s.station_kana)}, ${sqlStr(s.pref_code)}, ${sqlStr(s.muni_code)}, ${s.lat}, ${s.lng}, ${sqlStr(s.zone_type)}, ${s.is_major_hub}, ${sqlStr(s.fare_category ?? 'KANSEN')}, ${s.reentry_minutes ?? 4}, datetime('now')) ` +
+        `ON CONFLICT(station_id) DO UPDATE SET station_name=excluded.station_name, station_kana=excluded.station_kana, pref_code=excluded.pref_code, muni_code=excluded.muni_code, lat=excluded.lat, lng=excluded.lng, zone_type=excluded.zone_type, is_major_hub=excluded.is_major_hub, fare_category=excluded.fare_category, reentry_minutes=excluded.reentry_minutes, updated_at=datetime('now');`
+    );
+  }
+
+  sqlLines.push('DELETE FROM trp_stop_mappings;');
+  for (const m of mappings) {
+    sqlLines.push(
+      `INSERT INTO trp_stop_mappings (ntf_stop_id, trp_station_id, line_name) VALUES (${sqlStr(m.ntf_stop_id)}, ${sqlStr(m.trp_station_id)}, ${sqlStr(m.line_name)});`
+    );
   }
 
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(path.join(DATA_DIR, 'jre_stations.json'), JSON.stringify(stations, null, 2) + '\n', 'utf8');
   fs.writeFileSync(path.join(DATA_DIR, 'jre_edges.json'), JSON.stringify(edges, null, 2) + '\n', 'utf8');
   fs.writeFileSync(path.join(DATA_DIR, 'jre_stop_mappings.json'), JSON.stringify(mappings, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(path.join(DATA_DIR, 'sync_trp_catalog.sql'), sqlLines.join('\n') + '\n', 'utf8');
 
-  console.log(`[OK] Stations: ${stations.length}, Edges: ${edges.length}, NTF Mappings: ${mappings.length}`);
+  console.log(
+    `[OK] Stations: ${stations.length}, Edges: ${edges.length}, NTF Mappings: ${mappings.length} (100% station coverage)`
+  );
 }
 
 main();
