@@ -9,7 +9,7 @@ import { KANTO_PHASE4A1_JR_LINES } from '../data/areas/kanto_phase4a1_lines.ts';
 import { KANTO_PHASE4A2_JR_LINES } from '../data/areas/kanto_phase4a2_lines.ts';
 import { KANTO_PHASE4B_JR_LINES } from '../data/areas/kanto_phase4b_lines.ts';
 import { TOKYO_METRO_JR_LINES } from '../src/metro_seed_data.ts';
-import type { TrpEdge, TrpStation } from '../src/types.ts';
+import type { TrpEdge, TrpStation, SuicaArea } from '../src/types.ts';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '../../..');
 const DATA_DIR = path.resolve(import.meta.dirname, '../data');
@@ -101,10 +101,22 @@ function main() {
     areaLines.map((l) => l.replacesLineName).filter((n): n is string => Boolean(n))
   );
 
+  const SUICA_AREA_ORDER: readonly SuicaArea[] = ['CAPITAL', 'SENDAI', 'NIIGATA', 'MORIOKA', 'AKITA', 'AOMORI', 'NONE'];
+  const stationSuicaSets = new Map<string, Set<SuicaArea>>();
+  const addStationSuica = (stationId: string, areas: readonly SuicaArea[]) => {
+    let set = stationSuicaSets.get(stationId);
+    if (!set) {
+      set = new Set<SuicaArea>();
+      stationSuicaSets.set(stationId, set);
+    }
+    for (const a of areas) set.add(a);
+  };
+
   for (const line of TOKYO_METRO_JR_LINES) {
     const skipEdges = replacedLineNames.has(line.lineName);
     for (let i = 0; i < line.stations.length; i++) {
       const node = line.stations[i];
+      addStationSuica(node.id, ['CAPITAL']);
       if (!stationMap.has(node.id)) {
         stationMap.set(node.id, {
           station_id: node.id,
@@ -146,6 +158,8 @@ function main() {
     const suicaArea = line.suicaArea ?? 'CAPITAL';
     for (let i = 0; i < line.stations.length; i++) {
       const node = line.stations[i];
+      const nodeSuicaAreas = node.suicaAreas && node.suicaAreas.length > 0 ? node.suicaAreas : [suicaArea];
+      addStationSuica(node.id, nodeSuicaAreas);
       if (!stationMap.has(node.id)) {
         let lat = node.lat;
         let lng = node.lng;
@@ -195,11 +209,17 @@ function main() {
             operating_km: node.kmFromPrev,
             pseudo_km: node.pseudoKmFromPrev ?? node.kmFromPrev,
             line_category: lineCategory,
-            suica_area: suicaArea,
+            suica_area: node.suicaAreaFromPrev ?? suicaArea,
           });
         }
       }
     }
+  }
+
+  for (const st of stationMap.values()) {
+    const raw = stationSuicaSets.get(st.station_id);
+    const merged = raw ? SUICA_AREA_ORDER.filter((a) => a !== 'NONE' && raw.has(a)) : [];
+    st.suica_areas = merged.length > 0 ? merged : ['NONE'];
   }
 
   const stations = Array.from(stationMap.values());

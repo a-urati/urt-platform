@@ -13,6 +13,8 @@ export interface AreaStationNode {
   kmFromPrev: number;
   pseudoKmFromPrev?: number;
   reentryMinutes?: number;
+  suicaAreas?: SuicaArea[];
+  suicaAreaFromPrev?: SuicaArea;
 }
 
 export interface AreaLineDef {

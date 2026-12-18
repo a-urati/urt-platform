@@ -96,3 +96,20 @@ export interface SplitCandidate {
   repeat_bonus_equivalent: number;
   effective_net_fare: number;
 }
+
+export type SuicaIneligibleReason =
+  | 'SRC_NON_SUICA'
+  | 'DST_NON_SUICA'
+  | 'PATH_NON_SUICA'
+  | 'CROSSES_AREA'
+  | 'EXCEEDS_200KM';
+
+export interface SuicaEligibility {
+  ok: boolean;
+  suica_areas: SuicaArea[];
+  has_non_suica: boolean;
+  crosses_area: boolean;
+  exceeds_200km: boolean;
+  reasons: SuicaIneligibleReason[];
+  operating_km: number;
+}

@@ -35,7 +35,7 @@ import {
   type VerifierEnv,
 } from './verifier';
 
-import type { NtfRpcStub } from './types.ts';
+import type { NtfRpcStub, SuicaEligibility } from './types.ts';
 
 export interface Env extends VerifierEnv {
   DB: D1Database;
@@ -65,6 +65,7 @@ interface LegDetail {
   verification_source: string | null;
   discrepancy_reports: number;
   is_target_hit: boolean;
+  suica: SuicaEligibility;
 }
 
 interface SplitCandidate {
@@ -82,6 +83,9 @@ interface SplitCandidate {
   all_verified: boolean;
   unverified_count: number;
   has_discrepancy: boolean;
+  all_suica_ok: boolean;
+  non_suica_leg_count: number;
+  suica_area_cross_leg_count: number;
   total_reentry_minutes: number;
   score: number;
 }
@@ -264,6 +268,7 @@ app.get('/api/fares', async (c) => {
 app.get('/api/reachable', async (c) => {
   const from = (c.req.query('from') || '').trim();
   const fare = Number(c.req.query('fare'));
+  const suicaOnly = c.req.query('suicaOnly') === '1' || c.req.query('suicaOnly') === 'true';
   if (!from || !Number.isFinite(fare)) {
     return c.json({ error: 'from and fare are required' }, 400);
   }
@@ -284,6 +289,7 @@ app.get('/api/reachable', async (c) => {
     verification_source: string | null;
     fare_revision: string;
     discrepancy_reports: number;
+    suica: SuicaEligibility;
   }> = [];
 
   const totalStations = getStationCount();
@@ -293,6 +299,7 @@ app.get('/api/reachable', async (c) => {
     if (!base) continue;
     const resolved = overlayVerification(base, verifs.get(pairKey(from, base.to_station_id)));
     if (resolved.ic_fare !== fare) continue;
+    if (suicaOnly && !resolved.suica.ok) continue;
     const meta = getStationByIndex(i);
     stations.push({
       station_id: meta.station_id,
@@ -304,6 +311,7 @@ app.get('/api/reachable', async (c) => {
       verification_source: resolved.verification_source,
       fare_revision: resolved.fare_revision,
       discrepancy_reports: resolved.discrepancy_reports,
+      suica: resolved.suica,
     });
   }
 
@@ -343,7 +351,7 @@ app.get('/api/fares/check', async (c) => {
     to_station_id: to,
     to_station_name: toName,
     pair,
-    lookup_links: buildOfficialLookupUrls(fromName, toName),
+    lookup_links: buildOfficialLookupUrls(fromName, toName, { icEligible: pair.suica.ok }),
     recent_reports: recentReports,
   });
 });
@@ -521,6 +529,7 @@ app.get('/api/split', async (c) => {
   const maxStops = Math.min(3, Math.max(1, Number(c.req.query('maxStops') || 2)));
   const maxExtra = Math.min(500, Math.max(0, Number(c.req.query('maxExtra') ?? 100)));
   const mode = (c.req.query('mode') || 'recovery').trim();
+  const suicaOnly = c.req.query('suicaOnly') === '1' || c.req.query('suicaOnly') === 'true';
 
   if (!hasStation(from) || !hasStation(to)) {
     return c.json({ error: 'station not found' }, 404);
@@ -624,6 +633,9 @@ app.get('/api/split', async (c) => {
     let targetBonusSum = 0;
     let unverifiedCount = 0;
     let hasDiscrepancy = false;
+    let allSuicaOk = true;
+    let nonSuicaLegCount = 0;
+    let suicaAreaCrossLegCount = 0;
     let totalReentryMinutes = 0;
     const fareFreq = new Map<number, number>();
 
@@ -632,6 +644,7 @@ app.get('/api/split', async (c) => {
       const b = pathIds[i + 1];
       const edge = resolveLeg(a, b);
       if (!edge) return;
+      if (suicaOnly && !edge.suica.ok) return;
 
       const isHit = targetSet.has(edge.ic_fare);
       if (isHit) {
@@ -640,6 +653,9 @@ app.get('/api/split', async (c) => {
       }
       if (edge.is_verified !== 1) unverifiedCount += 1;
       if (edge.discrepancy_reports > 0) hasDiscrepancy = true;
+      if (!edge.suica.ok) allSuicaOk = false;
+      if (edge.suica.has_non_suica) nonSuicaLegCount += 1;
+      if (edge.suica.crosses_area) suicaAreaCrossLegCount += 1;
 
       if (i > 0) {
         totalReentryMinutes += getStationMeta(a)?.reentry_minutes ?? 4;
@@ -660,6 +676,7 @@ app.get('/api/split', async (c) => {
         verification_source: edge.verification_source,
         discrepancy_reports: edge.discrepancy_reports,
         is_target_hit: isHit,
+        suica: edge.suica,
       });
     }
 
@@ -715,6 +732,9 @@ app.get('/api/split', async (c) => {
       all_verified: unverifiedCount === 0,
       unverified_count: unverifiedCount,
       has_discrepancy: hasDiscrepancy,
+      all_suica_ok: allSuicaOk,
+      non_suica_leg_count: nonSuicaLegCount,
+      suica_area_cross_leg_count: suicaAreaCrossLegCount,
       total_reentry_minutes: totalReentryMinutes,
       score,
     });
@@ -731,6 +751,7 @@ app.get('/api/split', async (c) => {
       if (nextNode.toFare >= prevGoalFare) continue;
       const edge = resolveLeg(pathIds[pathIds.length - 1], nextNode.id);
       if (!edge) continue;
+      if (suicaOnly && !edge.suica.ok) continue;
       if (accFare + edge.ic_fare + nextNode.toFare > directFare + maxExtra) continue;
 
       pathIds.push(nextNode.id);
@@ -750,6 +771,8 @@ app.get('/api/split', async (c) => {
     directVerified: directRow.is_verified,
     directVerifiedAt: directRow.verified_at,
     directDiscrepancyReports: directRow.discrepancy_reports,
+    directSuica: directRow.suica,
+    suicaOnly,
     fareRevision: directRow.fare_revision,
     targetFares: Array.from(targetSet),
     maxStops,

@@ -27,16 +27,25 @@ export const EVIDENCE_SOURCE_LABELS: Record<string, string> = {
   other: 'その他',
 };
 
-export function buildOfficialLookupUrls(fromName: string, toName: string): LookupLink[] {
+export function buildOfficialLookupUrls(
+  fromName: string,
+  toName: string,
+  opts?: { icEligible?: boolean }
+): LookupLink[] {
   const f = encodeURIComponent(fromName);
   const t = encodeURIComponent(toName);
+  const icEligible = opts?.icEligible !== false;
   return [
     {
-      label: 'Yahoo!路線情報でIC運賃を確認',
-      url: `https://transit.yahoo.co.jp/search/result?from=${f}&to=${t}&ticket=ic`,
+      label: icEligible
+        ? 'Yahoo!路線情報でIC運賃を確認'
+        : 'Yahoo!路線情報で運賃を確認（IC対象外・きっぷ参考）',
+      url: `https://transit.yahoo.co.jp/search/result?from=${f}&to=${t}${icEligible ? '&ticket=ic' : ''}`,
     },
     {
-      label: 'ジョルダンでIC運賃を検索',
+      label: icEligible
+        ? 'ジョルダンでIC運賃を検索'
+        : 'ジョルダンで運賃を検索（IC対象外・参考）',
       url: `https://www.jorudan.co.jp/norikae/cgi/nori.cgi?eki1=${f}&eki2=${t}&Cway=0&Cfp=1&Csg=1&S=%E6%A4%9C%E7%B4%A2`,
     },
     {

@@ -7,7 +7,7 @@ import {
   computeFareFromDistances,
   pairKey,
 } from './fare_rules.ts';
-import type { SuicaArea, TrpEdge, TrpStation, ZoneType } from './types.ts';
+import type { SuicaArea, SuicaEligibility, SuicaIneligibleReason, TrpEdge, TrpStation, ZoneType } from './types.ts';
 
 interface OverrideEntry {
   fromId: string;
@@ -24,6 +24,7 @@ export interface StationMeta {
   zone_type: ZoneType;
   is_major_hub: 0 | 1;
   reentry_minutes: number;
+  suica_mask: number;
 }
 
 export interface FareDetail {
@@ -36,6 +37,7 @@ export interface FareDetail {
   verification_source: string | null;
   fare_revision: string;
   discrepancy_reports: number;
+  suica: SuicaEligibility;
 }
 
 export interface D1VerificationRow {
@@ -78,6 +80,85 @@ export const SUICA_AREA_BIT: Record<SuicaArea, number> = {
 
 const INF = 0x3fffffff;
 const MAX_SSSP_CACHE = 64;
+
+const SUICA_AREA_ORDER: readonly SuicaArea[] = [
+  'CAPITAL',
+  'SENDAI',
+  'NIIGATA',
+  'MORIOKA',
+  'AKITA',
+  'AOMORI',
+  'NONE',
+];
+
+function stationAreasToMask(areas?: readonly SuicaArea[]): number {
+  if (!areas || areas.length === 0) return SUICA_AREA_BIT.NONE;
+  let mask = 0;
+  for (const a of areas) {
+    mask |= SUICA_AREA_BIT[a] ?? SUICA_AREA_BIT.NONE;
+  }
+  return mask === 0 ? SUICA_AREA_BIT.NONE : mask;
+}
+
+export function maskToSuicaAreas(areaMask: number): SuicaArea[] {
+  const areas: SuicaArea[] = [];
+  for (const area of SUICA_AREA_ORDER) {
+    if (area === 'NONE') continue;
+    if ((areaMask & SUICA_AREA_BIT[area]) !== 0) {
+      areas.push(area);
+    }
+  }
+  return areas;
+}
+
+export function evaluateSuicaEligibility(
+  srcStationMask: number,
+  dstStationMask: number,
+  pathAreaMask: number,
+  operatingKm: number
+): SuicaEligibility {
+  const NON = SUICA_AREA_BIT.NONE;
+  const srcSuica = srcStationMask & ~NON;
+  const dstSuica = dstStationMask & ~NON;
+  const pathSuica = pathAreaMask & ~NON;
+  const commonAreas = srcSuica & dstSuica;
+
+  const srcNonSuica = srcSuica === 0;
+  const dstNonSuica = dstSuica === 0;
+  const pathNonSuicaEdge = (pathAreaMask & NON) !== 0;
+
+  let tmp = pathSuica;
+  let pathAreaCount = 0;
+  while (tmp !== 0) {
+    pathAreaCount += tmp & 1;
+    tmp >>= 1;
+  }
+
+  const crossesArea =
+    pathAreaCount > 1 ||
+    (srcSuica !== 0 &&
+      dstSuica !== 0 &&
+      (commonAreas === 0 || (pathSuica & ~commonAreas) !== 0));
+
+  const exceeds200Km = operatingKm > 200;
+
+  const reasons: SuicaIneligibleReason[] = [];
+  if (srcNonSuica) reasons.push('SRC_NON_SUICA');
+  if (dstNonSuica) reasons.push('DST_NON_SUICA');
+  if (pathNonSuicaEdge) reasons.push('PATH_NON_SUICA');
+  if (crossesArea) reasons.push('CROSSES_AREA');
+  if (exceeds200Km) reasons.push('EXCEEDS_200KM');
+
+  return {
+    ok: reasons.length === 0,
+    suica_areas: maskToSuicaAreas(pathSuica),
+    has_non_suica: srcNonSuica || dstNonSuica || pathNonSuicaEdge,
+    crosses_area: crossesArea,
+    exceeds_200km: exceeds200Km,
+    reasons,
+    operating_km: Number(operatingKm.toFixed(1)),
+  };
+}
 
 export function canonicalPair(a: string, b: string): [string, string] {
   return a < b ? [a, b] : [b, a];
@@ -123,6 +204,7 @@ for (const s of STATIONS_RAW) {
     zone_type: s.zone_type,
     is_major_hub: s.is_major_hub === 1 ? 1 : 0,
     reentry_minutes: s.reentry_minutes ?? (s.is_major_hub === 1 ? 6 : 3),
+    suica_mask: stationAreasToMask(s.suica_areas),
   });
 }
 
@@ -396,11 +478,17 @@ export function getPairBaseFromSssp(
   if (srcIdx === dstIdx || dstIdx < 0 || dstIdx >= stationCount) return null;
   if (sssp.distTotalOpU[dstIdx] >= INF) return null;
 
-  const srcId = stationList[srcIdx].station_id;
-  const dstId = stationList[dstIdx].station_id;
-  const fromId = reverseDirection ? dstId : srcId;
-  const toId = reverseDirection ? srcId : dstId;
+  const fromIdx = reverseDirection ? dstIdx : srcIdx;
+  const toIdx = reverseDirection ? srcIdx : dstIdx;
+  const fromId = stationList[fromIdx].station_id;
+  const toId = stationList[toIdx].station_id;
   const key = pairKey(fromId, toId);
+  const suica = evaluateSuicaEligibility(
+    stationList[fromIdx].suica_mask,
+    stationList[toIdx].suica_mask,
+    sssp.suicaAreaMask[dstIdx],
+    sssp.distTotalOpU[dstIdx] / 100
+  );
 
   const ov = STATIC_OVERRIDE_MAP.get(key);
   if (ov !== undefined) {
@@ -414,6 +502,7 @@ export function getPairBaseFromSssp(
       verification_source: 'override_json',
       fare_revision: FARE_REVISION,
       discrepancy_reports: 0,
+      suica,
     };
   }
 
@@ -429,6 +518,7 @@ export function getPairBaseFromSssp(
       verification_source: 'specific_rule',
       fare_revision: FARE_REVISION,
       discrepancy_reports: 0,
+      suica,
     };
   }
 
@@ -448,6 +538,7 @@ export function getPairBaseFromSssp(
     verification_source: null,
     fare_revision: FARE_REVISION,
     discrepancy_reports: 0,
+    suica,
   };
 }
 

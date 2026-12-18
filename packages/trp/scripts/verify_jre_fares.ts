@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { FARE_REVISION } from '../src/fare_rules.ts';
-import { getPairBase, getSssp, getStationIndex } from '../src/graph.ts';
+import { getPairBase, getSssp, getStationIndex, SUICA_AREA_BIT, evaluateSuicaEligibility } from '../src/graph.ts';
 import type { TrpEdge, TrpStation } from '../src/types.ts';
 
 const DATA_DIR = path.resolve(import.meta.dirname, '../data');
@@ -180,8 +180,62 @@ for (const b of BENCHMARKS) {
   }
 }
 
+// 3. Suica データ整合 & 可否判定回帰テスト
+const VALID_SUICA = new Set(['CAPITAL', 'SENDAI', 'NIIGATA', 'MORIOKA', 'AKITA', 'AOMORI', 'NONE']);
+for (const st of stations) {
+  const arr = st.suica_areas ?? [];
+  if (arr.length === 0 || arr.some((a) => !VALID_SUICA.has(a))) {
+    fail(`Invalid station suica_areas: ${st.station_id} -> ${JSON.stringify(arr)}`);
+  }
+  if (arr.includes('NONE') && arr.length > 1) {
+    fail(`Mixed NONE and Suica area on station: ${st.station_id} -> ${JSON.stringify(arr)}`);
+  }
+}
+for (const e of edges) {
+  if (!e.suica_area || !VALID_SUICA.has(e.suica_area)) {
+    fail(`Invalid edge suica_area: ${e.from_station_id}->${e.to_station_id} (${e.suica_area})`);
+  }
+}
+
+const suicaPairChecks = [
+  { fromId: 'jre_tokyo', toId: 'jre_shinjuku', ok: true, hasNon: false, cross: false, over200: false, req: [] as string[], memo: '首都圏内' },
+  { fromId: 'jre_kisarazu', toId: 'jre_kururi', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '久留里線 往路' },
+  { fromId: 'jre_kururi', toId: 'jre_kisarazu', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'PATH_NON_SUICA'], memo: '久留里線 復路(方向性)' },
+  { fromId: 'jre_tokyo', toId: 'jre_mito', ok: true, hasNon: false, cross: false, over200: false, req: [] as string[], memo: '水戸は和集合でCAPITAL維持' },
+  { fromId: 'jre_mito', toId: 'jre_hitachiomiya', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '水郡線 非対応' },
+  { fromId: 'jre_ito', toId: 'jre_otsuko', ok: false, hasNon: false, cross: false, over200: true, req: ['EXCEEDS_200KM'], memo: '200km超（首都圏内）' },
+];
+for (const sc of suicaPairChecks) {
+  const pair = getPairBase(sc.fromId, sc.toId);
+  if (!pair) { fail(`Suica check pair missing: ${sc.fromId}->${sc.toId}`); continue; }
+  const r = pair.suica;
+  const reqOk = sc.req.every((x) => r.reasons.includes(x as never));
+  if (r.ok !== sc.ok || r.has_non_suica !== sc.hasNon || r.crosses_area !== sc.cross || r.exceeds_200km !== sc.over200 || !reqOk) {
+    fail(`Suica mismatch ${sc.fromId}->${sc.toId} (${sc.memo}): got ${JSON.stringify(r)}`);
+  }
+}
+
+// 一部駅対応・エリア跨ぎ・境界重複駅の合成ビットマスク検証
+const C = SUICA_AREA_BIT.CAPITAL;
+const N = SUICA_AREA_BIT.NIIGATA;
+const X = SUICA_AREA_BIT.NONE;
+const unitChecks = [
+  { name: 'partial-pass-ok', got: evaluateSuicaEligibility(C, C, C, 80), expectOk: true, expectReason: null },
+  { name: 'partial-dst-none', got: evaluateSuicaEligibility(C, X, C, 20), expectOk: false, expectReason: 'DST_NON_SUICA' },
+  { name: 'area-cross', got: evaluateSuicaEligibility(C, N, C | N, 120), expectOk: false, expectReason: 'CROSSES_AREA' },
+  { name: 'boundary-from-capital', got: evaluateSuicaEligibility(C, C | N, C, 50), expectOk: true, expectReason: null },
+  { name: 'boundary-from-niigata', got: evaluateSuicaEligibility(C | N, N, N, 50), expectOk: true, expectReason: null },
+  { name: 'boundary-via-other-area', got: evaluateSuicaEligibility(C, C | N, C | N, 80), expectOk: false, expectReason: 'CROSSES_AREA' },
+];
+for (const uc of unitChecks) {
+  const rOk = uc.expectReason === null ? uc.got.reasons.length === 0 : uc.got.reasons.includes(uc.expectReason as never);
+  if (uc.got.ok !== uc.expectOk || !rOk) {
+    fail(`Suica unit mismatch (${uc.name}): got ${JSON.stringify(uc.got)}`);
+  }
+}
+
 if (errors > 0) {
   console.error(`\n監査失敗: エラー ${errors} 件`);
   process.exit(1);
 }
-console.log(`[OK] 到達性 ${stations.length}/${stations.length}駅・エッジ異常 0件・ベンチマーク ${BENCHMARKS.length}/${BENCHMARKS.length}件 すべて一致`);
+console.log(`[OK] 到達性 ${stations.length}/${stations.length}駅・エッジ異常 0件・ベンチマーク ${BENCHMARKS.length}/${BENCHMARKS.length}件 すべて一致・Suica整合テスト ${suicaPairChecks.length + unitChecks.length}/${suicaPairChecks.length + unitChecks.length}件 通過`);
