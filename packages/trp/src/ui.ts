@@ -438,6 +438,9 @@ export function renderAppHtml(): string {
     .badge-hit { background: #fdebd0; color: #a04000; }
     .badge-combo { background: #fbeee6; color: #b03a2e; }
     .badge-save { background: #e8f6f3; color: #0e6251; }
+    .badge-suica-ok { background: #e8f8f0; color: #0a6e3d; border: 1px solid #b8e6cd; }
+    .badge-suica-ng { background: #fff1f0; color: #b42318; border: 1px solid #f5c2c0; }
+    .leg-arrow-btn.non-suica { border-style: dashed; border-color: #d9534f; }
     .timeline {
       display: flex;
       flex-wrap: wrap;
@@ -679,6 +682,13 @@ export function renderAppHtml(): string {
           <button type="button" class="seg-btn" data-val="250">+250円まで許容</button>
         </div>
       </div>
+      <div class="field">
+        <label>Suica利用可否フィルタ</label>
+        <div class="seg-group" id="seg-split-suica">
+          <button type="button" class="seg-btn active" data-val="0">すべて表示（非対応含む）</button>
+          <button type="button" class="seg-btn" data-val="1">Suica利用可能ルートのみ</button>
+        </div>
+      </div>
       <button class="btn" id="btn-s-search" type="button" style="width:100%">分割ルートを探索</button>
     </section>
 
@@ -787,6 +797,8 @@ export function renderAppHtml(): string {
       lastReachableStations: [],
       lastReachableHeader: '',
       selectedLineFilter: 'ALL',
+      reachableSuicaOnly: false,
+      splitSuicaOnly: false,
       selectedTargetFares: new Set(),
       maxStops: 2,
       maxExtra: 100,
@@ -1924,6 +1936,49 @@ export function renderAppHtml(): string {
         : '<span class="badge badge-warn">理論値（未検定）</span>';
     }
 
+    const SUICA_AREA_LABELS = {
+      CAPITAL: '首都圏',
+      SENDAI: '仙台',
+      NIIGATA: '新潟',
+      MORIOKA: '盛岡',
+      AKITA: '秋田',
+      AOMORI: '青森'
+    };
+
+    const SUICA_REASON_LABELS = {
+      SRC_NON_SUICA: '発駅非対応',
+      DST_NON_SUICA: '着駅非対応',
+      PATH_NON_SUICA: '非対応区間あり',
+      CROSSES_AREA: 'エリア跨ぎ',
+      EXCEEDS_200KM: '200km超'
+    };
+
+    function formatSuicaAreas(areas) {
+      if (!Array.isArray(areas) || areas.length === 0) return '';
+      return areas.map((a) => SUICA_AREA_LABELS[a] || a).join('・');
+    }
+
+    function formatSuicaReasons(suica) {
+      if (!suica) return '';
+      const reasons = Array.isArray(suica.reasons) ? suica.reasons : [];
+      if (reasons.length > 0) {
+        return reasons.map((r) => SUICA_REASON_LABELS[r] || r).join('・');
+      }
+      if (suica.exceeds_200km) return '200km超';
+      if (suica.crosses_area) return 'エリア跨ぎ';
+      if (suica.has_non_suica) return '非対応区間あり';
+      return 'IC対象外';
+    }
+
+    function suicaBadge(suica) {
+      if (!suica) return '';
+      if (suica.ok) {
+        const areaLabel = formatSuicaAreas(suica.suica_areas);
+        return '<span class="badge badge-suica-ok">Suica可' + (areaLabel ? '・' + escapeHtml(areaLabel) : '') + '</span>';
+      }
+      return '<span class="badge badge-suica-ng">✕ Suica不可（' + escapeHtml(formatSuicaReasons(suica)) + '）</span>';
+    }
+
     function renderVerifyTriggerButton(fromId, toId, isVerified, discrepancyReports, customLabel) {
       const reports = Number(discrepancyReports || 0);
       const cls = reports > 0 ? ' danger' : (Number(isVerified) === 1 ? '' : ' warn');
@@ -1951,10 +2006,16 @@ export function renderAppHtml(): string {
         return;
       }
 
+      const suicaOkTotal = AppState.lastReachableStations.filter((s) => !s.suica || s.suica.ok).length;
+      const nonSuicaTotal = AppState.lastReachableStations.length - suicaOkTotal;
+      const baseStations = AppState.reachableSuicaOnly
+        ? AppState.lastReachableStations.filter((s) => !s.suica || s.suica.ok)
+        : AppState.lastReachableStations;
+
       const lineCounts = new Map();
       let unverifiedTotal = 0;
       let flaggedTotal = 0;
-      for (const s of AppState.lastReachableStations) {
+      for (const s of baseStations) {
         if (Number(s.is_verified) !== 1) unverifiedTotal++;
         if (Number(s.discrepancy_reports || 0) > 0) flaggedTotal++;
         for (const ln of getStationLines({ station_id: s.station_id })) {
@@ -1962,10 +2023,13 @@ export function renderAppHtml(): string {
           lineCounts.set(shortLn, (lineCounts.get(shortLn) || 0) + 1);
         }
       }
+      if (AppState.selectedLineFilter !== 'ALL' && !lineCounts.has(AppState.selectedLineFilter)) {
+        AppState.selectedLineFilter = 'ALL';
+      }
 
       const filtered = AppState.selectedLineFilter === 'ALL'
-        ? AppState.lastReachableStations
-        : AppState.lastReachableStations.filter((s) =>
+        ? baseStations
+        : baseStations.filter((s) =>
             getStationLines({ station_id: s.station_id }).map(shortLineName).includes(AppState.selectedLineFilter)
           );
 
@@ -1975,11 +2039,20 @@ export function renderAppHtml(): string {
       } else if (unverifiedTotal > 0) {
         noticeHtml = '<div class="caution-banner">理論値（未検定）の区間が ' + unverifiedTotal + ' 駅あります。必要に応じて「今すぐ検定」から公式運賃を照合・記録できます。</div>';
       }
+      if (nonSuicaTotal > 0 && !AppState.reachableSuicaOnly) {
+        noticeHtml += '<div class="caution-banner danger">✕ Suica利用不可（非対応駅・区間／200km超など）の駅が ' + nonSuicaTotal + ' 駅含まれます。下の「Suica可のみ」で絞り込めます。</div>';
+      }
+
+      const suicaFilterHtml =
+        '<div class="chips" id="result-suica-chips" style="margin-bottom:8px">' +
+        '<span class="chip' + (!AppState.reachableSuicaOnly ? ' active' : '') + '" data-suica-only="0">すべて (' + AppState.lastReachableStations.length + ')</span>' +
+        '<span class="chip' + (AppState.reachableSuicaOnly ? ' active' : '') + '" data-suica-only="1">Suica可のみ (' + suicaOkTotal + ')</span>' +
+        '</div>';
 
       let filterHtml = '';
       if (lineCounts.size > 1) {
         const chips = [
-          '<span class="chip chip-line' + (AppState.selectedLineFilter === 'ALL' ? ' active' : '') + '" data-line="ALL">すべて (' + AppState.lastReachableStations.length + ')</span>'
+          '<span class="chip chip-line' + (AppState.selectedLineFilter === 'ALL' ? ' active' : '') + '" data-line="ALL">全路線 (' + baseStations.length + ')</span>'
         ];
         for (const [ln, cnt] of lineCounts.entries()) {
           const dotColor = getLineColor(ln);
@@ -1992,24 +2065,37 @@ export function renderAppHtml(): string {
       }
 
       const fromId = AppState.lastReachableFromId || '';
+      const listHtml = filtered.length === 0
+        ? '<p class="meta">条件に一致する駅がありません（「すべて」に切り替えると非対応駅も含めて表示されます）。</p>'
+        : filtered.map((s) => {
+            const stName = cleanDisplayStation(s.station_name || '');
+            const lineText = formatLinesLabel({ station_id: s.station_id }, 3);
+            const color = getPrimaryLineColor({ station_id: s.station_id });
+            const lineBadge = lineText
+              ? '<span class="line-tag"><span class="line-dot" style="background:' + color + '"></span>' + escapeHtml(lineText) + '</span>'
+              : '';
+            const verifyBtn = fromId
+              ? renderVerifyTriggerButton(fromId, s.station_id, s.is_verified, s.discrepancy_reports)
+              : '';
+            const opKmMeta = s.suica && typeof s.suica.operating_km === 'number' ? ' / 営業キロ: ' + s.suica.operating_km + 'km' : '';
+            const verifiedDateMeta = s.verified_at ? ' / 確認日: ' + escapeHtml(String(s.verified_at).slice(0, 10)) : '';
+            return '<div class="result-item"><strong>' + escapeHtml(stName) + '</strong>' + lineBadge + ' ' +
+              suicaBadge(s.suica) + verifyBadge(s.is_verified, s.discrepancy_reports) + verifyBtn +
+              '<div class="meta">区分: ' + escapeHtml(formatCategoryLabel(s.fare_category)) + opKmMeta + verifiedDateMeta + '</div></div>';
+          }).join('');
+
       box.innerHTML = '<h3>' + escapeHtml(AppState.lastReachableHeader) + '</h3>' +
         noticeHtml +
+        suicaFilterHtml +
         filterHtml +
-        filtered.map((s) => {
-          const stName = cleanDisplayStation(s.station_name || '');
-          const lineText = formatLinesLabel({ station_id: s.station_id }, 3);
-          const color = getPrimaryLineColor({ station_id: s.station_id });
-          const lineBadge = lineText
-            ? '<span class="line-tag"><span class="line-dot" style="background:' + color + '"></span>' + escapeHtml(lineText) + '</span>'
-            : '';
-          const verifyBtn = fromId
-            ? renderVerifyTriggerButton(fromId, s.station_id, s.is_verified, s.discrepancy_reports)
-            : '';
-          const verifiedDateMeta = s.verified_at ? ' / 確認日: ' + escapeHtml(String(s.verified_at).slice(0, 10)) : '';
-          return '<div class="result-item"><strong>' + escapeHtml(stName) + '</strong>' + lineBadge + ' ' +
-            verifyBadge(s.is_verified, s.discrepancy_reports) + verifyBtn +
-            '<div class="meta">区分: ' + escapeHtml(formatCategoryLabel(s.fare_category)) + verifiedDateMeta + '</div></div>';
-        }).join('');
+        listHtml;
+
+      document.querySelectorAll('#result-suica-chips .chip').forEach((el) => {
+        el.addEventListener('click', () => {
+          AppState.reachableSuicaOnly = el.dataset.suicaOnly === '1';
+          renderReachableResults();
+        });
+      });
 
       document.querySelectorAll('#result-line-chips .chip').forEach((el) => {
         el.addEventListener('click', () => {
@@ -2109,16 +2195,26 @@ export function renderAppHtml(): string {
         if (combinedTargets.size > 0) {
           qs.set('targetFares', Array.from(combinedTargets).join(','));
         }
+        if (AppState.splitSuicaOnly) {
+          qs.set('suicaOnly', '1');
+        }
 
         const data = await apiGet('/api/split?' + qs.toString());
         if (seq !== AppState.searchSeq) return;
 
         if (!data.candidates || data.candidates.length === 0) {
-          box.innerHTML = '<p>条件に一致する分割ルートが見つかりませんでした（許容上乗せ額を広げると候補が増えます）。</p>';
+          const extraHint = AppState.splitSuicaOnly
+            ? '許容上乗せ額を広げるか、Suicaフィルタを「すべて表示」に切り替えると候補が増えます。'
+            : '許容上乗せ額を広げると候補が増えます。';
+          box.innerHTML = '<p>条件に一致する分割ルートが見つかりませんでした（' + extraHint + '）。</p>';
           return;
         }
 
         const directBadge = verifyBadge(data.directVerified, data.directDiscrepancyReports);
+        const directSuicaHtml = suicaBadge(data.directSuica);
+        const directKm = data.directSuica && typeof data.directSuica.operating_km === 'number'
+          ? ' / 営業キロ ' + data.directSuica.operating_km + 'km'
+          : '';
         const directBtn = renderVerifyTriggerButton(
           fromSt.id,
           toSt.id,
@@ -2127,9 +2223,10 @@ export function renderAppHtml(): string {
           '通し運賃を検定'
         );
         const revLabel = data.fareRevision ? ' / 改定版: ' + escapeHtml(data.fareRevision) : '';
+        const suicaModeLabel = AppState.splitSuicaOnly ? ' / Suica可のみ' : '';
         const header = data.directFare
-          ? '<p class="meta">通しIC運賃: <strong>' + data.directFare + '円</strong> ' + directBadge + directBtn +
-            '<br>（最大' + AppState.maxStops + '回途中下車 / 上乗せ許容 +' + AppState.maxExtra + '円まで' + revLabel + '）</p>'
+          ? '<p class="meta">通しIC運賃: <strong>' + data.directFare + '円</strong> ' + directSuicaHtml + directBadge + directBtn +
+            '<br>（最大' + AppState.maxStops + '回途中下車 / 上乗せ許容 +' + AppState.maxExtra + '円まで' + suicaModeLabel + directKm + revLabel + '）</p>'
           : '';
 
         box.innerHTML = '<h3>途中下車・多段分割候補（' + data.candidates.length + '件）</h3>' + header +
@@ -2152,6 +2249,16 @@ export function renderAppHtml(): string {
               : c.legs.filter((l) => Number(l.is_verified) !== 1).length;
             const hasDiscrepancy = Boolean(c.has_discrepancy || c.legs.some((l) => Number(l.discrepancy_reports || 0) > 0));
 
+            if (c.all_suica_ok === true) {
+              badges.push('<span class="badge badge-suica-ok">✓ 全区間Suica可</span>');
+            } else if (c.all_suica_ok === false) {
+              const ngParts = [];
+              if (Number(c.non_suica_leg_count || 0) > 0) ngParts.push('非対応 ' + c.non_suica_leg_count + '区間');
+              if (Number(c.suica_area_cross_leg_count || 0) > 0) ngParts.push('エリア跨ぎ ' + c.suica_area_cross_leg_count + '区間');
+              if (c.legs.some((l) => l.suica && l.suica.exceeds_200km)) ngParts.push('200km超あり');
+              badges.push('<span class="badge badge-suica-ng">✕ Suica不可区間あり' + (ngParts.length ? '（' + escapeHtml(ngParts.join('・')) + '）' : '') + '</span>');
+            }
+
             if (hasDiscrepancy) {
               badges.push('<span class="badge badge-danger">⚠ 差異報告区間あり</span>');
             } else if (unverifiedCount === 0) {
@@ -2168,12 +2275,17 @@ export function renderAppHtml(): string {
               const hitMark = leg.is_target_hit ? ' 🎯' : '';
               const legFlagged = Number(leg.discrepancy_reports || 0) > 0;
               const legVerified = Number(leg.is_verified) === 1;
+              const legSuicaNg = Boolean(leg.suica && !leg.suica.ok);
               const legMark = legFlagged ? ' ⚠' : (legVerified ? ' ✓' : ' ?');
-              const legStateCls = legFlagged ? ' flagged' : (legVerified ? '' : ' unverified');
+              const legSuicaMark = legSuicaNg ? ' ✕IC不可' : '';
+              const legStateCls = (legFlagged ? ' flagged' : (legVerified ? '' : ' unverified')) + (legSuicaNg ? ' non-suica' : '');
+              const legTitle = legSuicaNg
+                ? 'Suica不可（' + formatSuicaReasons(leg.suica) + '） / クリックして実運賃を検定'
+                : 'クリックしてこの区間の実運賃を検定';
               timelineParts.push(
                 '<button type="button" class="leg-arrow leg-arrow-btn' + (leg.is_target_hit ? ' hit' : '') + legStateCls +
                 ' js-open-verify" data-from-id="' + escapeHtml(leg.from_station_id) + '" data-to-id="' + escapeHtml(leg.to_station_id) +
-                '" title="クリックしてこの区間の実運賃を検定">─ ' + leg.fare + '円' + hitMark + legMark + ' →</button>'
+                '" title="' + escapeHtml(legTitle) + '">─ ' + leg.fare + '円' + hitMark + legMark + legSuicaMark + ' →</button>'
               );
               const isLast = idx === c.legs.length - 1;
               if (isLast) {
@@ -2195,10 +2307,13 @@ export function renderAppHtml(): string {
               : '';
 
             let routeNotice = '';
+            if (c.all_suica_ok === false) {
+              routeNotice += '<div class="caution-banner danger">✕ Suica利用不可の区間を含みます（きっぷ等の利用が必要です）。各運賃ボタンから理由を確認できます。</div>';
+            }
             if (hasDiscrepancy) {
-              routeNotice = '<div class="caution-banner danger">⚠ 差異報告が出ている区間を含みます。上の「⚠」付き運賃をタップして実運賃を確認してください。</div>';
+              routeNotice += '<div class="caution-banner danger">⚠ 差異報告が出ている区間を含みます。上の「⚠」付き運賃をタップして実運賃を確認してください。</div>';
             } else if (unverifiedCount > 0) {
-              routeNotice = '<div class="caution-banner">未検定区間（?）を含むため改札額と差が出る可能性があります。各運賃をタップすると公式照合・検定できます。</div>';
+              routeNotice += '<div class="caution-banner">未検定区間（?）を含むため改札額と差が出る可能性があります。各運賃をタップすると公式照合・検定できます。</div>';
             }
 
             return '<div class="result-item">' +
@@ -2228,6 +2343,7 @@ export function renderAppHtml(): string {
 
     bindSegmentGroup('seg-stops', (val) => { AppState.maxStops = val; });
     bindSegmentGroup('seg-extra', (val) => { AppState.maxExtra = val; });
+    bindSegmentGroup('seg-split-suica', (val) => { AppState.splitSuicaOnly = val === 1; });
 
     document.querySelectorAll('#routemap-split-target button').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2361,10 +2477,18 @@ export function renderAppHtml(): string {
           ? '確認日: ' + escapeHtml(String(p.verified_at).slice(0, 16)) + ' (' + escapeHtml(p.verification_source || 'verified') + ')'
           : '未検定（理論計算値）';
 
+        const opKmText = p.suica && typeof p.suica.operating_km === 'number'
+          ? ' / 営業キロ: ' + p.suica.operating_km + 'km'
+          : '';
+        const suicaCautionHtml = p.suica && !p.suica.ok
+          ? '<div class="caution-banner danger">✕ この区間はSuica利用不可です（理由: ' + escapeHtml(formatSuicaReasons(p.suica)) + '）。改札ではICカードを利用できないため、きっぷ等をご利用ください。</div>'
+          : '';
+
         pairBox.innerHTML =
           '<div><strong>' + escapeHtml(data.from_station_name) + ' ⇔ ' + escapeHtml(data.to_station_name) + '</strong></div>' +
-          '<div class="verify-pair-fare">IC ' + p.ic_fare + '円 ' + verifyBadge(p.is_verified, p.discrepancy_reports) + '</div>' +
-          '<div class="meta">区分: ' + escapeHtml(formatCategoryLabel(p.fare_category)) + ' / 改定版: ' + escapeHtml(p.fare_revision || '-') + ' / ' + verifiedText + '</div>' +
+          '<div class="verify-pair-fare">IC ' + p.ic_fare + '円 ' + suicaBadge(p.suica) + verifyBadge(p.is_verified, p.discrepancy_reports) + '</div>' +
+          '<div class="meta">区分: ' + escapeHtml(formatCategoryLabel(p.fare_category)) + opKmText + ' / 改定版: ' + escapeHtml(p.fare_revision || '-') + ' / ' + verifiedText + '</div>' +
+          suicaCautionHtml +
           '<div class="verify-copy-row">' +
             '<button type="button" class="verify-copy-btn js-copy-station" data-copy="' + escapeHtml(data.from_station_name) + '">📋 発駅コピー（' + escapeHtml(data.from_station_name) + '）</button>' +
             '<button type="button" class="verify-copy-btn js-copy-station" data-copy="' + escapeHtml(data.to_station_name) + '">📋 着駅コピー（' + escapeHtml(data.to_station_name) + '）</button>' +
