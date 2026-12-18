@@ -95,6 +95,23 @@ const BENCHMARKS: Benchmark[] = [
   { fromId: 'jre_ueno', toId: 'jre_mito', fare: 2090, cat: 'KANSEN', opKm: 117.5, memo: '常磐線（上野-水戸）' },
   { fromId: 'jre_tokyo', toId: 'jre_mito', fare: 2420, cat: 'KANSEN', opKm: 121.1, memo: '常磐線（東京-水戸）' },
   { fromId: 'jre_tokyo', toId: 'jre_otsuko', fare: 3520, cat: 'KANSEN', opKm: 184.5, memo: '常磐線（東京-大津港）' },
+  // 第4陣 4B（烏山・吾妻・水郡・小海・上越 水上〜土合・東北 黒磯〜豊原）
+  { fromId: 'jre_hoshakuji', toId: 'jre_karasuyama', fare: 440, cat: 'CHIHOU', opKm: 20.4, memo: '烏山線全線' },
+  { fromId: 'jre_shibukawa', toId: 'jre_nakanojo', fare: 341, cat: 'CHIHOU', opKm: 19.8, memo: '吾妻線（渋川-中之条）' },
+  { fromId: 'jre_iwashima', toId: 'jre_kawarayuonsen', fare: 220, cat: 'CHIHOU', opKm: 6.5, memo: '吾妻線新線 改キロ回帰防止' },
+  { fromId: 'jre_kawarayuonsen', toId: 'jre_naganoharakusatsuguchi', fare: 199, cat: 'CHIHOU', opKm: 5.0, memo: '吾妻線新線 改キロ回帰防止' },
+  { fromId: 'jre_shibukawa', toId: 'jre_omae', fare: 1221, cat: 'CHIHOU', opKm: 55.3, memo: '吾妻線全線（新線55.3km）' },
+  { fromId: 'jre_mito', toId: 'jre_hitachiomiya', fare: 528, cat: 'CHIHOU', opKm: 23.4, memo: '水郡線（水戸-常陸大宮）' },
+  { fromId: 'jre_mito', toId: 'jre_hitachidaigo', fare: 1221, cat: 'CHIHOU', opKm: 55.6, memo: '水郡線（水戸-常陸大子）' },
+  { fromId: 'jre_mito', toId: 'jre_shimonomiya', fare: 1221, cat: 'CHIHOU', opKm: 62.0, memo: '水郡線（茨城端・下野宮）' },
+  { fromId: 'jre_kamisugaya', toId: 'jre_hitachiota', fare: 220, cat: 'CHIHOU', opKm: 9.5, memo: '水郡線・常陸太田支線' },
+  { fromId: 'jre_mito', toId: 'jre_hitachiota', fare: 341, cat: 'CHIHOU', opKm: 19.6, memo: '水郡線（水戸-常陸太田）' },
+  { fromId: 'jre_katsuta', toId: 'jre_hitachiaoyagi', fare: 220, cat: 'CHIHOU', opKm: 7.7, memo: '常磐+水郡 10km以下特例' },
+  { fromId: 'jre_kobuchizawa', toId: 'jre_kiyosato', fare: 341, cat: 'CHIHOU', opKm: 17.5, memo: '小海線（山梨側）' },
+  { fromId: 'jre_minakami', toId: 'jre_doai', fare: 253, cat: 'KANSEN', opKm: 10.4, memo: '上越線（水上-土合）' },
+  { fromId: 'jre_takasaki', toId: 'jre_doai', fare: 1221, cat: 'KANSEN', opKm: 69.5, memo: '上越線（群馬全線）' },
+  { fromId: 'jre_kuroiso', toId: 'jre_toyohara', fare: 253, cat: 'KANSEN', opKm: 13.4, memo: '東北本線（黒磯-豊原）' },
+  { fromId: 'jre_tokyo', toId: 'jre_toyohara', fare: 3190, cat: 'KANSEN', opKm: 176.7, memo: '東北本線（東京-栃木端）' },
 ];
 
 const havKm = (a: TrpStation, b: TrpStation) => {
