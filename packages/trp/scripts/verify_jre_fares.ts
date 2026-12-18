@@ -72,6 +72,16 @@ const BENCHMARKS: Benchmark[] = [
   { fromId: 'jre_katori', toId: 'jre_kashimajingu', fare: 253, cat: 'CHIHOU', opKm: 14.2, memo: '鹿島線 CHIHOU' },
   { fromId: 'jre_sawara', toId: 'jre_itako', fare: 220, cat: 'CHIHOU', opKm: 8.8, memo: '成田+鹿島 10km以下特例' },
   { fromId: 'jre_tokyo', toId: 'jre_kashimajingu', fare: 2090, cat: 'CHIHOU', opKm: 113.1, memo: '総武+成田+鹿島 跨ぎ' },
+  // 第4陣 4A-1（伊東・日光・信越・上越 高崎〜水上）
+  { fromId: 'jre_atami', toId: 'jre_ito', fare: 341, cat: 'KANSEN', opKm: 16.9, memo: '伊東線全線' },
+  { fromId: 'jre_tokyo', toId: 'jre_ito', fare: 2420, cat: 'KANSEN', opKm: 121.5, memo: '東海道+伊東線' },
+  { fromId: 'jre_utsunomiya', toId: 'jre_nikko', fare: 803, cat: 'KANSEN', opKm: 40.5, memo: '日光線全線' },
+  { fromId: 'jre_tokyo', toId: 'jre_nikko', fare: 2750, cat: 'KANSEN', opKm: 150.0, memo: '宇都宮+日光線' },
+  { fromId: 'jre_takasaki', toId: 'jre_yokokawa', fare: 528, cat: 'KANSEN', opKm: 29.7, memo: '信越本線（高崎-横川）' },
+  { fromId: 'jre_tokyo', toId: 'jre_yokokawa', fare: 2420, cat: 'KANSEN', opKm: 134.7, memo: '高崎+信越本線' },
+  { fromId: 'jre_takasaki', toId: 'jre_shinmaebashi', fare: 209, cat: 'KANSEN', opKm: 7.3, memo: '上越線（高崎-新前橋）' },
+  { fromId: 'jre_takasaki', toId: 'jre_minakami', fare: 1034, cat: 'KANSEN', opKm: 59.1, memo: '上越線（高崎-水上）' },
+  { fromId: 'jre_tokyo', toId: 'jre_minakami', fare: 3190, cat: 'KANSEN', opKm: 164.1, memo: '高崎+上越線' },
 ];
 
 const havKm = (a: TrpStation, b: TrpStation) => {
