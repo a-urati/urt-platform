@@ -278,15 +278,21 @@ function main() {
     sqlLines.push(
       `INSERT INTO trp_stations (station_id, station_name, station_kana, pref_code, muni_code, lat, lng, zone_type, is_major_hub, fare_category, reentry_minutes, updated_at) ` +
         `VALUES (${sqlStr(s.station_id)}, ${sqlStr(s.station_name)}, ${sqlStr(s.station_kana)}, ${sqlStr(s.pref_code)}, ${sqlStr(s.muni_code)}, ${s.lat}, ${s.lng}, ${sqlStr(s.zone_type)}, ${s.is_major_hub}, ${sqlStr(s.fare_category ?? 'KANSEN')}, ${s.reentry_minutes ?? 4}, datetime('now')) ` +
-        `ON CONFLICT(station_id) DO UPDATE SET station_name=excluded.station_name, station_kana=excluded.station_kana, pref_code=excluded.pref_code, muni_code=excluded.muni_code, lat=excluded.lat, lng=excluded.lng, zone_type=excluded.zone_type, is_major_hub=excluded.is_major_hub, fare_category=excluded.fare_category, reentry_minutes=excluded.reentry_minutes, updated_at=datetime('now');`
+        `ON CONFLICT(station_id) DO UPDATE SET station_name=excluded.station_name, station_kana=excluded.station_kana, pref_code=excluded.pref_code, muni_code=excluded.muni_code, lat=excluded.lat, lng=excluded.lng, zone_type=excluded.zone_type, is_major_hub=excluded.is_major_hub, fare_category=excluded.fare_category, reentry_minutes=excluded.reentry_minutes, updated_at=datetime('now') ` +
+        `WHERE trp_stations.station_name IS NOT excluded.station_name OR trp_stations.station_kana IS NOT excluded.station_kana OR trp_stations.pref_code IS NOT excluded.pref_code OR trp_stations.muni_code IS NOT excluded.muni_code OR trp_stations.lat IS NOT excluded.lat OR trp_stations.lng IS NOT excluded.lng OR trp_stations.zone_type IS NOT excluded.zone_type OR trp_stations.is_major_hub IS NOT excluded.is_major_hub OR trp_stations.fare_category IS NOT excluded.fare_category OR trp_stations.reentry_minutes IS NOT excluded.reentry_minutes;`
     );
   }
 
-  sqlLines.push('DELETE FROM trp_stop_mappings;');
   for (const m of mappings) {
     sqlLines.push(
-      `INSERT INTO trp_stop_mappings (ntf_stop_id, trp_station_id, line_name) VALUES (${sqlStr(m.ntf_stop_id)}, ${sqlStr(m.trp_station_id)}, ${sqlStr(m.line_name)});`
+      `INSERT INTO trp_stop_mappings (ntf_stop_id, trp_station_id, line_name) VALUES (${sqlStr(m.ntf_stop_id)}, ${sqlStr(m.trp_station_id)}, ${sqlStr(m.line_name)}) ` +
+        `ON CONFLICT(ntf_stop_id) DO UPDATE SET trp_station_id=excluded.trp_station_id, line_name=excluded.line_name ` +
+        `WHERE trp_stop_mappings.trp_station_id IS NOT excluded.trp_station_id OR trp_stop_mappings.line_name IS NOT excluded.line_name;`
     );
+  }
+  const activeMappingIds = mappings.map((m) => sqlStr(m.ntf_stop_id)).join(', ');
+  if (activeMappingIds.length > 0) {
+    sqlLines.push(`DELETE FROM trp_stop_mappings WHERE ntf_stop_id NOT IN (${activeMappingIds});`);
   }
 
   fs.mkdirSync(DATA_DIR, { recursive: true });
