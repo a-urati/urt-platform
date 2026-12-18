@@ -1,0 +1,501 @@
+import overridesJson from '../data/fare_overrides.json' with { type: 'json' };
+import edgesJson from '../data/jre_edges.json' with { type: 'json' };
+import stationsJson from '../data/jre_stations.json' with { type: 'json' };
+import {
+  FARE_REVISION,
+  SPECIFIC_MAP,
+  computeFareFromDistances,
+  pairKey,
+} from './fare_rules.ts';
+import type { SuicaArea, TrpEdge, TrpStation, ZoneType } from './types.ts';
+
+interface OverrideEntry {
+  fromId: string;
+  toId: string;
+  officialFare: number;
+  verifiedAt?: string;
+}
+
+export interface StationMeta {
+  station_id: string;
+  station_name: string;
+  lat: number;
+  lng: number;
+  zone_type: ZoneType;
+  is_major_hub: 0 | 1;
+  reentry_minutes: number;
+}
+
+export interface FareDetail {
+  from_station_id: string;
+  to_station_id: string;
+  ic_fare: number;
+  fare_category: string;
+  is_verified: number;
+  verified_at: string | null;
+  verification_source: string | null;
+  fare_revision: string;
+  discrepancy_reports: number;
+}
+
+export interface D1VerificationRow {
+  station_a: string;
+  station_b: string;
+  override_fare: number | null;
+  fare_category: string | null;
+  is_verified: number;
+  verified_at: string | null;
+  verification_source: string | null;
+  fare_revision: string;
+  discrepancy_reports: number;
+}
+
+export interface SsspResult {
+  srcIdx: number;
+  distTotalOpU: Int32Array;
+  distKansenOpU: Int32Array;
+  distChihouOpU: Int32Array;
+  distChihouPsU: Int32Array;
+  suicaAreaMask: Uint8Array;
+}
+
+export interface SuicaLegCheck {
+  ok: boolean;
+  has_non_suica: boolean;
+  crosses_area: boolean;
+  exceeds_200km: boolean;
+}
+
+export const SUICA_AREA_BIT: Record<SuicaArea, number> = {
+  CAPITAL: 1 << 0,
+  SENDAI: 1 << 1,
+  NIIGATA: 1 << 2,
+  MORIOKA: 1 << 3,
+  AKITA: 1 << 4,
+  AOMORI: 1 << 5,
+  NONE: 1 << 6,
+};
+
+const INF = 0x3fffffff;
+const MAX_SSSP_CACHE = 64;
+
+export function canonicalPair(a: string, b: string): [string, string] {
+  return a < b ? [a, b] : [b, a];
+}
+
+export function checkSuicaLegEligibility(
+  areaMask: number,
+  operatingKm: number
+): SuicaLegCheck {
+  const hasNonSuica = (areaMask & SUICA_AREA_BIT.NONE) !== 0;
+  let onlySuica = areaMask & ~SUICA_AREA_BIT.NONE;
+  let areaCount = 0;
+  while (onlySuica !== 0) {
+    areaCount += onlySuica & 1;
+    onlySuica >>= 1;
+  }
+  const crossesArea = areaCount > 1;
+  const exceeds200Km = operatingKm > 200;
+  return {
+    ok: !hasNonSuica && !crossesArea && !exceeds200Km,
+    has_non_suica: hasNonSuica,
+    crosses_area: crossesArea,
+    exceeds_200km: exceeds200Km,
+  };
+}
+
+// 駅マスタ構築（isolate 起動時に 1 回）
+const STATIONS_RAW = stationsJson as TrpStation[];
+const EDGES_RAW = edgesJson as TrpEdge[];
+
+const stationList: StationMeta[] = [];
+const stationIndexMap = new Map<string, number>();
+
+for (const s of STATIONS_RAW) {
+  if (stationIndexMap.has(s.station_id)) continue;
+  const idx = stationList.length;
+  stationIndexMap.set(s.station_id, idx);
+  stationList.push({
+    station_id: s.station_id,
+    station_name: s.station_name,
+    lat: s.lat,
+    lng: s.lng,
+    zone_type: s.zone_type,
+    is_major_hub: s.is_major_hub === 1 ? 1 : 0,
+    reentry_minutes: s.reentry_minutes ?? (s.is_major_hub === 1 ? 6 : 3),
+  });
+}
+
+// 静的オーバーライド（グラフ内に両駅が存在するペアのみ登録）
+const STATIC_OVERRIDE_MAP = new Map<string, { officialFare: number; verifiedAt: string | null }>();
+for (const o of overridesJson as OverrideEntry[]) {
+  if (!stationIndexMap.has(o.fromId) || !stationIndexMap.has(o.toId) || o.fromId === o.toId) {
+    continue;
+  }
+  STATIC_OVERRIDE_MAP.set(pairKey(o.fromId, o.toId), {
+    officialFare: o.officialFare,
+    verifiedAt: o.verifiedAt ?? null,
+  });
+}
+
+const STATIC_VERIFIED_KEYS = new Set<string>(STATIC_OVERRIDE_MAP.keys());
+for (const k of SPECIFIC_MAP.keys()) {
+  const [a, b] = k.split('::');
+  if (stationIndexMap.has(a) && stationIndexMap.has(b) && a !== b) {
+    STATIC_VERIFIED_KEYS.add(k);
+  }
+}
+
+const stationCount = stationList.length;
+const degrees = new Int32Array(stationCount);
+let chihouEdgeExists = false;
+
+const validEdges: Array<{
+  u: number;
+  v: number;
+  opU: number;
+  psU: number;
+  isChihou: 0 | 1;
+  areaBit: number;
+}> = [];
+
+for (const e of EDGES_RAW) {
+  const u = stationIndexMap.get(e.from_station_id);
+  const v = stationIndexMap.get(e.to_station_id);
+  if (u === undefined || v === undefined || u === v) continue;
+  const opKm = Number(e.operating_km);
+  if (!Number.isFinite(opKm) || opKm <= 0) continue;
+  const psKm =
+    Number.isFinite(Number(e.pseudo_km)) && Number(e.pseudo_km) > 0
+      ? Number(e.pseudo_km)
+      : opKm;
+
+  const isChihou: 0 | 1 =
+    e.line_category === 'CHIHOU'
+      ? 1
+      : e.line_category === 'KANSEN'
+        ? 0
+        : stationList[u].zone_type === 'CHIHOU' || stationList[v].zone_type === 'CHIHOU'
+          ? 1
+          : 0;
+
+  if (isChihou === 1) chihouEdgeExists = true;
+
+  const areaKey: SuicaArea = e.suica_area ?? 'CAPITAL';
+  const areaBit = SUICA_AREA_BIT[areaKey] ?? SUICA_AREA_BIT.NONE;
+
+  validEdges.push({
+    u,
+    v,
+    opU: Math.max(1, Math.round(opKm * 100)),
+    psU: Math.max(1, Math.round(psKm * 100)),
+    isChihou,
+    areaBit,
+  });
+  degrees[u] += 1;
+  degrees[v] += 1;
+}
+
+const dirEdgeCount = validEdges.length * 2;
+const head = new Int32Array(stationCount).fill(-1);
+const next = new Int32Array(dirEdgeCount);
+const to = new Int32Array(dirEdgeCount);
+const edgeOpU = new Int32Array(dirEdgeCount);
+const edgePsU = new Int32Array(dirEdgeCount);
+const edgeIsChihou = new Uint8Array(dirEdgeCount);
+const edgeAreaMask = new Uint8Array(dirEdgeCount);
+
+let writePtr = 0;
+const addDirEdge = (
+  u: number,
+  v: number,
+  opU: number,
+  psU: number,
+  isChihou: 0 | 1,
+  areaBit: number
+) => {
+  to[writePtr] = v;
+  edgeOpU[writePtr] = opU;
+  edgePsU[writePtr] = psU;
+  edgeIsChihou[writePtr] = isChihou;
+  edgeAreaMask[writePtr] = areaBit;
+  next[writePtr] = head[u];
+  head[u] = writePtr;
+  writePtr++;
+};
+
+for (const e of validEdges) {
+  addDirEdge(e.u, e.v, e.opU, e.psU, e.isChihou, e.areaBit);
+  addDirEdge(e.v, e.u, e.opU, e.psU, e.isChihou, e.areaBit);
+}
+
+// 同期実行専用の最小ヒープ作業バッファ（最大 push 数は dirEdgeCount + 1）
+const heapCap = Math.max(256, dirEdgeCount + stationCount + 16);
+const heapNode = new Int32Array(heapCap);
+const heapDist = new Int32Array(heapCap);
+let heapSize = 0;
+
+function heapPush(node: number, dist: number): void {
+  let i = heapSize++;
+  while (i > 0) {
+    const parent = (i - 1) >> 1;
+    if (heapDist[parent] <= dist) break;
+    heapNode[i] = heapNode[parent];
+    heapDist[i] = heapDist[parent];
+    i = parent;
+  }
+  heapNode[i] = node;
+  heapDist[i] = dist;
+}
+
+function heapPop(): void {
+  heapSize--;
+  if (heapSize === 0) return;
+  const node = heapNode[heapSize];
+  const dist = heapDist[heapSize];
+  let i = 0;
+  const half = heapSize >> 1;
+  while (i < half) {
+    let child = (i << 1) + 1;
+    const right = child + 1;
+    if (right < heapSize && heapDist[right] < heapDist[child]) {
+      child = right;
+    }
+    if (dist <= heapDist[child]) break;
+    heapNode[i] = heapNode[child];
+    heapDist[i] = heapDist[child];
+    i = child;
+  }
+  heapNode[i] = node;
+  heapDist[i] = dist;
+}
+
+function runSssp(srcIdx: number): SsspResult {
+  const distTotalOpU = new Int32Array(stationCount).fill(INF);
+  const distKansenOpU = new Int32Array(stationCount);
+  const distChihouOpU = new Int32Array(stationCount);
+  const distChihouPsU = new Int32Array(stationCount);
+  const suicaAreaMask = new Uint8Array(stationCount);
+  const settled = new Uint8Array(stationCount);
+
+  heapSize = 0;
+  distTotalOpU[srcIdx] = 0;
+  heapPush(srcIdx, 0);
+
+  while (heapSize > 0) {
+    const u = heapNode[0];
+    const d = heapDist[0];
+    heapPop();
+    if (settled[u] === 1 || d > distTotalOpU[u]) continue;
+    settled[u] = 1;
+
+    const curK = distKansenOpU[u];
+    const curCO = distChihouOpU[u];
+    const curCP = distChihouPsU[u];
+    const curMask = suicaAreaMask[u];
+
+    for (let ei = head[u]; ei !== -1; ei = next[ei]) {
+      const v = to[ei];
+      if (settled[v] === 1) continue;
+
+      const candOp = d + edgeOpU[ei];
+      const bestOp = distTotalOpU[v];
+      if (candOp > bestOp) continue;
+
+      const candK = edgeIsChihou[ei] === 1 ? curK : curK + edgeOpU[ei];
+      const candCO = edgeIsChihou[ei] === 1 ? curCO + edgeOpU[ei] : curCO;
+      const candCP = edgeIsChihou[ei] === 1 ? curCP + edgePsU[ei] : curCP;
+      const candMask = curMask | edgeAreaMask[ei];
+
+      if (candOp === bestOp) {
+        // 営業キロが完全一致する場合は運賃計算キロが短い方、さらに同じなら Suica 対応経路を優先
+        const candCalc = candK + candCP;
+        const bestCalc = distKansenOpU[v] + distChihouPsU[v];
+        if (candCalc > bestCalc) continue;
+        if (candCalc === bestCalc) {
+          const candNonSuica = (candMask & SUICA_AREA_BIT.NONE) !== 0 ? 1 : 0;
+          const bestNonSuica = (suicaAreaMask[v] & SUICA_AREA_BIT.NONE) !== 0 ? 1 : 0;
+          if (candNonSuica >= bestNonSuica) continue;
+        }
+      }
+
+      distTotalOpU[v] = candOp;
+      distKansenOpU[v] = candK;
+      distChihouOpU[v] = candCO;
+      distChihouPsU[v] = candCP;
+      suicaAreaMask[v] = candMask;
+      heapPush(v, candOp);
+    }
+  }
+
+  return { srcIdx, distTotalOpU, distKansenOpU, distChihouOpU, distChihouPsU, suicaAreaMask };
+}
+
+const ssspCache = new Map<number, SsspResult>();
+
+export function getStationCount(): number {
+  return stationCount;
+}
+
+export function hasChihouEdges(): boolean {
+  return chihouEdgeExists;
+}
+
+export function getStationIndex(stationId: string): number | undefined {
+  return stationIndexMap.get(stationId);
+}
+
+export function getStationByIndex(idx: number): StationMeta {
+  return stationList[idx];
+}
+
+export function getStationMeta(stationId: string): StationMeta | undefined {
+  const idx = stationIndexMap.get(stationId);
+  return idx === undefined ? undefined : stationList[idx];
+}
+
+export function hasStation(stationId: string): boolean {
+  return stationIndexMap.has(stationId);
+}
+
+export function getSssp(stationId: string): SsspResult | null {
+  const srcIdx = stationIndexMap.get(stationId);
+  if (srcIdx === undefined) return null;
+
+  const hit = ssspCache.get(srcIdx);
+  if (hit) {
+    ssspCache.delete(srcIdx);
+    ssspCache.set(srcIdx, hit);
+    return hit;
+  }
+
+  const res = runSssp(srcIdx);
+  if (ssspCache.size >= MAX_SSSP_CACHE) {
+    const oldest = ssspCache.keys().next().value;
+    if (oldest !== undefined) ssspCache.delete(oldest);
+  }
+  ssspCache.set(srcIdx, res);
+  return res;
+}
+
+/**
+ * SSSP 結果から (sssp.srcIdx <-> dstIdx) の基本運賃を算出する
+ * - reverseDirection=false: from=sssp.srcIdx, to=dstIdx
+ * - reverseDirection=true : from=dstIdx, to=sssp.srcIdx（無向グラフ対称性を利用）
+ */
+export function getPairBaseFromSssp(
+  sssp: SsspResult,
+  dstIdx: number,
+  reverseDirection = false
+): FareDetail | null {
+  const srcIdx = sssp.srcIdx;
+  if (srcIdx === dstIdx || dstIdx < 0 || dstIdx >= stationCount) return null;
+  if (sssp.distTotalOpU[dstIdx] >= INF) return null;
+
+  const srcId = stationList[srcIdx].station_id;
+  const dstId = stationList[dstIdx].station_id;
+  const fromId = reverseDirection ? dstId : srcId;
+  const toId = reverseDirection ? srcId : dstId;
+  const key = pairKey(fromId, toId);
+
+  const ov = STATIC_OVERRIDE_MAP.get(key);
+  if (ov !== undefined) {
+    return {
+      from_station_id: fromId,
+      to_station_id: toId,
+      ic_fare: ov.officialFare,
+      fare_category: 'OVERRIDE',
+      is_verified: 1,
+      verified_at: ov.verifiedAt,
+      verification_source: 'override_json',
+      fare_revision: FARE_REVISION,
+      discrepancy_reports: 0,
+    };
+  }
+
+  const sp = SPECIFIC_MAP.get(key);
+  if (sp !== undefined) {
+    return {
+      from_station_id: fromId,
+      to_station_id: toId,
+      ic_fare: sp,
+      fare_category: 'SPECIFIC',
+      is_verified: 1,
+      verified_at: null,
+      verification_source: 'specific_rule',
+      fare_revision: FARE_REVISION,
+      discrepancy_reports: 0,
+    };
+  }
+
+  const computed = computeFareFromDistances({
+    kansenOpKm: sssp.distKansenOpU[dstIdx] / 100,
+    chihouOpKm: sssp.distChihouOpU[dstIdx] / 100,
+    chihouPseudoKm: sssp.distChihouPsU[dstIdx] / 100,
+  });
+
+  return {
+    from_station_id: fromId,
+    to_station_id: toId,
+    ic_fare: computed.icFare,
+    fare_category: computed.category,
+    is_verified: 0,
+    verified_at: null,
+    verification_source: null,
+    fare_revision: FARE_REVISION,
+    discrepancy_reports: 0,
+  };
+}
+
+export function getPairBase(fromId: string, toId: string): FareDetail | null {
+  if (fromId === toId) return null;
+  const dstIdx = stationIndexMap.get(toId);
+  if (dstIdx === undefined) return null;
+  const sssp = getSssp(fromId);
+  if (!sssp) return null;
+  return getPairBaseFromSssp(sssp, dstIdx, false);
+}
+
+export function overlayVerification(
+  base: FareDetail,
+  d1Row?: D1VerificationRow | null
+): FareDetail {
+  if (!d1Row || d1Row.fare_revision !== FARE_REVISION) {
+    return base;
+  }
+  const hasOverride = d1Row.override_fare !== null && Number.isFinite(d1Row.override_fare);
+  const verified = d1Row.is_verified === 1;
+  return {
+    ...base,
+    ic_fare: hasOverride ? Number(d1Row.override_fare) : base.ic_fare,
+    fare_category: hasOverride ? (d1Row.fare_category || 'OVERRIDE') : base.fare_category,
+    is_verified: verified ? 1 : base.is_verified,
+    verified_at: verified ? (d1Row.verified_at ?? base.verified_at) : base.verified_at,
+    verification_source: verified
+      ? (d1Row.verification_source ?? base.verification_source)
+      : base.verification_source,
+    discrepancy_reports: d1Row.discrepancy_reports ?? 0,
+  };
+}
+
+export function getStaticVerifiedKeys(): Set<string> {
+  return new Set(STATIC_VERIFIED_KEYS);
+}
+
+export function getStaticOverrideFares(): number[] {
+  return [
+    ...Array.from(STATIC_OVERRIDE_MAP.values()).map((v) => v.officialFare),
+    ...Array.from(SPECIFIC_MAP.values()),
+  ];
+}
+
+export function getHubStationIdsSortedByDegree(limit = 50): string[] {
+  const hubs: Array<{ id: string; deg: number }> = [];
+  for (let i = 0; i < stationList.length; i++) {
+    if (stationList[i].is_major_hub === 1) {
+      hubs.push({ id: stationList[i].station_id, deg: degrees[i] });
+    }
+  }
+  hubs.sort((a, b) => b.deg - a.deg || (a.id < b.id ? -1 : 1));
+  return hubs.slice(0, limit).map((h) => h.id);
+}

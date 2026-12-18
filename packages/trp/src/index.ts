@@ -1,10 +1,33 @@
 import { Hono } from 'hono';
 import { basicAuth } from 'hono/basic-auth';
 import { HTTPException } from 'hono/http-exception';
+import { CHIHOU_IC_TABLE, KANSEN_IC_TABLE, pairKey } from './fare_rules.ts';
+import {
+  getHubStationIdsSortedByDegree,
+  getPairBase,
+  getPairBaseFromSssp,
+  getSssp,
+  getStationByIndex,
+  getStationCount,
+  getStationIndex,
+  getStationMeta,
+  getStaticOverrideFares,
+  getStaticVerifiedKeys,
+  hasChihouEdges,
+  hasStation,
+  overlayVerification,
+  type FareDetail,
+  type SsspResult,
+} from './graph.ts';
 import { renderAppHtml } from './ui';
 import {
   buildOfficialLookupUrls,
+  getAllCurrentVerifications,
+  getCurrentRevisionOverrideFares,
   getPairDetail,
+  getVerificationsAmongStations,
+  getVerificationsForStation,
+  getVerificationsForStations,
   isAdminAuthorized,
   submitFareVerification,
   type VerifierEnv,
@@ -23,18 +46,6 @@ interface StationRow {
   lng: number | null;
   fare_category: string;
   reentry_minutes: number;
-}
-
-interface FareRow {
-  from_station_id: string;
-  to_station_id: string;
-  ic_fare: number;
-  fare_category: string;
-  is_verified: number;
-  verified_at: string | null;
-  verification_source: string | null;
-  fare_revision: string;
-  discrepancy_reports: number;
 }
 
 interface LegDetail {
@@ -95,30 +106,76 @@ app.get('/api/stations', async (c) => {
   return c.json(results);
 });
 
-// DB（trp_edges）から路線別・駅並びを動的生成（UI側の駅・路線ハードコード排除用）
+// 運賃カタログ（東京起点および全体のユニークIC運賃帯）
 app.get('/api/fares/catalog', async (c) => {
-  const { results: allRows } = await c.env.DB.prepare(
-    `SELECT DISTINCT ic_fare FROM trp_fare_matrix WHERE ic_fare > 0 ORDER BY ic_fare ASC`
-  ).all<{ ic_fare: number }>();
+  const baseId = 'jre_tokyo';
+  const tokyoIdx = getStationIndex(baseId);
+  const tokyoSssp = getSssp(baseId);
+  const tokyoFaresSet = new Set<number>();
+  let farIdx = -1;
+  let farDist = -1;
+  let maxObservedFare = 0;
 
-  const { results: tokyoRows } = await c.env.DB.prepare(
-    `SELECT DISTINCT ic_fare FROM trp_fare_matrix WHERE from_station_id = 'jre_tokyo' AND ic_fare > 0 ORDER BY ic_fare ASC`
-  ).all<{ ic_fare: number }>();
+  if (tokyoSssp && tokyoIdx !== undefined) {
+    const tokyoVerifs = await getVerificationsForStation(c.env.DB, baseId);
+    const totalStations = getStationCount();
+    for (let i = 0; i < totalStations; i++) {
+      if (i === tokyoIdx) continue;
+      const base = getPairBaseFromSssp(tokyoSssp, i, false);
+      if (!base) continue;
+      const resolved = overlayVerification(base, tokyoVerifs.get(pairKey(baseId, base.to_station_id)));
+      tokyoFaresSet.add(resolved.ic_fare);
+      if (resolved.ic_fare > maxObservedFare) maxObservedFare = resolved.ic_fare;
+      if (tokyoSssp.distTotalOpU[i] > farDist) {
+        farDist = tokyoSssp.distTotalOpU[i];
+        farIdx = i;
+      }
+    }
+  }
 
-  const allFares = allRows.map((r) => Number(r.ic_fare)).filter((n) => Number.isFinite(n) && n > 0);
-  const tokyoFares = tokyoRows.map((r) => Number(r.ic_fare)).filter((n) => Number.isFinite(n) && n > 0);
-  const tokyoMaxFare = tokyoFares.length > 0
-    ? tokyoFares[tokyoFares.length - 1]
-    : (allFares.length > 0 ? allFares[allFares.length - 1] : 0);
+  const allFaresSet = new Set<number>(tokyoFaresSet);
+  if (farIdx >= 0) {
+    const farId = getStationByIndex(farIdx).station_id;
+    const farSssp = getSssp(farId);
+    if (farSssp) {
+      const totalStations = getStationCount();
+      for (let i = 0; i < totalStations; i++) {
+        if (i === farIdx) continue;
+        const base = getPairBaseFromSssp(farSssp, i, false);
+        if (!base) continue;
+        allFaresSet.add(base.ic_fare);
+        if (base.ic_fare > maxObservedFare) maxObservedFare = base.ic_fare;
+      }
+    }
+  }
+
+  const applicableTables = hasChihouEdges()
+    ? [...KANSEN_IC_TABLE, ...CHIHOU_IC_TABLE]
+    : KANSEN_IC_TABLE;
+  for (const row of applicableTables) {
+    if (row.icFare <= maxObservedFare) allFaresSet.add(row.icFare);
+  }
+  for (const f of getStaticOverrideFares()) allFaresSet.add(f);
+  for (const f of await getCurrentRevisionOverrideFares(c.env.DB)) allFaresSet.add(f);
+
+  const tokyoFares = Array.from(tokyoFaresSet).sort((a, b) => a - b);
+  const allFares = Array.from(allFaresSet).sort((a, b) => a - b);
+  const tokyoMaxFare =
+    tokyoFares.length > 0
+      ? tokyoFares[tokyoFares.length - 1]
+      : allFares.length > 0
+        ? allFares[allFares.length - 1]
+        : 0;
 
   return c.json({
-    base_station_id: 'jre_tokyo',
+    base_station_id: baseId,
     tokyo_max_fare: tokyoMaxFare,
     tokyo_fares: tokyoFares,
     all_fares: allFares,
   });
 });
 
+// DB（trp_edges）から路線別・駅並びを動的生成（UI側の駅・路線ハードコード排除用）
 app.get('/api/lines', async (c) => {
   const { results: edges } = await c.env.DB.prepare(
     `SELECT e.id, e.line_name,
@@ -137,12 +194,15 @@ app.get('/api/lines', async (c) => {
     to_station_name: string;
   }>();
 
-  const grouped = new Map<string, {
-    edgeCount: number;
-    adj: Map<string, string[]>;
-    names: Map<string, string>;
-    order: string[];
-  }>();
+  const grouped = new Map<
+    string,
+    {
+      edgeCount: number;
+      adj: Map<string, string[]>;
+      names: Map<string, string>;
+      order: string[];
+    }
+  >();
 
   for (const e of edges) {
     let g = grouped.get(e.line_name);
@@ -234,17 +294,33 @@ app.get('/api/nearest', async (c) => {
   return c.json({ stations: nearby });
 });
 
-// 指定駅から到達可能な全IC運賃（1円単位）と該当駅数
+// 指定駅からのIC運賃別・到達可能駅数一覧
 app.get('/api/fares', async (c) => {
   const from = (c.req.query('from') || '').trim();
   if (!from) {
     return c.json({ error: 'from is required' }, 400);
   }
-  const { results } = await c.env.DB.prepare(
-    'SELECT ic_fare, COUNT(*) AS station_count FROM trp_fare_matrix WHERE from_station_id = ? GROUP BY ic_fare ORDER BY ic_fare ASC'
-  )
-    .bind(from)
-    .all<{ ic_fare: number; station_count: number }>();
+  const srcIdx = getStationIndex(from);
+  const sssp = getSssp(from);
+  if (!sssp || srcIdx === undefined) {
+    return c.json({ from, fares: [] });
+  }
+
+  const verifs = await getVerificationsForStation(c.env.DB, from);
+  const counts = new Map<number, number>();
+  const totalStations = getStationCount();
+
+  for (let i = 0; i < totalStations; i++) {
+    if (i === srcIdx) continue;
+    const base = getPairBaseFromSssp(sssp, i, false);
+    if (!base) continue;
+    const resolved = overlayVerification(base, verifs.get(pairKey(from, base.to_station_id)));
+    counts.set(resolved.ic_fare, (counts.get(resolved.ic_fare) || 0) + 1);
+  }
+
+  const results = Array.from(counts.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([ic_fare, station_count]) => ({ ic_fare, station_count }));
 
   return c.json({ from, fares: results });
 });
@@ -256,18 +332,48 @@ app.get('/api/reachable', async (c) => {
   if (!from || !Number.isFinite(fare)) {
     return c.json({ error: 'from and fare are required' }, 400);
   }
-  const { results } = await c.env.DB.prepare(
-    `SELECT m.to_station_id AS station_id, s.station_name, m.fare_category, m.ic_fare,
-            m.is_verified, m.verified_at, m.verification_source, m.fare_revision, m.discrepancy_reports
-     FROM trp_fare_matrix m
-     JOIN trp_stations s ON s.station_id = m.to_station_id
-     WHERE m.from_station_id = ? AND m.ic_fare = ?
-     ORDER BY s.station_id ASC`
-  )
-    .bind(from, fare)
-    .all();
+  const srcIdx = getStationIndex(from);
+  const sssp = getSssp(from);
+  if (!sssp || srcIdx === undefined) {
+    return c.json({ from, fare, stations: [] });
+  }
 
-  return c.json({ from, fare, stations: results });
+  const verifs = await getVerificationsForStation(c.env.DB, from);
+  const stations: Array<{
+    station_id: string;
+    station_name: string;
+    fare_category: string;
+    ic_fare: number;
+    is_verified: number;
+    verified_at: string | null;
+    verification_source: string | null;
+    fare_revision: string;
+    discrepancy_reports: number;
+  }> = [];
+
+  const totalStations = getStationCount();
+  for (let i = 0; i < totalStations; i++) {
+    if (i === srcIdx) continue;
+    const base = getPairBaseFromSssp(sssp, i, false);
+    if (!base) continue;
+    const resolved = overlayVerification(base, verifs.get(pairKey(from, base.to_station_id)));
+    if (resolved.ic_fare !== fare) continue;
+    const meta = getStationByIndex(i);
+    stations.push({
+      station_id: meta.station_id,
+      station_name: meta.station_name,
+      fare_category: resolved.fare_category,
+      ic_fare: resolved.ic_fare,
+      is_verified: resolved.is_verified,
+      verified_at: resolved.verified_at,
+      verification_source: resolved.verification_source,
+      fare_revision: resolved.fare_revision,
+      discrepancy_reports: resolved.discrepancy_reports,
+    });
+  }
+
+  stations.sort((a, b) => (a.station_id < b.station_id ? -1 : a.station_id > b.station_id ? 1 : 0));
+  return c.json({ from, fare, stations });
 });
 
 // 1区間の検定状態・報告履歴・一次情報照合リンクを取得
@@ -283,15 +389,8 @@ app.get('/api/fares/check', async (c) => {
     return c.json({ error: 'fare pair not found' }, 404);
   }
 
-  const { results: stations } = await c.env.DB.prepare(
-    'SELECT station_id, station_name FROM trp_stations WHERE station_id IN (?, ?)'
-  )
-    .bind(from, to)
-    .all<{ station_id: string; station_name: string }>();
-
-  const nameMap = new Map(stations.map((s) => [s.station_id, s.station_name]));
-  const fromName = nameMap.get(from) || from;
-  const toName = nameMap.get(to) || to;
+  const fromName = getStationMeta(from)?.station_name || from;
+  const toName = getStationMeta(to)?.station_name || to;
 
   const { results: recentReports } = await c.env.DB.prepare(
     `SELECT id, report_type, reported_fare, current_db_fare, note, created_at
@@ -364,50 +463,105 @@ app.post('/api/fares/verify', async (c) => {
 
 // 検定進捗・差異報告・未検定ハブ区間の監査サマリー
 app.get('/api/fares/audit', async (c) => {
-  const summary = await c.env.DB.prepare(
-    `SELECT
-       COUNT(*) AS total_pairs,
-       SUM(CASE WHEN is_verified = 1 THEN 1 ELSE 0 END) AS verified_pairs,
-       SUM(CASE WHEN is_verified = 0 THEN 1 ELSE 0 END) AS unverified_pairs,
-       SUM(CASE WHEN discrepancy_reports > 0 THEN 1 ELSE 0 END) AS discrepancy_pairs
-     FROM trp_fare_matrix`
-  ).first<{
-    total_pairs: number;
-    verified_pairs: number;
-    unverified_pairs: number;
-    discrepancy_pairs: number;
-  }>();
+  const totalStations = getStationCount();
+  const totalPairs = totalStations * (totalStations - 1);
 
-  const { results: flaggedPairs } = await c.env.DB.prepare(
-    `SELECT m.from_station_id, sf.station_name AS from_name,
-            m.to_station_id, st.station_name AS to_name,
-            m.ic_fare, m.is_verified, m.discrepancy_reports, m.fare_revision
-     FROM trp_fare_matrix m
-     JOIN trp_stations sf ON sf.station_id = m.from_station_id
-     JOIN trp_stations st ON st.station_id = m.to_station_id
-     WHERE m.discrepancy_reports > 0 AND m.from_station_id < m.to_station_id
-     ORDER BY m.discrepancy_reports DESC
-     LIMIT 30`
-  ).all();
+  const d1Verifs = await getAllCurrentVerifications(c.env.DB);
+  const verifiedKeySet = getStaticVerifiedKeys();
+  const flaggedRows: Array<{
+    station_a: string;
+    station_b: string;
+    override_fare: number | null;
+    is_verified: number;
+    discrepancy_reports: number;
+    fare_revision: string;
+  }> = [];
 
-  const { results: priorityHubPairs } = await c.env.DB.prepare(
-    `SELECT m.from_station_id, sf.station_name AS from_name,
-            m.to_station_id, st.station_name AS to_name,
-            m.ic_fare, m.fare_category
-     FROM trp_fare_matrix m
-     JOIN trp_stations sf ON sf.station_id = m.from_station_id
-     JOIN trp_stations st ON st.station_id = m.to_station_id
-     WHERE m.is_verified = 0
-       AND sf.is_major_hub = 1 AND st.is_major_hub = 1
-       AND m.from_station_id < m.to_station_id
-     ORDER BY m.ic_fare ASC
-     LIMIT 25`
-  ).all();
+  for (const [k, row] of d1Verifs.entries()) {
+    if (!hasStation(row.station_a) || !hasStation(row.station_b)) continue;
+    if (row.is_verified === 1) {
+      verifiedKeySet.add(k);
+    }
+    if (row.discrepancy_reports > 0) {
+      flaggedRows.push(row);
+    }
+  }
+
+  const verifiedPairs = Math.min(totalPairs, verifiedKeySet.size * 2);
+  const unverifiedPairs = totalPairs - verifiedPairs;
+  const discrepancyPairs = flaggedRows.length * 2;
+
+  flaggedRows.sort((a, b) => b.discrepancy_reports - a.discrepancy_reports);
+  const flaggedPairs = flaggedRows.slice(0, 30).map((r) => {
+    const base = getPairBase(r.station_a, r.station_b);
+    return {
+      from_station_id: r.station_a,
+      from_name: getStationMeta(r.station_a)?.station_name ?? r.station_a,
+      to_station_id: r.station_b,
+      to_name: getStationMeta(r.station_b)?.station_name ?? r.station_b,
+      ic_fare: r.override_fare !== null ? r.override_fare : (base?.ic_fare ?? 0),
+      is_verified: r.is_verified,
+      discrepancy_reports: r.discrepancy_reports,
+      fare_revision: r.fare_revision,
+    };
+  });
+
+  const hubIds = getHubStationIdsSortedByDegree(50);
+  const priorityHubCandidates: Array<{
+    from_station_id: string;
+    from_name: string;
+    to_station_id: string;
+    to_name: string;
+    ic_fare: number;
+    fare_category: string;
+  }> = [];
+
+  for (let i = 0; i < hubIds.length; i++) {
+    const a = hubIds[i];
+    const ssspA = getSssp(a);
+    if (!ssspA) continue;
+    for (let j = i + 1; j < hubIds.length; j++) {
+      const b = hubIds[j];
+      const [sa, sb] = a < b ? [a, b] : [b, a];
+      if (verifiedKeySet.has(`${sa}::${sb}`)) continue;
+      const bIdx = getStationIndex(b);
+      if (bIdx === undefined) continue;
+      const base = getPairBaseFromSssp(ssspA, bIdx, false);
+      if (!base) continue;
+      priorityHubCandidates.push({
+        from_station_id: sa,
+        from_name: getStationMeta(sa)?.station_name ?? sa,
+        to_station_id: sb,
+        to_name: getStationMeta(sb)?.station_name ?? sb,
+        ic_fare: base.ic_fare,
+        fare_category: base.fare_category,
+      });
+    }
+  }
+
+  priorityHubCandidates.sort(
+    (a, b) =>
+      a.ic_fare - b.ic_fare ||
+      (a.from_station_id < b.from_station_id
+        ? -1
+        : a.from_station_id > b.from_station_id
+          ? 1
+          : a.to_station_id < b.to_station_id
+            ? -1
+            : a.to_station_id > b.to_station_id
+              ? 1
+              : 0)
+  );
 
   return c.json({
-    summary,
+    summary: {
+      total_pairs: totalPairs,
+      verified_pairs: verifiedPairs,
+      unverified_pairs: unverifiedPairs,
+      discrepancy_pairs: discrepancyPairs,
+    },
     flagged_pairs: flaggedPairs,
-    priority_unverified_hub_pairs: priorityHubPairs,
+    priority_unverified_hub_pairs: priorityHubCandidates.slice(0, 25),
   });
 });
 
@@ -433,46 +587,46 @@ app.get('/api/split', async (c) => {
   const maxExtra = Math.min(500, Math.max(0, Number(c.req.query('maxExtra') ?? 100)));
   const mode = (c.req.query('mode') || 'recovery').trim();
 
-  const { results: stationRows } = await c.env.DB.prepare(
-    'SELECT station_id, station_name, lat, lng, fare_category, reentry_minutes FROM trp_stations'
-  ).all<StationRow>();
-  const stationInfo = new Map<string, StationRow>();
-  for (const s of stationRows) {
-    stationInfo.set(s.station_id, s);
-  }
-
-  if (!stationInfo.has(from) || !stationInfo.has(to)) {
+  if (!hasStation(from) || !hasStation(to)) {
     return c.json({ error: 'station not found' }, 404);
   }
 
-  const directRow = await getPairDetail(c.env.DB, from, to);
-  if (!directRow) {
+  const fromIdx = getStationIndex(from)!;
+  const toIdx = getStationIndex(to)!;
+  const fromSssp = getSssp(from);
+  const toSssp = getSssp(to);
+  if (!fromSssp || !toSssp) {
     return c.json({ directFare: null, candidates: [] });
   }
+
+  const directBase = getPairBaseFromSssp(fromSssp, toIdx, false);
+  if (!directBase) {
+    return c.json({ directFare: null, candidates: [] });
+  }
+
+  const endpointVerifs = await getVerificationsForStations(c.env.DB, [from, to]);
+  const directRow = overlayVerification(directBase, endpointVerifs.get(pairKey(from, to)));
   const directFare = directRow.ic_fare;
 
-  const [{ results: fromRows }, { results: toRows }] = await Promise.all([
-    c.env.DB.prepare(
-      `SELECT from_station_id, to_station_id, ic_fare, fare_category, is_verified,
-              verified_at, verification_source, fare_revision, discrepancy_reports
-       FROM trp_fare_matrix WHERE from_station_id = ?`
-    )
-      .bind(from)
-      .all<FareRow>(),
-    c.env.DB.prepare(
-      `SELECT from_station_id, to_station_id, ic_fare, fare_category, is_verified,
-              verified_at, verification_source, fare_revision, discrepancy_reports
-       FROM trp_fare_matrix WHERE to_station_id = ?`
-    )
-      .bind(to)
-      .all<FareRow>(),
-  ]);
+  const fareFromStart = new Map<string, FareDetail>();
+  const fareToGoal = new Map<string, FareDetail>();
+  const totalStations = getStationCount();
 
-  const fareFromStart = new Map<string, FareRow>();
-  for (const r of fromRows) fareFromStart.set(r.to_station_id, r);
-
-  const fareToGoal = new Map<string, FareRow>();
-  for (const r of toRows) fareToGoal.set(r.from_station_id, r);
+  for (let i = 0; i < totalStations; i++) {
+    const sid = getStationByIndex(i).station_id;
+    if (i !== fromIdx) {
+      const bStart = getPairBaseFromSssp(fromSssp, i, false);
+      if (bStart) {
+        fareFromStart.set(sid, overlayVerification(bStart, endpointVerifs.get(pairKey(from, sid))));
+      }
+    }
+    if (i !== toIdx) {
+      const bGoal = getPairBaseFromSssp(toSssp, i, true);
+      if (bGoal) {
+        fareToGoal.set(sid, overlayVerification(bGoal, endpointVerifs.get(pairKey(sid, to))));
+      }
+    }
+  }
 
   const viaStations: { id: string; fromFare: number; toFare: number }[] = [];
   for (const [sid, rStart] of fareFromStart.entries()) {
@@ -481,31 +635,50 @@ app.get('/api/split', async (c) => {
     if (!rGoal) continue;
     if (rStart.ic_fare >= directFare || rGoal.ic_fare >= directFare) continue;
     if (rStart.ic_fare + rGoal.ic_fare > directFare + maxExtra) continue;
-    viaStations.push({
-      id: sid,
-      fromFare: rStart.ic_fare,
-      toFare: rGoal.ic_fare,
-    });
+    viaStations.push({ id: sid, fromFare: rStart.ic_fare, toFare: rGoal.ic_fare });
   }
 
   viaStations.sort((a, b) => a.fromFare - b.fromFare || b.toFare - a.toFare);
   const prunedVia = viaStations.slice(0, 32);
 
-  const nodeIds = [from, ...prunedVia.map((v) => v.id), to];
-  const placeholders = nodeIds.map(() => '?').join(',');
-  const { results: subMatrix } = await c.env.DB.prepare(
-    `SELECT from_station_id, to_station_id, ic_fare, fare_category, is_verified,
-            verified_at, verification_source, fare_revision, discrepancy_reports
-     FROM trp_fare_matrix
-     WHERE from_station_id IN (${placeholders}) AND to_station_id IN (${placeholders})`
-  )
-    .bind(...nodeIds, ...nodeIds)
-    .all<FareRow>();
+  const subVerifMap =
+    maxStops >= 2 && prunedVia.length > 1
+      ? await getVerificationsAmongStations(c.env.DB, prunedVia.map((v) => v.id))
+      : new Map();
 
-  const pairFare = new Map<string, FareRow>();
-  for (const row of subMatrix) {
-    pairFare.set(`${row.from_station_id}->${row.to_station_id}`, row);
-  }
+  const localSsspMemo = new Map<string, SsspResult>();
+  const legMemo = new Map<string, FareDetail | null>();
+
+  const resolveLeg = (a: string, b: string): FareDetail | null => {
+    if (a === from) return fareFromStart.get(b) ?? null;
+    if (b === to) return fareToGoal.get(a) ?? null;
+    if (b === from) {
+      const rev = fareFromStart.get(a);
+      return rev ? { ...rev, from_station_id: a, to_station_id: b } : null;
+    }
+    if (a === to) {
+      const rev = fareToGoal.get(b);
+      return rev ? { ...rev, from_station_id: a, to_station_id: b } : null;
+    }
+
+    const dirKey = `${a}->${b}`;
+    let cached = legMemo.get(dirKey);
+    if (cached === undefined) {
+      let ssspA = localSsspMemo.get(a);
+      if (!ssspA) {
+        const computed = getSssp(a);
+        if (computed) {
+          ssspA = computed;
+          localSsspMemo.set(a, computed);
+        }
+      }
+      const bIdx = getStationIndex(b);
+      const base = ssspA && bIdx !== undefined ? getPairBaseFromSssp(ssspA, bIdx, false) : null;
+      cached = base ? overlayVerification(base, subVerifMap.get(pairKey(a, b))) : null;
+      legMemo.set(dirKey, cached);
+    }
+    return cached;
+  };
 
   const candidates: SplitCandidate[] = [];
 
@@ -522,7 +695,7 @@ app.get('/api/split', async (c) => {
     for (let i = 0; i < pathIds.length - 1; i++) {
       const a = pathIds[i];
       const b = pathIds[i + 1];
-      const edge = pairFare.get(`${a}->${b}`);
+      const edge = resolveLeg(a, b);
       if (!edge) return;
 
       const isHit = targetSet.has(edge.ic_fare);
@@ -534,7 +707,7 @@ app.get('/api/split', async (c) => {
       if (edge.discrepancy_reports > 0) hasDiscrepancy = true;
 
       if (i > 0) {
-        totalReentryMinutes += stationInfo.get(a)?.reentry_minutes ?? 4;
+        totalReentryMinutes += getStationMeta(a)?.reentry_minutes ?? 4;
       }
 
       fareFreq.set(edge.ic_fare, (fareFreq.get(edge.ic_fare) || 0) + 1);
@@ -542,9 +715,9 @@ app.get('/api/split', async (c) => {
 
       legs.push({
         from_station_id: a,
-        from_station_name: stationInfo.get(a)?.station_name || a,
+        from_station_name: getStationMeta(a)?.station_name || a,
         to_station_id: b,
-        to_station_name: stationInfo.get(b)?.station_name || b,
+        to_station_name: getStationMeta(b)?.station_name || b,
         fare: edge.ic_fare,
         fare_category: edge.fare_category,
         is_verified: edge.is_verified,
@@ -621,7 +794,7 @@ app.get('/api/split', async (c) => {
     for (let nextIdx = currentIdx + 1; nextIdx < prunedVia.length; nextIdx++) {
       const nextNode = prunedVia[nextIdx];
       if (nextNode.toFare >= prevGoalFare) continue;
-      const edge = pairFare.get(`${pathIds[pathIds.length - 1]}->${nextNode.id}`);
+      const edge = resolveLeg(pathIds[pathIds.length - 1], nextNode.id);
       if (!edge) continue;
       if (accFare + edge.ic_fare + nextNode.toFare > directFare + maxExtra) continue;
 

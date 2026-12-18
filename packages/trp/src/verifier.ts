@@ -1,3 +1,12 @@
+import { FARE_REVISION, pairKey } from './fare_rules.ts';
+import {
+  canonicalPair,
+  getPairBase,
+  overlayVerification,
+  type D1VerificationRow,
+  type FareDetail,
+} from './graph.ts';
+
 export interface VerifierEnv {
   DB: D1Database;
   ADMIN_TOKEN?: string;
@@ -8,17 +17,7 @@ export interface LookupLink {
   url: string;
 }
 
-export interface FareMatrixDetail {
-  from_station_id: string;
-  to_station_id: string;
-  ic_fare: number;
-  fare_category: string;
-  is_verified: number;
-  verified_at: string | null;
-  verification_source: string | null;
-  fare_revision: string;
-  discrepancy_reports: number;
-}
+export type FareMatrixDetail = FareDetail;
 
 export const EVIDENCE_SOURCE_LABELS: Record<string, string> = {
   ic_gate: '実改札・IC履歴',
@@ -62,20 +61,118 @@ export function isAdminAuthorized(req: Request, env: VerifierEnv, bodyToken?: st
   return candidate.length > 0 && candidate === configuredToken;
 }
 
+const VERIF_SELECT = `station_a, station_b, override_fare, fare_category, is_verified, verified_at, verification_source, fare_revision, discrepancy_reports`;
+
+function toVerifMap(rows: D1VerificationRow[]): Map<string, D1VerificationRow> {
+  const map = new Map<string, D1VerificationRow>();
+  for (const r of rows) {
+    map.set(pairKey(r.station_a, r.station_b), r);
+  }
+  return map;
+}
+
+export async function getVerificationsForStation(
+  db: D1Database,
+  stationId: string
+): Promise<Map<string, D1VerificationRow>> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${VERIF_SELECT}
+       FROM trp_fare_verifications
+       WHERE fare_revision = ? AND (station_a = ? OR station_b = ?)`
+    )
+    .bind(FARE_REVISION, stationId, stationId)
+    .all<D1VerificationRow>();
+  return toVerifMap(results);
+}
+
+export async function getVerificationsForStations(
+  db: D1Database,
+  stationIds: string[]
+): Promise<Map<string, D1VerificationRow>> {
+  if (stationIds.length === 0) return new Map();
+  const unique = Array.from(new Set(stationIds));
+  if (unique.length * 2 + 1 > 100) {
+    return await getAllCurrentVerifications(db);
+  }
+  const ph = unique.map(() => '?').join(',');
+  const { results } = await db
+    .prepare(
+      `SELECT ${VERIF_SELECT}
+       FROM trp_fare_verifications
+       WHERE fare_revision = ? AND (station_a IN (${ph}) OR station_b IN (${ph}))`
+    )
+    .bind(FARE_REVISION, ...unique, ...unique)
+    .all<D1VerificationRow>();
+  return toVerifMap(results);
+}
+
+export async function getVerificationsAmongStations(
+  db: D1Database,
+  stationIds: string[]
+): Promise<Map<string, D1VerificationRow>> {
+  if (stationIds.length < 2) return new Map();
+  const unique = Array.from(new Set(stationIds));
+  if (unique.length * 2 + 1 > 100) {
+    return await getAllCurrentVerifications(db);
+  }
+  const ph = unique.map(() => '?').join(',');
+  const { results } = await db
+    .prepare(
+      `SELECT ${VERIF_SELECT}
+       FROM trp_fare_verifications
+       WHERE fare_revision = ? AND station_a IN (${ph}) AND station_b IN (${ph})`
+    )
+    .bind(FARE_REVISION, ...unique, ...unique)
+    .all<D1VerificationRow>();
+  return toVerifMap(results);
+}
+
+export async function getAllCurrentVerifications(
+  db: D1Database
+): Promise<Map<string, D1VerificationRow>> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${VERIF_SELECT}
+       FROM trp_fare_verifications
+       WHERE fare_revision = ?`
+    )
+    .bind(FARE_REVISION)
+    .all<D1VerificationRow>();
+  return toVerifMap(results);
+}
+
+export async function getCurrentRevisionOverrideFares(db: D1Database): Promise<number[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT override_fare
+       FROM trp_fare_verifications
+       WHERE fare_revision = ? AND override_fare IS NOT NULL`
+    )
+    .bind(FARE_REVISION)
+    .all<{ override_fare: number }>();
+  return results.map((r) => Number(r.override_fare)).filter((n) => Number.isFinite(n) && n > 0);
+}
+
 export async function getPairDetail(
   db: D1Database,
   fromId: string,
   toId: string
 ): Promise<FareMatrixDetail | null> {
-  return await db
+  const base = getPairBase(fromId, toId);
+  if (!base) return null;
+
+  const [a, b] = canonicalPair(fromId, toId);
+  const d1Row = await db
     .prepare(
-      `SELECT from_station_id, to_station_id, ic_fare, fare_category, is_verified,
-              verified_at, verification_source, fare_revision, discrepancy_reports
-       FROM trp_fare_matrix
-       WHERE from_station_id = ? AND to_station_id = ?`
+      `SELECT ${VERIF_SELECT}
+       FROM trp_fare_verifications
+       WHERE station_a = ? AND station_b = ?`
     )
-    .bind(fromId, toId)
-    .first<FareMatrixDetail>();
+    .bind(a, b)
+    .first<D1VerificationRow>();
+
+  return overlayVerification(base, d1Row);
 }
 
 export async function submitFareVerification(params: {
@@ -114,7 +211,7 @@ export async function submitFareVerification(params: {
     ? (rawNote ? `[確認元:${sourceLabel}] ${rawNote}` : `[確認元:${sourceLabel}]`)
     : rawNote;
 
-  const revision = current.fare_revision || '2026-03-14';
+  const revision = current.fare_revision || FARE_REVISION;
   const reportedFare =
     action === 'DISCREPANCY' ? Math.round(Number(observedFare)) : current.ic_fare;
 
@@ -137,6 +234,8 @@ export async function submitFareVerification(params: {
     .bind(fromId, toId, action, reportedFare, current.ic_fare, revision, anonUid, storedNote)
     .run();
 
+  const [stationA, stationB] = canonicalPair(fromId, toId);
+
   if (isAdmin) {
     const verifySourceTag =
       action === 'CONFIRM'
@@ -146,41 +245,57 @@ export async function submitFareVerification(params: {
     if (action === 'CONFIRM') {
       await db
         .prepare(
-          `UPDATE trp_fare_matrix
-           SET is_verified = 1,
-               verified_at = datetime('now'),
-               verification_source = ?,
-               discrepancy_reports = 0
-           WHERE (from_station_id = ? AND to_station_id = ?)
-              OR (from_station_id = ? AND to_station_id = ?)`
+          `INSERT INTO trp_fare_verifications
+             (station_a, station_b, override_fare, fare_category, is_verified, verified_at, verification_source, fare_revision, discrepancy_reports, updated_at)
+           VALUES (?, ?, NULL, NULL, 1, datetime('now'), ?, ?, 0, datetime('now'))
+           ON CONFLICT(station_a, station_b) DO UPDATE SET
+             override_fare = CASE WHEN trp_fare_verifications.fare_revision != excluded.fare_revision THEN NULL ELSE trp_fare_verifications.override_fare END,
+             fare_category = CASE WHEN trp_fare_verifications.fare_revision != excluded.fare_revision THEN NULL ELSE trp_fare_verifications.fare_category END,
+             is_verified = 1,
+             verified_at = datetime('now'),
+             verification_source = excluded.verification_source,
+             fare_revision = excluded.fare_revision,
+             discrepancy_reports = 0,
+             updated_at = datetime('now')`
         )
-        .bind(verifySourceTag, fromId, toId, toId, fromId)
+        .bind(stationA, stationB, verifySourceTag, revision)
         .run();
     } else {
       await db
         .prepare(
-          `UPDATE trp_fare_matrix
-           SET ic_fare = ?,
-               fare_category = 'OVERRIDE',
-               is_verified = 1,
-               verified_at = datetime('now'),
-               verification_source = ?,
-               discrepancy_reports = 0
-           WHERE (from_station_id = ? AND to_station_id = ?)
-              OR (from_station_id = ? AND to_station_id = ?)`
+          `INSERT INTO trp_fare_verifications
+             (station_a, station_b, override_fare, fare_category, is_verified, verified_at, verification_source, fare_revision, discrepancy_reports, updated_at)
+           VALUES (?, ?, ?, 'OVERRIDE', 1, datetime('now'), ?, ?, 0, datetime('now'))
+           ON CONFLICT(station_a, station_b) DO UPDATE SET
+             override_fare = excluded.override_fare,
+             fare_category = 'OVERRIDE',
+             is_verified = 1,
+             verified_at = datetime('now'),
+             verification_source = excluded.verification_source,
+             fare_revision = excluded.fare_revision,
+             discrepancy_reports = 0,
+             updated_at = datetime('now')`
         )
-        .bind(reportedFare, verifySourceTag, fromId, toId, toId, fromId)
+        .bind(stationA, stationB, reportedFare, verifySourceTag, revision)
         .run();
     }
   } else if (action === 'DISCREPANCY') {
     await db
       .prepare(
-        `UPDATE trp_fare_matrix
-         SET discrepancy_reports = discrepancy_reports + 1
-         WHERE (from_station_id = ? AND to_station_id = ?)
-            OR (from_station_id = ? AND to_station_id = ?)`
+        `INSERT INTO trp_fare_verifications
+           (station_a, station_b, override_fare, fare_category, is_verified, verified_at, verification_source, fare_revision, discrepancy_reports, updated_at)
+         VALUES (?, ?, NULL, NULL, 0, NULL, NULL, ?, 1, datetime('now'))
+         ON CONFLICT(station_a, station_b) DO UPDATE SET
+           override_fare = CASE WHEN trp_fare_verifications.fare_revision != excluded.fare_revision THEN NULL ELSE trp_fare_verifications.override_fare END,
+           fare_category = CASE WHEN trp_fare_verifications.fare_revision != excluded.fare_revision THEN NULL ELSE trp_fare_verifications.fare_category END,
+           is_verified = CASE WHEN trp_fare_verifications.fare_revision != excluded.fare_revision THEN 0 ELSE trp_fare_verifications.is_verified END,
+           verified_at = CASE WHEN trp_fare_verifications.fare_revision != excluded.fare_revision THEN NULL ELSE trp_fare_verifications.verified_at END,
+           verification_source = CASE WHEN trp_fare_verifications.fare_revision != excluded.fare_revision THEN NULL ELSE trp_fare_verifications.verification_source END,
+           fare_revision = excluded.fare_revision,
+           discrepancy_reports = CASE WHEN trp_fare_verifications.fare_revision != excluded.fare_revision THEN 1 ELSE trp_fare_verifications.discrepancy_reports + 1 END,
+           updated_at = datetime('now')`
       )
-      .bind(fromId, toId, toId, fromId)
+      .bind(stationA, stationB, revision)
       .run();
   }
 

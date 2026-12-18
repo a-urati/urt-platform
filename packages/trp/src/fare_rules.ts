@@ -1,5 +1,5 @@
 import fareTables from '../data/fare_tables.json' with { type: 'json' };
-import type { FareCategory, ZoneType } from './types.ts';
+import type { FareCategory, LineCategory, ZoneType } from './types.ts';
 
 export interface FareBracket {
   maxKm: number;
@@ -21,7 +21,7 @@ export function pairKey(a: string, b: string): string {
   return a < b ? `${a}::${b}` : `${b}::${a}`;
 }
 
-const SPECIFIC_MAP = new Map<string, number>(
+export const SPECIFIC_MAP = new Map<string, number>(
   SPECIFIC_PAIR_FARES.map((p) => [pairKey(p.a, p.b), p.icFare])
 );
 
@@ -29,26 +29,57 @@ export function normalizeFareCategory(zone: ZoneType): FareCategory {
   return zone === 'YAMANOTE' || zone === 'DENSHA' ? 'KANSEN' : zone;
 }
 
+function ceilKm(km: number): number {
+  return Math.max(1, Math.ceil(Math.max(0, km) - 1e-9));
+}
+
+function pickBracket(table: FareBracket[], km: number): number {
+  for (const row of table) {
+    if (km <= row.maxKm) return row.icFare;
+  }
+  const last = table[table.length - 1];
+  return last.icFare + Math.ceil((km - last.maxKm) / 20) * 330;
+}
+
+/**
+ * エッジ単位で積算された距離から JR 東日本 IC 運賃を算出する
+ * - 幹線のみ: 幹線営業キロ -> 幹線運賃表
+ * - 地方交通線のみ: 地方交通線営業キロ -> 地方交通線運賃表
+ * - 幹線 + 地方交通線（跨ぎ）: 幹線営業キロ + 地方交通線換算キロ -> 幹線運賃表
+ */
+export function computeFareFromDistances(params: {
+  kansenOpKm: number;
+  chihouOpKm: number;
+  chihouPseudoKm: number;
+}): { icFare: number; category: LineCategory } {
+  const { kansenOpKm, chihouOpKm, chihouPseudoKm } = params;
+  if (chihouOpKm <= 1e-9) {
+    return {
+      icFare: pickBracket(KANSEN_IC_TABLE, ceilKm(kansenOpKm)),
+      category: 'KANSEN',
+    };
+  }
+  if (kansenOpKm <= 1e-9) {
+    return {
+      icFare: pickBracket(CHIHOU_IC_TABLE, ceilKm(chihouOpKm)),
+      category: 'CHIHOU',
+    };
+  }
+  return {
+    icFare: pickBracket(KANSEN_IC_TABLE, ceilKm(kansenOpKm + chihouPseudoKm)),
+    category: 'CHIHOU',
+  };
+}
+
 export function lookupBaseIcFare(
   zone: ZoneType,
   operatingKm: number,
   pseudoKm: number
 ): number {
-  const roundedOpKm = Math.max(1, Math.ceil(operatingKm));
-  const roundedPseudoKm = Math.max(1, Math.ceil(pseudoKm));
-
-  const pick = (table: FareBracket[], km: number): number => {
-    for (const row of table) {
-      if (km <= row.maxKm) return row.icFare;
-    }
-    const last = table[table.length - 1];
-    return last.icFare + Math.ceil((km - last.maxKm) / 20) * 330;
-  };
-
   if (zone === 'YAMANOTE' || zone === 'DENSHA' || zone === 'KANSEN') {
-    return pick(KANSEN_IC_TABLE, roundedOpKm);
+    return pickBracket(KANSEN_IC_TABLE, ceilKm(operatingKm));
   }
-  return pick(CHIHOU_IC_TABLE, roundedPseudoKm);
+  return pickBracket(CHIHOU_IC_TABLE, ceilKm(pseudoKm));
 }
 
 export interface ResolvedPairFare {

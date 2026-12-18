@@ -1,5 +1,14 @@
 export type ZoneType = 'YAMANOTE' | 'DENSHA' | 'KANSEN' | 'CHIHOU';
 export type FareCategory = ZoneType | 'SPECIFIC' | 'OVERRIDE';
+export type LineCategory = 'KANSEN' | 'CHIHOU';
+export type SuicaArea =
+  | 'CAPITAL'
+  | 'SENDAI'
+  | 'NIIGATA'
+  | 'MORIOKA'
+  | 'AKITA'
+  | 'AOMORI'
+  | 'NONE';
 
 export interface NtfRpcStub {
   findNearestJrStations(
@@ -38,6 +47,8 @@ export interface TrpStation {
   is_major_hub: 0 | 1;
   fare_category?: FareCategory;
   reentry_minutes?: number;
+  suica_areas?: SuicaArea[];
+  suburban_area?: 'TOKYO' | 'SENDAI' | 'NIIGATA' | 'NONE';
 }
 
 export interface TrpEdge {
@@ -46,6 +57,8 @@ export interface TrpEdge {
   line_name: string;
   operating_km: number;
   pseudo_km: number;
+  line_category?: LineCategory;
+  suica_area?: SuicaArea;
 }
 
 export interface ReachableStation {
