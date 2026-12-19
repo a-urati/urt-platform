@@ -110,6 +110,8 @@ function main() {
   );
 
   const SUICA_AREA_ORDER: readonly SuicaArea[] = ['CAPITAL', 'SENDAI', 'NIIGATA', 'MORIOKA', 'AKITA', 'AOMORI', 'NONE'];
+  const VALID_SUICA_AREAS = new Set<string>(SUICA_AREA_ORDER);
+  const VALID_LINE_CATEGORIES = new Set<string>(['KANSEN', 'CHIHOU']);
   const stationSuicaSets = new Map<string, Set<SuicaArea>>();
   const addStationSuica = (stationId: string, areas: readonly SuicaArea[]) => {
     let set = stationSuicaSets.get(stationId);
@@ -164,11 +166,33 @@ function main() {
   for (const line of areaLines) {
     const lineCategory = line.lineCategory ?? 'KANSEN';
     const suicaArea = line.suicaArea ?? 'CAPITAL';
+    if (!VALID_LINE_CATEGORIES.has(lineCategory)) {
+      throw new Error(`Invalid lineCategory "${lineCategory}" on ${line.lineName}`);
+    }
+    if (!VALID_SUICA_AREAS.has(suicaArea)) {
+      throw new Error(`Invalid suicaArea "${suicaArea}" on ${line.lineName}`);
+    }
+    let lineTotalKm = 0;
     for (let i = 0; i < line.stations.length; i++) {
       const node = line.stations[i];
       const nodeSuicaAreas = node.suicaAreas && node.suicaAreas.length > 0 ? node.suicaAreas : [suicaArea];
+      for (const a of nodeSuicaAreas) {
+        if (!VALID_SUICA_AREAS.has(a)) {
+          throw new Error(`Invalid node suicaArea "${a}" on ${line.lineName} / ${node.id}`);
+        }
+      }
+      if (node.suicaAreaFromPrev && !VALID_SUICA_AREAS.has(node.suicaAreaFromPrev)) {
+        throw new Error(`Invalid suicaAreaFromPrev "${node.suicaAreaFromPrev}" on ${line.lineName} / ${node.id}`);
+      }
       addStationSuica(node.id, nodeSuicaAreas);
-      if (!stationMap.has(node.id)) {
+      const existingSt = stationMap.get(node.id);
+      if (existingSt) {
+        if (normName(existingSt.station_name) !== normName(node.name) || existingSt.pref_code !== node.pref) {
+          throw new Error(
+            `Station ID collision on ${node.id}: existing="${existingSt.station_name}"(pref=${existingSt.pref_code}) vs new="${node.name}"(pref=${node.pref}) in ${line.lineName}`
+          );
+        }
+      } else {
         let lat = node.lat;
         let lng = node.lng;
         let muni = node.muni;
@@ -208,6 +232,16 @@ function main() {
       if (i > 0) {
         const prev = line.stations[i - 1];
         const edgeKey = prev.id < node.id ? `${prev.id}::${node.id}::${line.lineName}` : `${node.id}::${prev.id}::${line.lineName}`;
+        lineTotalKm += node.kmFromPrev;
+        const resolvedPseudoKm = node.pseudoKmFromPrev ?? node.kmFromPrev;
+        if (lineCategory === 'CHIHOU') {
+          const expectedPseudo = Number((node.kmFromPrev * 1.1).toFixed(2));
+          if (Math.abs(resolvedPseudoKm - expectedPseudo) > 0.05) {
+            throw new Error(
+              `CHIHOU pseudoKm mismatch on ${line.lineName} (${prev.name}->${node.name}): op=${node.kmFromPrev}, pseudo=${resolvedPseudoKm}, expected~${expectedPseudo}`
+            );
+          }
+        }
         if (!edgeSet.has(edgeKey) && node.kmFromPrev > 0) {
           edgeSet.add(edgeKey);
           edges.push({
@@ -215,12 +249,17 @@ function main() {
             to_station_id: node.id,
             line_name: line.lineName,
             operating_km: node.kmFromPrev,
-            pseudo_km: node.pseudoKmFromPrev ?? node.kmFromPrev,
+            pseudo_km: resolvedPseudoKm,
             line_category: lineCategory,
             suica_area: node.suicaAreaFromPrev ?? suicaArea,
           });
         }
       }
+    }
+    if (line.expectedTotalKm !== undefined && Math.abs(lineTotalKm - line.expectedTotalKm) > 0.05) {
+      throw new Error(
+        `Total operating km mismatch on ${line.lineName}: sum=${lineTotalKm.toFixed(1)}km vs expected=${line.expectedTotalKm}km`
+      );
     }
   }
 
@@ -237,6 +276,23 @@ function main() {
     const arr = byNormName.get(key) ?? [];
     arr.push(st);
     byNormName.set(key, arr);
+  }
+
+  for (const group of byNormName.values()) {
+    for (let i = 0; i < group.length; i++) {
+      for (let j = i + 1; j < group.length; j++) {
+        const a = group[i];
+        const b = group[j];
+        if (a.pref_code === b.pref_code) {
+          const dist = haversineKm(a.lat, a.lng, b.lat, b.lng);
+          if (dist <= 1.0) {
+            throw new Error(
+              `Duplicate nearby station with different IDs: ${a.station_name} (${a.station_id} vs ${b.station_id}, dist=${dist.toFixed(3)}km)`
+            );
+          }
+        }
+      }
+    }
   }
 
   const mappings: StopMappingRow[] = [];

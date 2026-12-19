@@ -22,6 +22,7 @@ export interface AreaLineDef {
   replacesLineName?: string;
   mlitLines: string[];
   lineCategory?: LineCategory;
+  expectedTotalKm?: number;
   suicaArea?: SuicaArea;
   stations: AreaStationNode[];
 }

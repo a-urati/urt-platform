@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { FARE_REVISION } from '../src/fare_rules.ts';
 import { getPairBase, getSssp, getStationIndex, SUICA_AREA_BIT, evaluateSuicaEligibility } from '../src/graph.ts';
@@ -8,6 +9,7 @@ const DATA_DIR = path.resolve(import.meta.dirname, '../data');
 const stations = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'jre_stations.json'), 'utf8')) as TrpStation[];
 const edges = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'jre_edges.json'), 'utf8')) as TrpEdge[];
 const overrides = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'fare_overrides.json'), 'utf8')) as Array<{ fromId: string; toId: string }>;
+const mappings = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'jre_stop_mappings.json'), 'utf8')) as Array<{ ntf_stop_id: string; trp_station_id: string; line_name: string }>;
 
 interface Benchmark {
   fromId: string;
@@ -112,6 +114,20 @@ const BENCHMARKS: Benchmark[] = [
   { fromId: 'jre_takasaki', toId: 'jre_doai', fare: 1221, cat: 'KANSEN', opKm: 69.3, memo: '上越線（群馬全線）' },
   { fromId: 'jre_kuroiso', toId: 'jre_toyohara', fare: 253, cat: 'KANSEN', opKm: 13.4, memo: '東北本線（黒磯-豊原）' },
   { fromId: 'jre_tokyo', toId: 'jre_toyohara', fare: 3190, cat: 'KANSEN', opKm: 176.7, memo: '東北本線（東京-栃木端）' },
+  // 第5陣（5A長野・5B新潟・5C飯山/只見/磐越西/米坂）
+  { fromId: 'jre_matsumoto', toId: 'jre_nagano', fare: 1221, cat: 'KANSEN', opKm: 62.7, memo: '5A 篠ノ井・信越本線（松本-長野）' },
+  { fromId: 'jre_matsumoto', toId: 'jre_hakuba', fare: 1221, cat: 'CHIHOU', opKm: 59.7, memo: '5A 大糸線地方交通線（松本-白馬）' },
+  { fromId: 'jre_kobuchizawa', toId: 'jre_nobeyama', fare: 528, cat: 'CHIHOU', opKm: 23.4, memo: '5A 小海線地方交通線（小淵沢-野辺山）' },
+  { fromId: 'jre_okaya', toId: 'jre_shiojiri', fare: 253, cat: 'KANSEN', opKm: 11.7, memo: '5A 中央本線みどり湖最短（岡谷-塩尻）' },
+  { fromId: 'jre_niigata', toId: 'jre_nagaoka', fare: 1221, cat: 'KANSEN', opKm: 63.3, memo: '5B 信越本線（新潟-長岡）' },
+  { fromId: 'jre_niigata', toId: 'jre_kamitokoro', fare: 155, cat: 'CHIHOU', opKm: 1.5, memo: '5B 越後線2025新駅（新潟-上所）' },
+  { fromId: 'jre_niigata', toId: 'jre_naoetsu', fare: 2420, cat: 'CHIHOU', opKm: 120.1, memo: '5B 越後線経由最短（新潟-直江津）' },
+  { fromId: 'jre_kashiwazaki', toId: 'jre_niigata', fare: 1782, cat: 'CHIHOU', opKm: 83.8, memo: '5B 越後線全線（柏崎-新潟）' },
+  { fromId: 'jre_yahiko', toId: 'jre_higashisanjo', fare: 341, cat: 'CHIHOU', opKm: 17.4, memo: '5B 弥彦線全線（弥彦-東三条）' },
+  { fromId: 'jre_toyono', toId: 'jre_echigokawaguchi', fare: 1980, cat: 'CHIHOU', opKm: 96.7, memo: '5C 飯山線全線（豊野-越後川口）' },
+  { fromId: 'jre_aizuwakamatsu', toId: 'jre_koide', fare: 2640, cat: 'CHIHOU', opKm: 135.2, memo: '5C 只見線全線（会津若松-小出）' },
+  { fromId: 'jre_koriyama', toId: 'jre_niitsu', fare: 3190, cat: 'KANSEN', opKm: 175.6, memo: '5C 磐越西線全線（郡山-新津）' },
+  { fromId: 'jre_yonezawa', toId: 'jre_sakamachi', fare: 1782, cat: 'CHIHOU', opKm: 90.7, memo: '5C 米坂線全線（米沢-坂町）' },
 ];
 
 const havKm = (a: TrpStation, b: TrpStation) => {
@@ -152,12 +168,20 @@ for (const e of edges) {
   if (e.operating_km <= 0 || e.pseudo_km < e.operating_km) {
     fail(`Invalid edge km: ${e.line_name} ${a.station_name}->${b.station_name} op=${e.operating_km} ps=${e.pseudo_km}`);
   }
-  if (e.line_category === 'CHIHOU' && e.pseudo_km <= e.operating_km) {
-    fail(`CHIHOU edge missing pseudo km: ${e.line_name} ${a.station_name}->${b.station_name}`);
+  if (e.line_category === 'CHIHOU') {
+    const expectedPseudo = Number((e.operating_km * 1.1).toFixed(2));
+    if (e.pseudo_km <= e.operating_km || Math.abs(e.pseudo_km - expectedPseudo) > 0.05) {
+      fail(`CHIHOU edge pseudo km mismatch: ${e.line_name} ${a.station_name}->${b.station_name} op=${e.operating_km} ps=${e.pseudo_km} exp~${expectedPseudo}`);
+    }
+  } else if (Math.abs(e.pseudo_km - e.operating_km) > 0.01) {
+    fail(`KANSEN edge has unexpected pseudo km: ${e.line_name} ${a.station_name}->${b.station_name} op=${e.operating_km} ps=${e.pseudo_km}`);
   }
   const straight = havKm(a, b);
   if (e.operating_km - straight < -0.55 || (straight > 1.0 && e.operating_km / straight < 0.70)) {
-    fail(`Possible edge warp: ${e.line_name} ${a.station_name}->${b.station_name} op=${e.operating_km}km straight=${straight.toFixed(2)}km`);
+    fail(`Possible edge warp (too short): ${e.line_name} ${a.station_name}->${b.station_name} op=${e.operating_km}km straight=${straight.toFixed(2)}km`);
+  }
+  if (e.operating_km > Math.max(straight * 2.5, straight + 4.0)) {
+    fail(`Possible edge warp (too long): ${e.line_name} ${a.station_name}->${b.station_name} op=${e.operating_km}km straight=${straight.toFixed(2)}km`);
   }
 }
 
@@ -286,8 +310,119 @@ for (const uc of unitChecks) {
   }
 }
 
+// 4. Suicaトポロジー不変条件・NTFマッピング整合・D1差分同期SQL退行防止
+const stationEdgeAreas = new Map<string, Set<string>>(stations.map((s) => [s.station_id, new Set()]));
+for (const e of edges) {
+  if (e.suica_area && e.suica_area !== 'NONE') {
+    stationEdgeAreas.get(e.from_station_id)?.add(e.suica_area);
+    stationEdgeAreas.get(e.to_station_id)?.add(e.suica_area);
+  }
+}
+for (const st of stations) {
+  const incident = stationEdgeAreas.get(st.station_id) ?? new Set<string>();
+  for (const area of (st.suica_areas ?? []).filter((a) => a !== 'NONE')) {
+    if (!incident.has(area)) {
+      fail(`Isolated Suica station: ${st.station_id} (${st.station_name}) has ${area} but 0 incident ${area} edges`);
+    }
+  }
+}
+
+const mappedStationIds = new Set<string>();
+const seenStopIds = new Map<string, string>();
+for (const m of mappings) {
+  if (!stMap.has(m.trp_station_id)) {
+    fail(`Mapping references missing station: ${m.ntf_stop_id} -> ${m.trp_station_id}`);
+  }
+  const prevSt = seenStopIds.get(m.ntf_stop_id);
+  if (prevSt && prevSt !== m.trp_station_id) {
+    fail(`Duplicate ntf_stop_id mapped to multiple stations: ${m.ntf_stop_id} -> ${prevSt}, ${m.trp_station_id}`);
+  }
+  seenStopIds.set(m.ntf_stop_id, m.trp_station_id);
+  mappedStationIds.add(m.trp_station_id);
+}
+for (const st of stations) {
+  if (!mappedStationIds.has(st.station_id)) {
+    fail(`Unmapped station in jre_stop_mappings.json: ${st.station_id} (${st.station_name})`);
+  }
+}
+
+const syncSql = fs.readFileSync(path.join(DATA_DIR, 'sync_trp_catalog.sql'), 'utf8');
+const sqlLines = syncSql.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('--'));
+const stInserts = sqlLines.filter((l) => l.startsWith('INSERT INTO trp_stations '));
+const mapInserts = sqlLines.filter((l) => l.startsWith('INSERT INTO trp_stop_mappings '));
+if (stInserts.length !== stations.length) {
+  fail(`sync_trp_catalog.sql station UPSERT count mismatch: ${stInserts.length} vs ${stations.length}`);
+}
+if (mapInserts.length !== mappings.length) {
+  fail(`sync_trp_catalog.sql mapping UPSERT count mismatch: ${mapInserts.length} vs ${mappings.length}`);
+}
+for (const l of [...stInserts, ...mapInserts]) {
+  if (!l.includes(' ON CONFLICT(') || !l.includes(' WHERE ')) {
+    fail(`Non-differential UPSERT detected in sync_trp_catalog.sql (rows_written regression): ${l.slice(0, 90)}`);
+    break;
+  }
+}
+if (sqlLines.some((l) => /^DELETE\s+FROM\s+trp_stations\b/i.test(l) || /^DELETE\s+FROM\s+trp_stop_mappings\s*;/i.test(l))) {
+  fail('Unconditional DELETE detected in sync_trp_catalog.sql');
+}
+
+// 5. MLIT 意図的除外管理 & 既収録路線内の未収録駅・全体進捗監視
+const INTENTIONAL_MLIT_EXCLUSIONS: Record<string, string> = {
+  rail_mlit_all_c435836c5f3a: 'ガーラ湯沢（新幹線専用・冬季臨時駅）',
+  rail_mlit_all_d351d5556392: '猪苗代湖畔（2007年より通年休止）',
+  rail_mlit_all_e3ecfe31723d: '羽沢横浜国大（相鉄・JR直通線の貨物支線：在来線普通運賃グラフに混ぜると最短経路・加算運賃が崩れるため意図的除外）',
+};
+let mlitSummary = '';
+try {
+  const rootDir = path.resolve(DATA_DIR, '../../..');
+  const rawMlit = execFileSync('git', ['show', 'origin/data:rail/mlit_stations.json'], {
+    cwd: rootDir,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  const mlitAll = JSON.parse(rawMlit) as Array<{ id: string; name: string; operator_name?: string; line_name: string; pref_code: string }>;
+  const jrMlit = mlitAll.filter((r) => r.operator_name === '東日本旅客鉄道' && !/新幹線/.test(r.line_name));
+  const coveredLineNames = new Set(mappings.map((m) => m.line_name));
+  const missingInCoveredLines: string[] = [];
+  let mappedCount = 0;
+  let excludedCount = 0;
+  let remainingCount = 0;
+  for (const r of jrMlit) {
+    const stopId = `rail_mlit_all_${r.id}`;
+    if (seenStopIds.has(stopId)) {
+      mappedCount++;
+    } else if (INTENTIONAL_MLIT_EXCLUSIONS[stopId]) {
+      excludedCount++;
+    } else {
+      remainingCount++;
+      if (coveredLineNames.has(r.line_name)) {
+        missingInCoveredLines.push(`${r.line_name}/${r.name}(pref=${r.pref_code}, ${stopId})`);
+      }
+    }
+  }
+  const denom = jrMlit.length - excludedCount;
+  const pct = denom > 0 ? ((mappedCount / denom) * 100).toFixed(1) : '0.0';
+  mlitSummary = `・MLIT網羅 ${mappedCount}/${denom} (${pct}%, 除外${excludedCount}, 残${remainingCount})`;
+  if (missingInCoveredLines.length > 0 && missingInCoveredLines.length <= 20) {
+    console.warn(`[WARN] 既収録路線名に未収録MLIT駅あり (${missingInCoveredLines.length}件): ${missingInCoveredLines.join(', ')}`);
+  } else if (missingInCoveredLines.length > 0) {
+    const byLine = new Map<string, number>();
+    for (const item of missingInCoveredLines) {
+      const ln = item.split('/')[0];
+      byLine.set(ln, (byLine.get(ln) ?? 0) + 1);
+    }
+    const detail = missingInCoveredLines.filter((x) => (byLine.get(x.split('/')[0]) ?? 99) <= 2);
+    if (detail.length > 0) {
+      console.warn(`[WARN] 既収録路線に少数の未収録MLIT駅（漏れ/新駅候補）: ${detail.join(', ')}`);
+    }
+  }
+} catch {
+  mlitSummary = '・MLIT監視スキップ(origin/data未取得)';
+}
+
 if (errors > 0) {
   console.error(`\n監査失敗: エラー ${errors} 件`);
   process.exit(1);
 }
-console.log(`[OK] 到達性 ${stations.length}/${stations.length}駅・エッジ異常 0件・ベンチマーク ${BENCHMARKS.length}/${BENCHMARKS.length}件 すべて一致・Suica整合テスト ${suicaPairChecks.length + unitChecks.length}/${suicaPairChecks.length + unitChecks.length}件 通過`);
+console.log(`[OK] 到達性 ${stations.length}/${stations.length}駅・エッジ/トポロジー/SQL異常 0件・ベンチマーク ${BENCHMARKS.length}/${BENCHMARKS.length}件 一致・Suica整合 ${suicaPairChecks.length + unitChecks.length}/${suicaPairChecks.length + unitChecks.length}件 通過${mlitSummary}`);
