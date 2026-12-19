@@ -9,6 +9,7 @@ import { KANTO_PHASE4A1_JR_LINES } from '../data/areas/kanto_phase4a1_lines.ts';
 import { KANTO_PHASE4A2_JR_LINES } from '../data/areas/kanto_phase4a2_lines.ts';
 import { KANTO_PHASE4B_JR_LINES } from '../data/areas/kanto_phase4b_lines.ts';
 import { NAGANO_PHASE5A_JR_LINES } from '../data/areas/nagano_phase5a_lines.ts';
+import { NIIGATA_PHASE5B_JR_LINES } from '../data/areas/niigata_phase5b_lines.ts';
 import { TOKYO_METRO_JR_LINES } from '../src/metro_seed_data.ts';
 import type { TrpEdge, TrpStation, SuicaArea } from '../src/types.ts';
 
@@ -102,7 +103,7 @@ function main() {
   const edgeSet = new Set<string>();
   const edges: TrpEdge[] = [];
 
-  const areaLines = [...KANTO_UPGRADED_JR_LINES, ...KANTO_ADDITIONAL_JR_LINES, ...KANTO_PHASE2_JR_LINES, ...KANTO_PHASE3_JR_LINES, ...KANTO_PHASE4A1_JR_LINES, ...KANTO_PHASE4A2_JR_LINES, ...KANTO_PHASE4B_JR_LINES, ...NAGANO_PHASE5A_JR_LINES];
+  const areaLines = [...KANTO_UPGRADED_JR_LINES, ...KANTO_ADDITIONAL_JR_LINES, ...KANTO_PHASE2_JR_LINES, ...KANTO_PHASE3_JR_LINES, ...KANTO_PHASE4A1_JR_LINES, ...KANTO_PHASE4A2_JR_LINES, ...KANTO_PHASE4B_JR_LINES, ...NAGANO_PHASE5A_JR_LINES, ...NIIGATA_PHASE5B_JR_LINES];
   const replacedLineNames = new Set(
     areaLines.map((l) => l.replacesLineName).filter((n): n is string => Boolean(n))
   );

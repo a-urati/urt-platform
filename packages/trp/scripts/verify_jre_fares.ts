@@ -108,8 +108,8 @@ const BENCHMARKS: Benchmark[] = [
   { fromId: 'jre_mito', toId: 'jre_hitachiota', fare: 341, cat: 'CHIHOU', opKm: 19.6, memo: '水郡線（水戸-常陸太田）' },
   { fromId: 'jre_katsuta', toId: 'jre_hitachiaoyagi', fare: 220, cat: 'CHIHOU', opKm: 7.7, memo: '常磐+水郡 10km以下特例' },
   { fromId: 'jre_kobuchizawa', toId: 'jre_kiyosato', fare: 341, cat: 'CHIHOU', opKm: 17.5, memo: '小海線（山梨側）' },
-  { fromId: 'jre_minakami', toId: 'jre_doai', fare: 253, cat: 'KANSEN', opKm: 10.4, memo: '上越線（水上-土合）' },
-  { fromId: 'jre_takasaki', toId: 'jre_doai', fare: 1221, cat: 'KANSEN', opKm: 69.5, memo: '上越線（群馬全線）' },
+  { fromId: 'jre_minakami', toId: 'jre_doai', fare: 253, cat: 'KANSEN', opKm: 10.2, memo: '上越線（水上-土合）' },
+  { fromId: 'jre_takasaki', toId: 'jre_doai', fare: 1221, cat: 'KANSEN', opKm: 69.3, memo: '上越線（群馬全線）' },
   { fromId: 'jre_kuroiso', toId: 'jre_toyohara', fare: 253, cat: 'KANSEN', opKm: 13.4, memo: '東北本線（黒磯-豊原）' },
   { fromId: 'jre_tokyo', toId: 'jre_toyohara', fare: 3190, cat: 'KANSEN', opKm: 176.7, memo: '東北本線（東京-栃木端）' },
 ];
@@ -229,6 +229,22 @@ const suicaPairChecks = [
   { fromId: 'jre_matsumoto', toId: 'jre_minamiotari', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '大糸線 白馬以北非対応区間(南小谷)' },
   { fromId: 'jre_tokyo', toId: 'jre_matsumoto', ok: false, hasNon: false, cross: false, over200: true, req: ['EXCEEDS_200KM'], memo: '東京-松本 200km超(235.4km)' },
   { fromId: 'jre_hachioji', toId: 'jre_matsumoto', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '八王子-松本 200km以内(188.0km)' },
+  // 第5陣5B（新潟エリア中核：NIIGATAエリア初導入・別表第3号/第3号の2・首都圏⇔新潟エリア跨ぎ）
+  { fromId: 'jre_niigata', toId: 'jre_nagaoka', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '信越本線 新潟Suica内(新潟-長岡)' },
+  { fromId: 'jre_niigata', toId: 'jre_kamitokoro', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '越後線 2025新駅(上所)' },
+  { fromId: 'jre_niigata', toId: 'jre_yahiko', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '越後・弥彦線 新潟Suica内' },
+  { fromId: 'jre_niigata', toId: 'jre_shibata', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '白新線 新潟Suica内' },
+  { fromId: 'jre_niigata', toId: 'jre_murakami', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '羽越本線 一部対応駅(村上)' },
+  { fromId: 'jre_niigata', toId: 'jre_kaji', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '羽越本線 通過可区間上の非対応駅(加治)' },
+  { fromId: 'jre_niigata', toId: 'jre_fuya', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '羽越本線 村上以北非対応区間(府屋)' },
+  { fromId: 'jre_nagaoka', toId: 'jre_ojiya', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '上越線 一部対応駅(小千谷)' },
+  { fromId: 'jre_nagaoka', toId: 'jre_echigotakiya', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '上越線 通過可区間上の非対応駅(越後滝谷)' },
+  { fromId: 'jre_nagaoka', toId: 'jre_echigoyuzawa', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '上越線 非対応区間(越後湯沢)' },
+  { fromId: 'jre_niigata', toId: 'jre_naoetsu', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '信越本線 一部対応駅(直江津)' },
+  { fromId: 'jre_niigata', toId: 'jre_kakizaki', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '信越本線 通過可区間上の非対応駅(柿崎)' },
+  { fromId: 'jre_niigata', toId: 'jre_kashiwazaki', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '越後・信越本線 一部対応駅(柏崎)' },
+  { fromId: 'jre_niigata', toId: 'jre_izumozaki', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '越後線 柏崎-吉田間の非対応駅(出雲崎)' },
+  { fromId: 'jre_minakami', toId: 'jre_ojiya', ok: false, hasNon: true, cross: true, over200: false, req: ['PATH_NON_SUICA', 'CROSSES_AREA'], memo: '実路線 首都圏(水上)⇔新潟(小千谷)エリア跨ぎ(90.3km)' },
 ];
 for (const sc of suicaPairChecks) {
   const pair = getPairBase(sc.fromId, sc.toId);

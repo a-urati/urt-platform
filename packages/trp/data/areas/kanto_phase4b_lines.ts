@@ -299,7 +299,7 @@ export const KANTO_PHASE4B_JR_LINES: AreaLineDef[] = [
         "name": "湯檜曽",
         "kana": "ゆびそ",
         "pref": "10",
-        "kmFromPrev": 3.8
+        "kmFromPrev": 3.6
       },
       {
         "id": "jre_doai",

@@ -6330,8 +6330,8 @@
     "from_station_id": "jre_minakami",
     "to_station_id": "jre_yubiso",
     "line_name": "上越線（水上〜土合）",
-    "operating_km": 3.8,
-    "pseudo_km": 3.8,
+    "operating_km": 3.6,
+    "pseudo_km": 3.6,
     "line_category": "KANSEN",
     "suica_area": "NONE"
   },
@@ -7449,6 +7449,1167 @@
     "operating_km": 1.4,
     "pseudo_km": 1.54,
     "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_doai",
+    "to_station_id": "jre_tsuchitaru",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 10.8,
+    "pseudo_km": 10.8,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_tsuchitaru",
+    "to_station_id": "jre_echigonakazato",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 7.3,
+    "pseudo_km": 7.3,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_echigonakazato",
+    "to_station_id": "jre_iwapparasukijomae",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwapparasukijomae",
+    "to_station_id": "jre_echigoyuzawa",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.1,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_echigoyuzawa",
+    "to_station_id": "jre_ishiuchi",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 6.4,
+    "pseudo_km": 6.4,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ishiuchi",
+    "to_station_id": "jre_osawa",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 4,
+    "pseudo_km": 4,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_osawa",
+    "to_station_id": "jre_joetsukokusaisukijomae",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 1,
+    "pseudo_km": 1,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_joetsukokusaisukijomae",
+    "to_station_id": "jre_shiozawa",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.3,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_shiozawa",
+    "to_station_id": "jre_muikamachi",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 3.9,
+    "pseudo_km": 3.9,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_muikamachi",
+    "to_station_id": "jre_itsukamachi",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 6.6,
+    "pseudo_km": 6.6,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_itsukamachi",
+    "to_station_id": "jre_urasa",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 5.5,
+    "pseudo_km": 5.5,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_urasa",
+    "to_station_id": "jre_yairo",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.1,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yairo",
+    "to_station_id": "jre_koide",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 5.2,
+    "pseudo_km": 5.2,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_koide",
+    "to_station_id": "jre_echigohorinouchi",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 2.5,
+    "pseudo_km": 2.5,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_echigohorinouchi",
+    "to_station_id": "jre_kitahorinouchi",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.4,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kitahorinouchi",
+    "to_station_id": "jre_echigokawaguchi",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 4.7,
+    "pseudo_km": 4.7,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_echigokawaguchi",
+    "to_station_id": "jre_ojiya",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 6.6,
+    "pseudo_km": 6.6,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ojiya",
+    "to_station_id": "jre_echigotakiya",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 7.2,
+    "pseudo_km": 7.2,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_echigotakiya",
+    "to_station_id": "jre_miyauchi",
+    "line_name": "上越線（土合〜宮内）",
+    "operating_km": 6,
+    "pseudo_km": 6,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_naoetsu",
+    "to_station_id": "jre_kuroi",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.7,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kuroi",
+    "to_station_id": "jre_saigata",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.4,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_saigata",
+    "to_station_id": "jre_dosokohama",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_dosokohama",
+    "to_station_id": "jre_katamachi",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 1.8,
+    "pseudo_km": 1.8,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_katamachi",
+    "to_station_id": "jre_jogehama",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.8,
+    "pseudo_km": 2.8,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_jogehama",
+    "to_station_id": "jre_kakizaki",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.6,
+    "pseudo_km": 3.6,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kakizaki",
+    "to_station_id": "jre_yoneyama",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 5.9,
+    "pseudo_km": 5.9,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_yoneyama",
+    "to_station_id": "jre_kasashima",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.9,
+    "pseudo_km": 3.9,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kasashima",
+    "to_station_id": "jre_oumigawa",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.2,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_oumigawa",
+    "to_station_id": "jre_kujiranami",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kujiranami",
+    "to_station_id": "jre_kashiwazaki",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kashiwazaki",
+    "to_station_id": "jre_ibarame",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_ibarame",
+    "to_station_id": "jre_yasuda",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.9,
+    "pseudo_km": 2.9,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_yasuda",
+    "to_station_id": "jre_kitajo",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kitajo",
+    "to_station_id": "jre_echigohirota",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_echigohirota",
+    "to_station_id": "jre_nagatori",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.7,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_nagatori",
+    "to_station_id": "jre_tsukayama",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 5,
+    "pseudo_km": 5,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_tsukayama",
+    "to_station_id": "jre_echigoiwatsuka",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 4.7,
+    "pseudo_km": 4.7,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_echigoiwatsuka",
+    "to_station_id": "jre_raikoji",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.8,
+    "pseudo_km": 2.8,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_raikoji",
+    "to_station_id": "jre_maekawa",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 4.1,
+    "pseudo_km": 4.1,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_maekawa",
+    "to_station_id": "jre_miyauchi",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_miyauchi",
+    "to_station_id": "jre_nagaoka",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_nagaoka",
+    "to_station_id": "jre_kitanagaoka",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.5,
+    "pseudo_km": 2.5,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kitanagaoka",
+    "to_station_id": "jre_oshikiri",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.4,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_oshikiri",
+    "to_station_id": "jre_mitsuke",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_mitsuke",
+    "to_station_id": "jre_obiori",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 4.1,
+    "pseudo_km": 4.1,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_obiori",
+    "to_station_id": "jre_tokoji",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_tokoji",
+    "to_station_id": "jre_sanjo",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.5,
+    "pseudo_km": 3.5,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_sanjo",
+    "to_station_id": "jre_higashisanjo",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.6,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_higashisanjo",
+    "to_station_id": "jre_honai",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.8,
+    "pseudo_km": 3.8,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_honai",
+    "to_station_id": "jre_kamo",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.8,
+    "pseudo_km": 3.8,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kamo",
+    "to_station_id": "jre_hanyuda",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 4.1,
+    "pseudo_km": 4.1,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_hanyuda",
+    "to_station_id": "jre_tagami",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.2,
+    "pseudo_km": 3.2,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_tagami",
+    "to_station_id": "jre_yashiroda",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_yashiroda",
+    "to_station_id": "jre_furutsu",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.1,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_furutsu",
+    "to_station_id": "jre_niitsu",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 3.2,
+    "pseudo_km": 3.2,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_niitsu",
+    "to_station_id": "jre_satsukino",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.5,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_satsukino",
+    "to_station_id": "jre_ogikawa",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_ogikawa",
+    "to_station_id": "jre_kameda",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kameda",
+    "to_station_id": "jre_echigoishiyama",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 2.4,
+    "pseudo_km": 2.4,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_echigoishiyama",
+    "to_station_id": "jre_niigata",
+    "line_name": "信越本線（直江津〜新潟）",
+    "operating_km": 4.1,
+    "pseudo_km": 4.1,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kashiwazaki",
+    "to_station_id": "jre_higashikashiwazaki",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.76,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_higashikashiwazaki",
+    "to_station_id": "jre_nishinakadori",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.74,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_nishinakadori",
+    "to_station_id": "jre_arahama",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.76,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_arahama",
+    "to_station_id": "jre_kariwa",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.63,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kariwa",
+    "to_station_id": "jre_nishiyama",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2.9,
+    "pseudo_km": 3.19,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_nishiyama",
+    "to_station_id": "jre_raihai",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.42,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_raihai",
+    "to_station_id": "jre_ishiji",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 3.7,
+    "pseudo_km": 4.07,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_ishiji",
+    "to_station_id": "jre_oginojo",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 4,
+    "pseudo_km": 4.4,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_oginojo",
+    "to_station_id": "jre_izumozaki",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.31,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_izumozaki",
+    "to_station_id": "jre_myohoji",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 4.6,
+    "pseudo_km": 5.06,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_myohoji",
+    "to_station_id": "jre_ojimaya",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 3,
+    "pseudo_km": 3.3,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_ojimaya",
+    "to_station_id": "jre_kirihara",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 3.8,
+    "pseudo_km": 4.18,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kirihara",
+    "to_station_id": "jre_teradomari",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2.8,
+    "pseudo_km": 3.08,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_teradomari",
+    "to_station_id": "jre_bunsui",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2.5,
+    "pseudo_km": 2.75,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_bunsui",
+    "to_station_id": "jre_aozu",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.73,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_aozu",
+    "to_station_id": "jre_minamiyoshida",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2,
+    "pseudo_km": 2.2,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_minamiyoshida",
+    "to_station_id": "jre_yoshida",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2,
+    "pseudo_km": 2.2,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_yoshida",
+    "to_station_id": "jre_kitayoshida",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 1.9,
+    "pseudo_km": 2.09,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kitayoshida",
+    "to_station_id": "jre_iwamuro",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.31,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_iwamuro",
+    "to_station_id": "jre_maki",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 4,
+    "pseudo_km": 4.4,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_maki",
+    "to_station_id": "jre_echigosone",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 4.6,
+    "pseudo_km": 5.06,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_echigosone",
+    "to_station_id": "jre_echigoakatsuka",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2.5,
+    "pseudo_km": 2.75,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_echigoakatsuka",
+    "to_station_id": "jre_uchinonishigaoka",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 3.8,
+    "pseudo_km": 4.18,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_uchinonishigaoka",
+    "to_station_id": "jre_uchino",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.76,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_uchino",
+    "to_station_id": "jre_niigatadaigakumae",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2,
+    "pseudo_km": 2.2,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_niigatadaigakumae",
+    "to_station_id": "jre_terao",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.31,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_terao",
+    "to_station_id": "jre_kobari",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 1.9,
+    "pseudo_km": 2.09,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kobari",
+    "to_station_id": "jre_aoyama",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 1.4,
+    "pseudo_km": 1.54,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_aoyama",
+    "to_station_id": "jre_sekiya",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.65,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_sekiya",
+    "to_station_id": "jre_hakusan",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.65,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_hakusan",
+    "to_station_id": "jre_kamitokoro",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.76,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kamitokoro",
+    "to_station_id": "jre_niigata",
+    "line_name": "越後線（柏崎〜新潟）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.65,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_yahiko",
+    "to_station_id": "jre_yahagi",
+    "line_name": "弥彦線（弥彦〜東三条）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.53,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_yahagi",
+    "to_station_id": "jre_yoshida",
+    "line_name": "弥彦線（弥彦〜東三条）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.86,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_yoshida",
+    "to_station_id": "jre_nishitsubame",
+    "line_name": "弥彦線（弥彦〜東三条）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.41,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_nishitsubame",
+    "to_station_id": "jre_tsubame",
+    "line_name": "弥彦線（弥彦〜東三条）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.53,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_tsubame",
+    "to_station_id": "jre_tsubamesanjo",
+    "line_name": "弥彦線（弥彦〜東三条）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.86,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_tsubamesanjo",
+    "to_station_id": "jre_kitasanjo",
+    "line_name": "弥彦線（弥彦〜東三条）",
+    "operating_km": 2.5,
+    "pseudo_km": 2.75,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kitasanjo",
+    "to_station_id": "jre_higashisanjo",
+    "line_name": "弥彦線（弥彦〜東三条）",
+    "operating_km": 2,
+    "pseudo_km": 2.2,
+    "line_category": "CHIHOU",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_niigata",
+    "to_station_id": "jre_higashiniigata",
+    "line_name": "白新線（新潟〜新発田）",
+    "operating_km": 5,
+    "pseudo_km": 5,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_higashiniigata",
+    "to_station_id": "jre_ogata",
+    "line_name": "白新線（新潟〜新発田）",
+    "operating_km": 2,
+    "pseudo_km": 2,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_ogata",
+    "to_station_id": "jre_niizaki",
+    "line_name": "白新線（新潟〜新発田）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.6,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_niizaki",
+    "to_station_id": "jre_hayadori",
+    "line_name": "白新線（新潟〜新発田）",
+    "operating_km": 1.9,
+    "pseudo_km": 1.9,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_hayadori",
+    "to_station_id": "jre_toyosaka",
+    "line_name": "白新線（新潟〜新発田）",
+    "operating_km": 3.5,
+    "pseudo_km": 3.5,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_toyosaka",
+    "to_station_id": "jre_kuroyama",
+    "line_name": "白新線（新潟〜新発田）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kuroyama",
+    "to_station_id": "jre_sasaki",
+    "line_name": "白新線（新潟〜新発田）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_sasaki",
+    "to_station_id": "jre_nishishibata",
+    "line_name": "白新線（新潟〜新発田）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_nishishibata",
+    "to_station_id": "jre_shibata",
+    "line_name": "白新線（新潟〜新発田）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_niitsu",
+    "to_station_id": "jre_kyogase",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 6.1,
+    "pseudo_km": 6.1,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kyogase",
+    "to_station_id": "jre_suibara",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 4.1,
+    "pseudo_km": 4.1,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_suibara",
+    "to_station_id": "jre_kamiyama",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kamiyama",
+    "to_station_id": "jre_tsukioka",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 3.9,
+    "pseudo_km": 3.9,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_tsukioka",
+    "to_station_id": "jre_nakaura",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_nakaura",
+    "to_station_id": "jre_shibata",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_shibata",
+    "to_station_id": "jre_kaji",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kaji",
+    "to_station_id": "jre_kanazuka",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 5,
+    "pseudo_km": 5,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_kanazuka",
+    "to_station_id": "jre_nakajo",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 3.8,
+    "pseudo_km": 3.8,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_nakajo",
+    "to_station_id": "jre_hirakida",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 5.6,
+    "pseudo_km": 5.6,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_hirakida",
+    "to_station_id": "jre_sakamachi",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.3,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_sakamachi",
+    "to_station_id": "jre_hirabayashi",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 3.6,
+    "pseudo_km": 3.6,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_hirabayashi",
+    "to_station_id": "jre_iwafunemachi",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 3.6,
+    "pseudo_km": 3.6,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_iwafunemachi",
+    "to_station_id": "jre_murakami",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 4.2,
+    "pseudo_km": 4.2,
+    "line_category": "KANSEN",
+    "suica_area": "NIIGATA"
+  },
+  {
+    "from_station_id": "jre_murakami",
+    "to_station_id": "jre_majima",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 7.1,
+    "pseudo_km": 7.1,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_majima",
+    "to_station_id": "jre_echigohayakawa",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_echigohayakawa",
+    "to_station_id": "jre_kuwagawa",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 6.9,
+    "pseudo_km": 6.9,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kuwagawa",
+    "to_station_id": "jre_imagawa",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.3,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_imagawa",
+    "to_station_id": "jre_echigokangawa",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_echigokangawa",
+    "to_station_id": "jre_gatsugi",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 5.3,
+    "pseudo_km": 5.3,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_gatsugi",
+    "to_station_id": "jre_fuya",
+    "line_name": "羽越本線（新津〜府屋）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.1,
+    "line_category": "KANSEN",
     "suica_area": "NONE"
   }
 ]
