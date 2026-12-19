@@ -128,6 +128,24 @@ const BENCHMARKS: Benchmark[] = [
   { fromId: 'jre_aizuwakamatsu', toId: 'jre_koide', fare: 2640, cat: 'CHIHOU', opKm: 135.2, memo: '5C 只見線全線（会津若松-小出）' },
   { fromId: 'jre_koriyama', toId: 'jre_niitsu', fare: 3190, cat: 'KANSEN', opKm: 175.6, memo: '5C 磐越西線全線（郡山-新津）' },
   { fromId: 'jre_yonezawa', toId: 'jre_sakamachi', fare: 1782, cat: 'CHIHOU', opKm: 90.7, memo: '5C 米坂線全線（米沢-坂町）' },
+  // 第7陣7B（羽越・奥羽・男鹿・五能・津軽・花輪・八戸線飛地・大湊線飛地）
+  { fromId: 'jre_niitsu', toId: 'jre_akita', fare: 4840, cat: 'KANSEN', opKm: 271.7, memo: '7B 羽越本線全線（新津-秋田）' },
+  { fromId: 'jre_fuya', toId: 'jre_akita', fare: 3190, cat: 'KANSEN', opKm: 175.8, memo: '7B 羽越本線（府屋-秋田）' },
+  { fromId: 'jre_amarume', toId: 'jre_akita', fare: 2090, cat: 'KANSEN', opKm: 117.0, memo: '7B 羽越本線（余目-秋田）' },
+  { fromId: 'jre_fukushima', toId: 'jre_aomori', fare: 8470, cat: 'KANSEN', opKm: 484.5, memo: '7B 奥羽本線全線（福島-青森）' },
+  { fromId: 'jre_innai', toId: 'jre_aomori', fare: 5170, cat: 'KANSEN', opKm: 290.1, memo: '7B 奥羽本線（院内-青森）' },
+  { fromId: 'jre_omagari', toId: 'jre_akita', fare: 1034, cat: 'KANSEN', opKm: 51.7, memo: '7B 奥羽本線（大曲-秋田）' },
+  { fromId: 'jre_akita', toId: 'jre_aomori', fare: 3520, cat: 'KANSEN', opKm: 185.8, memo: '7B 奥羽本線（秋田-青森）' },
+  { fromId: 'jre_hirosaki', toId: 'jre_aomori', fare: 715, cat: 'KANSEN', opKm: 37.4, memo: '7B 奥羽本線 青森Suica内（弘前-青森）' },
+  { fromId: 'jre_akita', toId: 'jre_oga', fare: 803, cat: 'CHIHOU', opKm: 39.6, memo: '7B 奥羽+男鹿線 秋田Suica内（秋田-男鹿）' },
+  { fromId: 'jre_araya', toId: 'jre_oiwake', fare: 341, cat: 'KANSEN', opKm: 19.0, memo: '7B 羽越+奥羽 秋田Suica横断（新屋-追分）' },
+  { fromId: 'jre_akita', toId: 'jre_hirosaki', fare: 2750, cat: 'KANSEN', opKm: 148.4, memo: '7B 奥羽本線 秋田-弘前' },
+  { fromId: 'jre_akita', toId: 'jre_morioka', fare: 2420, cat: 'CHIHOU', opKm: 127.3, memo: '7B 奥羽+田沢湖線（秋田-盛岡）' },
+  { fromId: 'jre_higashinoshiro', toId: 'jre_kawabe', fare: 1782, cat: 'KANSEN', opKm: 98.0, memo: '7B 東能代-川部（奥羽本線最短経由）' },
+  { fromId: 'jre_aomori', toId: 'jre_mimmaya', fare: 1221, cat: 'CHIHOU', opKm: 55.8, memo: '7B 津軽線全線（青森-三厩）' },
+  { fromId: 'jre_koma', toId: 'jre_odate', fare: 2310, cat: 'CHIHOU', opKm: 106.9, memo: '7B 花輪線全線（好摩-大館）' },
+  { fromId: 'jre_hachinohe', toId: 'jre_kuji_iwate', fare: 1408, cat: 'CHIHOU', opKm: 64.9, memo: '7B 八戸線全線（飛地・八戸-久慈）' },
+  { fromId: 'jre_noheji', toId: 'jre_ominato', fare: 1221, cat: 'CHIHOU', opKm: 58.4, memo: '7B 大湊線全線（飛地・野辺地-大湊）' },
 ];
 
 const havKm = (a: TrpStation, b: TrpStation) => {
@@ -144,15 +162,45 @@ const fail = (msg: string) => { console.error(`[NG] ${msg}`); errors++; };
 const stMap = new Map(stations.map((s) => [s.station_id, s]));
 
 // 1. 到達性・オーバーライド整合・エッジ異常値監査
-const rootSssp = getSssp('jre_tokyo');
-if (!rootSssp) {
-  fail('jre_tokyo not found in graph');
-} else {
+const componentSpecs = [
+  { rootId: 'jre_tokyo', label: '本州本線網', expectedSize: stations.length - 35 },
+  { rootId: 'jre_hachinohe', label: '八戸線飛地', expectedSize: 24 },
+  { rootId: 'jre_noheji', label: '大湊線飛地', expectedSize: 11 },
+];
+const compSets = new Map<string, Set<string>>();
+for (const spec of componentSpecs) {
+  const sssp = getSssp(spec.rootId);
+  if (!sssp) {
+    fail(`Component root not found in graph: ${spec.rootId} (${spec.label})`);
+    continue;
+  }
+  const reached = new Set<string>();
   for (const s of stations) {
     const idx = getStationIndex(s.station_id);
-    if (idx === undefined || rootSssp.distTotalOpU[idx] >= 0x3fffffff) {
-      fail(`Unreachable station from jre_tokyo: ${s.station_id} (${s.station_name})`);
+    if (idx !== undefined && sssp.distTotalOpU[idx] < 0x3fffffff) {
+      reached.add(s.station_id);
     }
+  }
+  compSets.set(spec.rootId, reached);
+  if (reached.size !== spec.expectedSize) {
+    fail(`Component size mismatch on ${spec.label} (${spec.rootId}): got ${reached.size}, expected ${spec.expectedSize}`);
+  }
+}
+for (const s of stations) {
+  const owners = componentSpecs.filter((sp) => compSets.get(sp.rootId)?.has(s.station_id)).map((sp) => sp.rootId);
+  if (owners.length === 0) {
+    fail(`Unreachable station from all 3 components: ${s.station_id} (${s.station_name})`);
+  } else if (owners.length > 1) {
+    fail(`Station belongs to multiple disconnected components (${owners.join(',')}): ${s.station_id} (${s.station_name})`);
+  }
+}
+for (const [a, b] of [
+  ['jre_tokyo', 'jre_hachinohe'],
+  ['jre_aomori', 'jre_noheji'],
+  ['jre_hachinohe', 'jre_noheji'],
+]) {
+  if (getPairBase(a, b) !== null) {
+    fail(`Disconnected enclave pair unexpectedly resolved: ${a} -> ${b}`);
   }
 }
 
@@ -341,6 +389,22 @@ const suicaPairChecks = [
   { fromId: 'jre_morioka', toId: 'jre_miyako', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '山田線 全区間非対応(盛岡-宮古)' },
   { fromId: 'jre_kitakami', toId: 'jre_yokote', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '北上線 全区間非対応(北上-横手)' },
   { fromId: 'jre_ichinoseki', toId: 'jre_kesennuma', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '大船渡線 全区間非対応(一ノ関-気仙沼)' },
+  // 第7陣7B（AKITA・AOMORI Suicaエリア・跨ぎ・非対応・飛地）
+  { fromId: 'jre_hirosaki', toId: 'jre_aomori', ok: true, hasNon: false, cross: false, over200: false, req: [] as string[], memo: '奥羽本線 青森Suica内(弘前-青森)' },
+  { fromId: 'jre_akita', toId: 'jre_oga', ok: true, hasNon: false, cross: false, over200: false, req: [] as string[], memo: '奥羽+男鹿線 秋田Suica内(秋田-男鹿)' },
+  { fromId: 'jre_araya', toId: 'jre_oiwake', ok: true, hasNon: false, cross: false, over200: false, req: [] as string[], memo: '羽越+奥羽 秋田Suica横断(新屋-追分)' },
+  { fromId: 'jre_akita', toId: 'jre_hirosaki', ok: false, hasNon: true, cross: true, over200: false, req: ['PATH_NON_SUICA', 'CROSSES_AREA'], memo: '実路線 秋田⇔青森エリア跨ぎ(秋田-弘前)' },
+  { fromId: 'jre_akita', toId: 'jre_aomori', ok: false, hasNon: true, cross: true, over200: false, req: ['PATH_NON_SUICA', 'CROSSES_AREA'], memo: '実路線 秋田⇔青森エリア跨ぎ(秋田-青森)' },
+  { fromId: 'jre_akita', toId: 'jre_morioka', ok: false, hasNon: true, cross: true, over200: false, req: ['PATH_NON_SUICA', 'CROSSES_AREA'], memo: '実路線 秋田⇔盛岡エリア跨ぎ(秋田-盛岡)' },
+  { fromId: 'jre_niitsu', toId: 'jre_akita', ok: false, hasNon: true, cross: true, over200: true, req: ['PATH_NON_SUICA', 'CROSSES_AREA', 'EXCEEDS_200KM'], memo: '羽越本線 新潟⇔秋田エリア跨ぎ・200km超' },
+  { fromId: 'jre_fukushima', toId: 'jre_aomori', ok: false, hasNon: true, cross: true, over200: true, req: ['PATH_NON_SUICA', 'CROSSES_AREA', 'EXCEEDS_200KM'], memo: '奥羽本線 仙台⇔秋田⇔青森・200km超' },
+  { fromId: 'jre_fuya', toId: 'jre_akita', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'PATH_NON_SUICA'], memo: '羽越本線 非対応区間進入(府屋-秋田)' },
+  { fromId: 'jre_omagari', toId: 'jre_akita', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'PATH_NON_SUICA'], memo: '奥羽本線 非対応区間進入(大曲-秋田)' },
+  { fromId: 'jre_higashinoshiro', toId: 'jre_kawabe', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'PATH_NON_SUICA'], memo: '奥羽本線 非対応(東能代)->青森Suica(川部)' },
+  { fromId: 'jre_aomori', toId: 'jre_mimmaya', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '津軽線 青森Suica->非対応区間(三厩)' },
+  { fromId: 'jre_koma', toId: 'jre_odate', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '花輪線 全区間非対応(好摩-大館)' },
+  { fromId: 'jre_hachinohe', toId: 'jre_kuji_iwate', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '八戸線 全区間非対応(飛地)' },
+  { fromId: 'jre_noheji', toId: 'jre_ominato', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '大湊線 全区間非対応(飛地)' },
 ];
 for (const sc of suicaPairChecks) {
   const pair = getPairBase(sc.fromId, sc.toId);
