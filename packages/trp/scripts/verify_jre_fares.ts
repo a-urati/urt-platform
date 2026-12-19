@@ -326,6 +326,21 @@ const suicaPairChecks = [
   { fromId: 'jre_murayama', toId: 'jre_narukoonsen', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '奥羽+陸羽東線 通過可区間連続経由(村山-新庄-鳴子温泉)' },
   { fromId: 'jre_shinjo', toId: 'jre_amarume', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '陸羽西線 全区間非対応(新庄-余目)' },
   { fromId: 'jre_yamagata', toId: 'jre_amarume', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '奥羽+陸羽西線 非対応区間進入(山形-余目)' },
+  // 第7陣7A（岩手・盛岡：東北本線 一ノ関-盛岡・北上線・釜石線・山田線・大船渡線・田沢湖線：MORIOKA初導入）
+  { fromId: 'jre_sendai', toId: 'jre_hiraizumi', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '東北本線 仙台Suica北端一部対応駅(仙台-平泉)' },
+  { fromId: 'jre_ichinoseki', toId: 'jre_hiraizumi', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '東北本線 仙台Suica一部対応駅(一ノ関-平泉)' },
+  { fromId: 'jre_ichinoseki', toId: 'jre_yamanome', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '東北本線 通過可区間上の非対応駅(山ノ目)' },
+  { fromId: 'jre_hiraizumi', toId: 'jre_kitakami', ok: false, hasNon: true, cross: true, over200: false, req: ['PATH_NON_SUICA', 'CROSSES_AREA'], memo: '実路線 仙台(平泉)⇔盛岡(北上)エリア跨ぎ(35.2km)' },
+  { fromId: 'jre_kitakami', toId: 'jre_morioka', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '東北本線 盛岡Suica全駅対応区間(北上-盛岡)' },
+  { fromId: 'jre_morioka', toId: 'jre_shinhanamaki', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '釜石線 盛岡Suica全駅対応区間(盛岡-新花巻)' },
+  { fromId: 'jre_kitakami', toId: 'jre_shinhanamaki', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '東北+釜石線 盛岡Suica内(北上-新花巻)' },
+  { fromId: 'jre_morioka', toId: 'jre_shizukuishi', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '田沢湖線 盛岡Suica全駅対応区間(盛岡-雫石)' },
+  { fromId: 'jre_shizukuishi', toId: 'jre_shinhanamaki', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '盛岡Suica横断(田沢湖線 雫石-東北本線-釜石線 新花巻)' },
+  { fromId: 'jre_morioka', toId: 'jre_tono', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '釜石線 新花巻以東非対応(遠野)' },
+  { fromId: 'jre_morioka', toId: 'jre_tazawako', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '田沢湖線 雫石以西非対応(田沢湖)' },
+  { fromId: 'jre_morioka', toId: 'jre_miyako', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '山田線 全区間非対応(盛岡-宮古)' },
+  { fromId: 'jre_kitakami', toId: 'jre_yokote', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '北上線 全区間非対応(北上-横手)' },
+  { fromId: 'jre_ichinoseki', toId: 'jre_kesennuma', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '大船渡線 全区間非対応(一ノ関-気仙沼)' },
 ];
 for (const sc of suicaPairChecks) {
   const pair = getPairBase(sc.fromId, sc.toId);

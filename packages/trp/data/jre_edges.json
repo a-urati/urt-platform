@@ -12283,5 +12283,905 @@
     "pseudo_km": 4.51,
     "line_category": "CHIHOU",
     "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ichinoseki",
+    "to_station_id": "jre_yamanome",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 2.9,
+    "pseudo_km": 2.9,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_yamanome",
+    "to_station_id": "jre_hiraizumi",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.3,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_hiraizumi",
+    "to_station_id": "jre_maesawa",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 7.6,
+    "pseudo_km": 7.6,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_maesawa",
+    "to_station_id": "jre_rikuchuorii",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 5.2,
+    "pseudo_km": 5.2,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_rikuchuorii",
+    "to_station_id": "jre_mizusawa",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 5,
+    "pseudo_km": 5,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_mizusawa",
+    "to_station_id": "jre_kanegasaki",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 7.6,
+    "pseudo_km": 7.6,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kanegasaki",
+    "to_station_id": "jre_rokuhara",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.4,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_rokuhara",
+    "to_station_id": "jre_kitakami",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 6.4,
+    "pseudo_km": 6.4,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kitakami",
+    "to_station_id": "jre_murasakino",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 4.7,
+    "pseudo_km": 4.7,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_murasakino",
+    "to_station_id": "jre_hanamaki",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 7.8,
+    "pseudo_km": 7.8,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_hanamaki",
+    "to_station_id": "jre_hanamakikuko",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 5.7,
+    "pseudo_km": 5.7,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_hanamakikuko",
+    "to_station_id": "jre_ishidoriya",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 5.7,
+    "pseudo_km": 5.7,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_ishidoriya",
+    "to_station_id": "jre_hizume",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 5.4,
+    "pseudo_km": 5.4,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_hizume",
+    "to_station_id": "jre_shiwachuo",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 1.8,
+    "pseudo_km": 1.8,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_shiwachuo",
+    "to_station_id": "jre_furudate",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 2.9,
+    "pseudo_km": 2.9,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_furudate",
+    "to_station_id": "jre_yahaba",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 3.6,
+    "pseudo_km": 3.6,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_yahaba",
+    "to_station_id": "jre_iwateiioka",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_iwateiioka",
+    "to_station_id": "jre_sembokucho",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 3.9,
+    "pseudo_km": 3.9,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_sembokucho",
+    "to_station_id": "jre_morioka",
+    "line_name": "東北本線（一ノ関〜盛岡）",
+    "operating_km": 1.8,
+    "pseudo_km": 1.8,
+    "line_category": "KANSEN",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_kitakami",
+    "to_station_id": "jre_yanagihara",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.31,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yanagihara",
+    "to_station_id": "jre_ezuriko",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.41,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ezuriko",
+    "to_station_id": "jre_fujine",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 3.2,
+    "pseudo_km": 3.52,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_fujine",
+    "to_station_id": "jre_tatekawame",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 3.7,
+    "pseudo_km": 4.07,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_tatekawame",
+    "to_station_id": "jre_yokokawame",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.42,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yokokawame",
+    "to_station_id": "jre_iwasawa",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 3.8,
+    "pseudo_km": 4.18,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwasawa",
+    "to_station_id": "jre_wakasennin",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.42,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_wakasennin",
+    "to_station_id": "jre_yudakinshuko",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 8.5,
+    "pseudo_km": 9.35,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yudakinshuko",
+    "to_station_id": "jre_hottoyuda",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 6.4,
+    "pseudo_km": 7.04,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_hottoyuda",
+    "to_station_id": "jre_yudakogen",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 3.9,
+    "pseudo_km": 4.29,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yudakogen",
+    "to_station_id": "jre_kurosawa",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 5.2,
+    "pseudo_km": 5.72,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kurosawa",
+    "to_station_id": "jre_komatsukawa",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 5.3,
+    "pseudo_km": 5.83,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_komatsukawa",
+    "to_station_id": "jre_ainono",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 3.8,
+    "pseudo_km": 4.18,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ainono",
+    "to_station_id": "jre_yokote",
+    "line_name": "北上線（北上〜横手）",
+    "operating_km": 7.7,
+    "pseudo_km": 8.47,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_hanamaki",
+    "to_station_id": "jre_nitanai",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 3.5,
+    "pseudo_km": 3.85,
+    "line_category": "CHIHOU",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_nitanai",
+    "to_station_id": "jre_shinhanamaki",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 2.9,
+    "pseudo_km": 3.19,
+    "line_category": "CHIHOU",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_shinhanamaki",
+    "to_station_id": "jre_oyamada",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 1.9,
+    "pseudo_km": 2.09,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_oyamada",
+    "to_station_id": "jre_tsuchizawa",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.84,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_tsuchizawa",
+    "to_station_id": "jre_haruyama",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 3.2,
+    "pseudo_km": 3.52,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_haruyama",
+    "to_station_id": "jre_iwanebashi",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 5.8,
+    "pseudo_km": 6.38,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwanebashi",
+    "to_station_id": "jre_miyamori",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.74,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_miyamori",
+    "to_station_id": "jre_kashiwagidaira",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 6.1,
+    "pseudo_km": 6.71,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kashiwagidaira",
+    "to_station_id": "jre_masuzawa",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 2.4,
+    "pseudo_km": 2.64,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_masuzawa",
+    "to_station_id": "jre_arayamae",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 2.8,
+    "pseudo_km": 3.08,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_arayamae",
+    "to_station_id": "jre_iwatefutsukamachi",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 2.9,
+    "pseudo_km": 3.19,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwatefutsukamachi",
+    "to_station_id": "jre_ayaori",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 1.8,
+    "pseudo_km": 1.98,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ayaori",
+    "to_station_id": "jre_tono",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 4.9,
+    "pseudo_km": 5.39,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_tono",
+    "to_station_id": "jre_aozasa",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.73,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_aozasa",
+    "to_station_id": "jre_iwatekamigo",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 3.5,
+    "pseudo_km": 3.85,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwatekamigo",
+    "to_station_id": "jre_hirakura",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 2.8,
+    "pseudo_km": 3.08,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_hirakura",
+    "to_station_id": "jre_ashigase",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 4.6,
+    "pseudo_km": 5.06,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ashigase",
+    "to_station_id": "jre_kamiarisu",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 4.2,
+    "pseudo_km": 4.62,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kamiarisu",
+    "to_station_id": "jre_rikuchuohashi",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 8.3,
+    "pseudo_km": 9.13,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_rikuchuohashi",
+    "to_station_id": "jre_dosen",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 5.9,
+    "pseudo_km": 6.49,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_dosen",
+    "to_station_id": "jre_matsukura",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 3.6,
+    "pseudo_km": 3.96,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_matsukura",
+    "to_station_id": "jre_kosano",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.63,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kosano",
+    "to_station_id": "jre_kamaishi",
+    "line_name": "釜石線（花巻〜釜石）",
+    "operating_km": 3.7,
+    "pseudo_km": 4.07,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_morioka",
+    "to_station_id": "jre_kamimorioka",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 2.8,
+    "pseudo_km": 3.08,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kamimorioka",
+    "to_station_id": "jre_yamagishi",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.31,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yamagishi",
+    "to_station_id": "jre_kamiyonai",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 5,
+    "pseudo_km": 5.5,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kamiyonai",
+    "to_station_id": "jre_kuzakai",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 25.7,
+    "pseudo_km": 28.27,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kuzakai",
+    "to_station_id": "jre_matsukusa",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 8,
+    "pseudo_km": 8.8,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_matsukusa",
+    "to_station_id": "jre_kawauchi",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 17.9,
+    "pseudo_km": 19.69,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kawauchi",
+    "to_station_id": "jre_hakoishi",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 4.2,
+    "pseudo_km": 4.62,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_hakoishi",
+    "to_station_id": "jre_rikuchukawai",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 7.8,
+    "pseudo_km": 8.58,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_rikuchukawai",
+    "to_station_id": "jre_haratai",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 9.1,
+    "pseudo_km": 10.01,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_haratai",
+    "to_station_id": "jre_moichi",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.84,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_moichi",
+    "to_station_id": "jre_hikime",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.95,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_hikime",
+    "to_station_id": "jre_kebaraichi",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.97,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kebaraichi",
+    "to_station_id": "jre_sentoku",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 4.6,
+    "pseudo_km": 5.06,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_sentoku",
+    "to_station_id": "jre_miyako",
+    "line_name": "山田線（盛岡〜宮古）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.63,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ichinoseki",
+    "to_station_id": "jre_mataki",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 5.7,
+    "pseudo_km": 6.27,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_mataki",
+    "to_station_id": "jre_rikuchukanzaki",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 8,
+    "pseudo_km": 8.8,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_rikuchukanzaki",
+    "to_station_id": "jre_iwanoshita",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 3.8,
+    "pseudo_km": 4.18,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwanoshita",
+    "to_station_id": "jre_rikuchumatsukawa",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 3.8,
+    "pseudo_km": 4.18,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_rikuchumatsukawa",
+    "to_station_id": "jre_geibikei",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 2,
+    "pseudo_km": 2.2,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_geibikei",
+    "to_station_id": "jre_shibajuku",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 2.8,
+    "pseudo_km": 3.08,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_shibajuku",
+    "to_station_id": "jre_surisawa",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.95,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_surisawa",
+    "to_station_id": "jre_semmaya",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 9.2,
+    "pseudo_km": 10.12,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_semmaya",
+    "to_station_id": "jre_konashi",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 3.6,
+    "pseudo_km": 3.96,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_konashi",
+    "to_station_id": "jre_yagoshi",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 4.2,
+    "pseudo_km": 4.62,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yagoshi",
+    "to_station_id": "jre_orikabe",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.31,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_orikabe",
+    "to_station_id": "jre_niitsuki",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 5.6,
+    "pseudo_km": 6.16,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_niitsuki",
+    "to_station_id": "jre_kesennuma",
+    "line_name": "大船渡線（一ノ関〜気仙沼）",
+    "operating_km": 6.7,
+    "pseudo_km": 7.37,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_morioka",
+    "to_station_id": "jre_maegata",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.74,
+    "line_category": "CHIHOU",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_maegata",
+    "to_station_id": "jre_okama",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.86,
+    "line_category": "CHIHOU",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_okama",
+    "to_station_id": "jre_koiwai",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.95,
+    "line_category": "CHIHOU",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_koiwai",
+    "to_station_id": "jre_shizukuishi",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 5.5,
+    "pseudo_km": 6.05,
+    "line_category": "CHIHOU",
+    "suica_area": "MORIOKA"
+  },
+  {
+    "from_station_id": "jre_shizukuishi",
+    "to_station_id": "jre_harukiba",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.97,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_harukiba",
+    "to_station_id": "jre_akabuchi",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.63,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_akabuchi",
+    "to_station_id": "jre_tazawako",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 18.1,
+    "pseudo_km": 19.91,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_tazawako",
+    "to_station_id": "jre_sashimaki",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.73,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_sashimaki",
+    "to_station_id": "jre_jindai",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 8.4,
+    "pseudo_km": 9.24,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_jindai",
+    "to_station_id": "jre_shoden",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 2.5,
+    "pseudo_km": 2.75,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_shoden",
+    "to_station_id": "jre_kakunodate",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 3.5,
+    "pseudo_km": 3.85,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kakunodate",
+    "to_station_id": "jre_uguisuno",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 2.8,
+    "pseudo_km": 3.08,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_uguisuno",
+    "to_station_id": "jre_ugonagano",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 3,
+    "pseudo_km": 3.3,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ugonagano",
+    "to_station_id": "jre_yariminai",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.63,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yariminai",
+    "to_station_id": "jre_ugoyotsuya",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.53,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ugoyotsuya",
+    "to_station_id": "jre_kitaomagari",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 1.8,
+    "pseudo_km": 1.98,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kitaomagari",
+    "to_station_id": "jre_omagari",
+    "line_name": "田沢湖線（盛岡〜大曲）",
+    "operating_km": 3.6,
+    "pseudo_km": 3.96,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
   }
 ]
