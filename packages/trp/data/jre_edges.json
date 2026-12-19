@@ -9736,5 +9736,968 @@
     "pseudo_km": 7.92,
     "line_category": "CHIHOU",
     "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_toyohara",
+    "to_station_id": "jre_shirasaka",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 5.3,
+    "pseudo_km": 5.3,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_shirasaka",
+    "to_station_id": "jre_shinshirakawa",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.4,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_shinshirakawa",
+    "to_station_id": "jre_shirakawa",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 2.8,
+    "pseudo_km": 2.8,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_shirakawa",
+    "to_station_id": "jre_kutano",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.7,
+    "pseudo_km": 4.7,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_kutano",
+    "to_station_id": "jre_izumizaki",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_izumizaki",
+    "to_station_id": "jre_yabuki",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 6,
+    "pseudo_km": 6,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_yabuki",
+    "to_station_id": "jre_kagamiishi",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 5.4,
+    "pseudo_km": 5.4,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_kagamiishi",
+    "to_station_id": "jre_sukagawa",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 6.3,
+    "pseudo_km": 6.3,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_sukagawa",
+    "to_station_id": "jre_asakanagamori",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 6.7,
+    "pseudo_km": 6.7,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_asakanagamori",
+    "to_station_id": "jre_koriyama",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_koriyama",
+    "to_station_id": "jre_hiwada",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 5.7,
+    "pseudo_km": 5.7,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_hiwada",
+    "to_station_id": "jre_gohyakugawa",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_gohyakugawa",
+    "to_station_id": "jre_motomiya",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 3.8,
+    "pseudo_km": 3.8,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_motomiya",
+    "to_station_id": "jre_sugita",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 5.9,
+    "pseudo_km": 5.9,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_sugita",
+    "to_station_id": "jre_nihommatsu",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_nihommatsu",
+    "to_station_id": "jre_adachi",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.2,
+    "pseudo_km": 4.2,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_adachi",
+    "to_station_id": "jre_matsukawa",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 5,
+    "pseudo_km": 5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_matsukawa",
+    "to_station_id": "jre_kanayagawa",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_kanayagawa",
+    "to_station_id": "jre_minamifukushima",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 5.4,
+    "pseudo_km": 5.4,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_minamifukushima",
+    "to_station_id": "jre_fukushima",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.4,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_fukushima",
+    "to_station_id": "jre_higashifukushima",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 6,
+    "pseudo_km": 6,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_higashifukushima",
+    "to_station_id": "jre_date",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.1,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_date",
+    "to_station_id": "jre_koori",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4,
+    "pseudo_km": 4,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_koori",
+    "to_station_id": "jre_fujita",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.4,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_fujita",
+    "to_station_id": "jre_kaida",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 5.6,
+    "pseudo_km": 5.6,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_kaida",
+    "to_station_id": "jre_kosugo",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_kosugo",
+    "to_station_id": "jre_shiroishi",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 8.2,
+    "pseudo_km": 8.2,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_shiroishi",
+    "to_station_id": "jre_higashishiroishi",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.2,
+    "pseudo_km": 4.2,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_higashishiroishi",
+    "to_station_id": "jre_kitashirakawa",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.3,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_kitashirakawa",
+    "to_station_id": "jre_ogawara",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.8,
+    "pseudo_km": 4.8,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_ogawara",
+    "to_station_id": "jre_funaoka",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_funaoka",
+    "to_station_id": "jre_tsukinoki",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.6,
+    "pseudo_km": 4.6,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_tsukinoki",
+    "to_station_id": "jre_iwanuma",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 6.5,
+    "pseudo_km": 6.5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_iwanuma",
+    "to_station_id": "jre_tatekoshi",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_tatekoshi",
+    "to_station_id": "jre_natori",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 3.5,
+    "pseudo_km": 3.5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_natori",
+    "to_station_id": "jre_minamisendai",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.7,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_minamisendai",
+    "to_station_id": "jre_taishido",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.2,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_taishido",
+    "to_station_id": "jre_nagamachi",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 1,
+    "pseudo_km": 1,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_nagamachi",
+    "to_station_id": "jre_sendai",
+    "line_name": "東北本線（豊原〜仙台）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_otsuko",
+    "to_station_id": "jre_nakoso",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nakoso",
+    "to_station_id": "jre_ueda",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.6,
+    "pseudo_km": 4.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ueda",
+    "to_station_id": "jre_izumi",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 7.2,
+    "pseudo_km": 7.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_izumi",
+    "to_station_id": "jre_yumoto",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 6.5,
+    "pseudo_km": 6.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yumoto",
+    "to_station_id": "jre_uchigo",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 3.5,
+    "pseudo_km": 3.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_uchigo",
+    "to_station_id": "jre_iwaki",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_iwaki",
+    "to_station_id": "jre_kusano",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 5.4,
+    "pseudo_km": 5.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kusano",
+    "to_station_id": "jre_yotsukura",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yotsukura",
+    "to_station_id": "jre_hisanohama",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.8,
+    "pseudo_km": 4.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hisanohama",
+    "to_station_id": "jre_suetsugi",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 3.6,
+    "pseudo_km": 3.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_suetsugi",
+    "to_station_id": "jre_hirono",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.8,
+    "pseudo_km": 4.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hirono",
+    "to_station_id": "jre_jvillage",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 3.5,
+    "pseudo_km": 3.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_jvillage",
+    "to_station_id": "jre_kido",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 1.9,
+    "pseudo_km": 1.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kido",
+    "to_station_id": "jre_tatsuta",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tatsuta",
+    "to_station_id": "jre_tomioka",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 6.9,
+    "pseudo_km": 6.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tomioka",
+    "to_station_id": "jre_yonomori",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 5.2,
+    "pseudo_km": 5.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yonomori",
+    "to_station_id": "jre_ono_fukushima",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ono_fukushima",
+    "to_station_id": "jre_futaba",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 5.8,
+    "pseudo_km": 5.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_futaba",
+    "to_station_id": "jre_namie",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_namie",
+    "to_station_id": "jre_momouchi",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_momouchi",
+    "to_station_id": "jre_odaka",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4,
+    "pseudo_km": 4,
+    "line_category": "KANSEN",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_odaka",
+    "to_station_id": "jre_iwakiota",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_iwakiota",
+    "to_station_id": "jre_haranomachi",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_haranomachi",
+    "to_station_id": "jre_kashima",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 7.5,
+    "pseudo_km": 7.5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_kashima",
+    "to_station_id": "jre_nittaki",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 6.7,
+    "pseudo_km": 6.7,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_nittaki",
+    "to_station_id": "jre_soma",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 5.9,
+    "pseudo_km": 5.9,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_soma",
+    "to_station_id": "jre_komagamine",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.4,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_komagamine",
+    "to_station_id": "jre_shinchi",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.2,
+    "pseudo_km": 4.2,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_shinchi",
+    "to_station_id": "jre_sakamoto",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 5.5,
+    "pseudo_km": 5.5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_sakamoto",
+    "to_station_id": "jre_yamashita",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.9,
+    "pseudo_km": 4.9,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_yamashita",
+    "to_station_id": "jre_hamayoshida",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 4.2,
+    "pseudo_km": 4.2,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_hamayoshida",
+    "to_station_id": "jre_watari",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 5,
+    "pseudo_km": 5,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_watari",
+    "to_station_id": "jre_okuma",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 3.2,
+    "pseudo_km": 3.2,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_okuma",
+    "to_station_id": "jre_iwanuma",
+    "line_name": "常磐線（大津港〜岩沼）",
+    "operating_km": 5.3,
+    "pseudo_km": 5.3,
+    "line_category": "KANSEN",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_iwaki",
+    "to_station_id": "jre_akai",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 4.8,
+    "pseudo_km": 5.28,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_akai",
+    "to_station_id": "jre_ogawago",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 5.5,
+    "pseudo_km": 6.05,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ogawago",
+    "to_station_id": "jre_eda",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 8,
+    "pseudo_km": 8.8,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_eda",
+    "to_station_id": "jre_kawamae",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 8,
+    "pseudo_km": 8.8,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kawamae",
+    "to_station_id": "jre_natsui",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 10.4,
+    "pseudo_km": 11.44,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_natsui",
+    "to_station_id": "jre_ononiimachi",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.74,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ononiimachi",
+    "to_station_id": "jre_kanmata",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 6.5,
+    "pseudo_km": 7.15,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kanmata",
+    "to_station_id": "jre_sugaya",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.63,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_sugaya",
+    "to_station_id": "jre_ogoe",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.84,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_ogoe",
+    "to_station_id": "jre_iwakitokiwa",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.84,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwakitokiwa",
+    "to_station_id": "jre_funehiki",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 3.8,
+    "pseudo_km": 4.18,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_funehiki",
+    "to_station_id": "jre_kanameta",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 5.5,
+    "pseudo_km": 6.05,
+    "line_category": "CHIHOU",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_kanameta",
+    "to_station_id": "jre_miharu",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 5.7,
+    "pseudo_km": 6.27,
+    "line_category": "CHIHOU",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_miharu",
+    "to_station_id": "jre_mogi",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 6.1,
+    "pseudo_km": 6.71,
+    "line_category": "CHIHOU",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_mogi",
+    "to_station_id": "jre_koriyama",
+    "line_name": "磐越東線（いわき〜郡山）",
+    "operating_km": 5.8,
+    "pseudo_km": 6.38,
+    "line_category": "CHIHOU",
+    "suica_area": "SENDAI"
+  },
+  {
+    "from_station_id": "jre_shimonomiya",
+    "to_station_id": "jre_yamatsuriyama",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 4.9,
+    "pseudo_km": 5.39,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yamatsuriyama",
+    "to_station_id": "jre_higashidate",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 4.1,
+    "pseudo_km": 4.51,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_higashidate",
+    "to_station_id": "jre_minamiishii",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 2.8,
+    "pseudo_km": 3.08,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_minamiishii",
+    "to_station_id": "jre_iwakiishii",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 1.1,
+    "pseudo_km": 1.21,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwakiishii",
+    "to_station_id": "jre_iwakihanawa",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 6.4,
+    "pseudo_km": 7.04,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwakihanawa",
+    "to_station_id": "jre_chikatsu",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 5.1,
+    "pseudo_km": 5.61,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_chikatsu",
+    "to_station_id": "jre_nakatoyo",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 2.4,
+    "pseudo_km": 2.64,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_nakatoyo",
+    "to_station_id": "jre_iwakitanakura",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.87,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwakitanakura",
+    "to_station_id": "jre_iwakiasakawa",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 6.5,
+    "pseudo_km": 7.15,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwakiasakawa",
+    "to_station_id": "jre_satoshiraishi",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 3,
+    "pseudo_km": 3.3,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_satoshiraishi",
+    "to_station_id": "jre_iwakiishikawa",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 5.3,
+    "pseudo_km": 5.83,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwakiishikawa",
+    "to_station_id": "jre_nogisawa",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 4.8,
+    "pseudo_km": 5.28,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_nogisawa",
+    "to_station_id": "jre_kawabeoki",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 2.5,
+    "pseudo_km": 2.75,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kawabeoki",
+    "to_station_id": "jre_izumigo",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.97,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_izumigo",
+    "to_station_id": "jre_kawahigashi",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 6.9,
+    "pseudo_km": 7.59,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kawahigashi",
+    "to_station_id": "jre_oshioe",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 3.8,
+    "pseudo_km": 4.18,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_oshioe",
+    "to_station_id": "jre_yatagawa",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 2.9,
+    "pseudo_km": 3.19,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yatagawa",
+    "to_station_id": "jre_iwakimoriyama",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 3.2,
+    "pseudo_km": 3.52,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwakimoriyama",
+    "to_station_id": "jre_asakanagamori",
+    "line_name": "水郡線（下野宮〜安積永盛）",
+    "operating_km": 5.4,
+    "pseudo_km": 5.94,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
   }
 ]
