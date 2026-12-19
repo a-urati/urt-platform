@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "description": "JR東日本公式時刻表等の一次ソースで営業キロが正常と確認済みの警告抑止リスト。operating_km変更または直線距離0.15km超の変動で自動失効します。",
+  "segments": [],
+  "station_coord_offsets": [
+    {
+      "station_id": "jre_musashinakahara",
+      "baseline_mlit_lat": 35.58018,
+      "baseline_mlit_lng": 139.64284,
+      "verified_at": "2026-12-19",
+      "reason": "初期関東定義の手入力座標とMLIT駅中心座標の既存オフセット（移転なし）"
+    },
+    {
+      "station_id": "jre_nishikunitachi",
+      "baseline_mlit_lat": 35.69427,
+      "baseline_mlit_lng": 139.42376,
+      "verified_at": "2026-12-19",
+      "reason": "初期関東定義の手入力座標とMLIT駅中心座標の既存オフセット（移転なし）"
+    },
+    {
+      "station_id": "jre_inaginaganuma",
+      "baseline_mlit_lat": 35.64461,
+      "baseline_mlit_lng": 139.50184,
+      "verified_at": "2026-12-19",
+      "reason": "初期関東定義の手入力座標とMLIT駅中心座標の既存オフセット（移転なし）"
+    }
+  ]
+}

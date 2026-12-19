@@ -10,8 +10,26 @@ on:
     paths:
       - 'packages/trp/**'
   schedule:
-    - cron: '0 0 * * 1' # 毎週月曜 09:00 JST
+    # 毎日 09:00 JST (00:00 UTC)
+    # 通常日: 緊急監視＋3日未対応リマインド / 毎月1日(JST): 月次定期通告も同時発行
+    - cron: '0 0 * * *'
+  workflow_run:
+    workflows: ['Build National Rail Stations Dataset']
+    types: [completed]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: '監査モード (auto=1日のみ月次 / daily=緊急のみ / monthly=月次レポート強制発行)'
+        type: choice
+        default: monthly
+        options:
+          - auto
+          - daily
+          - monthly
+      dry_run:
+        description: 'Issueを作成/更新せずJob Summaryのみ出力'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -19,9 +37,12 @@ permissions:
 
 jobs:
   verify-graph:
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch origin/data branch for MLIT audit
+        run: git fetch --depth=1 origin data:refs/remotes/origin/data || true
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -29,52 +50,171 @@ jobs:
       - run: npx tsc --noEmit -p packages/trp/tsconfig.json
       - run: npm run verify:trp-fares
 
-  monitor-fare-revision:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+  maintenance-monitor:
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch origin/data branch for MLIT audit
+        run: git fetch --depth=1 origin data:refs/remotes/origin/data || true
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check JR East primary fare table
-        id: check
-        continue-on-error: true
+      - run: npm ci
+      - name: Run TRP maintenance audit
         run: |
-          set +e
-          node packages/trp/scripts/check_fare_revision.ts --report=/tmp/trp_rev_report.json
-          CODE=$?
-          echo "exit_code=$CODE" >> "$GITHUB_OUTPUT"
-          if [ "$CODE" -eq 1 ]; then exit 1; fi
+          node packages/trp/scripts/audit_trp_maintenance.ts \
+            --report-out=/tmp/trp_audit_report.md \
+            --json-out=/tmp/trp_audit_summary.json
+          cat /tmp/trp_audit_report.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Open GitHub Issue on revision alert
-        if: steps.check.outputs.exit_code == '2'
+      - name: Sync GitHub Issues (Urgent + Monthly)
+        if: ${{ inputs.dry_run != true }}
         uses: actions/github-script@v7
+        env:
+          AUDIT_MODE: ${{ inputs.mode || 'auto' }}
         with:
           script: |
             const fs = require('fs');
-            const r = JSON.parse(fs.readFileSync('/tmp/trp_rev_report.json', 'utf8'));
-            const title = `[TRP] JR東日本 運賃表の変化・改定候補を検知 (${r.revision})`;
-            const existing = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+            const summary = JSON.parse(fs.readFileSync('/tmp/trp_audit_summary.json', 'utf8'));
+            const reportMd = fs.readFileSync('/tmp/trp_audit_report.md', 'utf8');
+            const { owner, repo } = context.repo;
+
+            const nowJst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+            const yyyy = nowJst.getUTCFullYear();
+            const mm = String(nowJst.getUTCMonth() + 1).padStart(2, '0');
+            const dd = String(nowJst.getUTCDate()).padStart(2, '0');
+            const dateJst = `${yyyy}-${mm}-${dd}`;
+            const ymJst = `${yyyy}-${mm}`;
+            const isFirstOfMonthJst = nowJst.getUTCDate() === 1;
+
+            const ensureLabel = async (name, color, description) => {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name });
+              } catch {
+                await github.rest.issues.createLabel({ owner, repo, name, color, description });
+              }
+            };
+
+            await ensureLabel('trp-urgent', 'd93f0b', 'TRP 緊急対応（約款改定・MLIT変化・監査エラー）');
+            await ensureLabel('trp-monthly', '0075ca', 'TRP 月次定期監査レポート');
+            await ensureLabel('trp-action-required', 'fbca04', 'TRP 目視確認またはデータ更新が必要');
+            await ensureLabel('trp-healthy', '0e8a16', 'TRP 定期監査で異常なし');
+
+            // 層1: 緊急通達（即時起票・差分更新・3日未対応リマインド・解消時自動クローズ）
+            const openUrgents = await github.rest.issues.listForRepo({
+              owner,
+              repo,
               state: 'open',
+              labels: 'trp-urgent',
+              per_page: 20,
             });
-            if (existing.data.some((i) => i.title === title)) return;
-            const body = [
-              `公式運賃表 (${r.sourceUrl}) の定期監視で変化を検知しました。`,
-              '',
-              '### 検知内容',
-              ...r.alerts.map((a) => `- ${a}`),
-              '',
-              '### 対応手順',
-              '1. JR東日本の公式運賃表および特定区間一覧を確認する',
-              '2. `packages/trp/data/fare_tables.json` の `revision` と運賃表を更新する（D1の既存検定データは `WHERE fare_revision = ?` により自動的に「要再検定」へ移行します）',
-              '3. `npm run verify:trp-fares` を更新・通過させ、`trp-web` を再デプロイする',
-            ].join('\n');
-            await github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title,
-              body,
-            });
+            const existingUrgent = openUrgents.data[0];
+
+            if (summary.hasUrgent) {
+              const fpMarker = `<!-- trp-urgent-fp:${summary.urgentFingerprint} -->`;
+              if (!existingUrgent) {
+                await github.rest.issues.create({
+                  owner,
+                  repo,
+                  title: `🚨 [TRP-URGENT] JR東日本データ・約款の緊急変化を検知 (${dateJst})`,
+                  body: reportMd,
+                  labels: ['trp-urgent'],
+                });
+              } else {
+                const bodyText = existingUrgent.body || '';
+                const sameFp = bodyText.includes(fpMarker);
+                if (!sameFp) {
+                  await github.rest.issues.update({
+                    owner,
+                    repo,
+                    issue_number: existingUrgent.number,
+                    body: reportMd,
+                  });
+                  await github.rest.issues.createComment({
+                    owner,
+                    repo,
+                    issue_number: existingUrgent.number,
+                    body: `🔄 **検知内容が更新されました (${dateJst})**\n最新のレポートを本文へ反映しました。内容をご確認ください。`,
+                  });
+                } else {
+                  const ageMs = Date.now() - Date.parse(existingUrgent.updated_at);
+                  const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+                  if (ageMs >= threeDaysMs) {
+                    await github.rest.issues.createComment({
+                      owner,
+                      repo,
+                      issue_number: existingUrgent.number,
+                      body: `⏰ **[未対応リマインド] (${dateJst})**\n緊急検知が 3 日以上未解消の状態です。本文のチェックリストを確認してください。`,
+                    });
+                  }
+                }
+              }
+            } else if (existingUrgent) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existingUrgent.number,
+                body: `✅ **緊急検知事項がすべて解消されました (${dateJst})**\n自動クローズします。`,
+              });
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: existingUrgent.number,
+                state: 'closed',
+                state_reason: 'completed',
+              });
+            }
+
+            // 層2: 月次定期通告（毎月1日 JST または手動 monthly 指定時）
+            const mode = process.env.AUDIT_MODE || 'auto';
+            const shouldPublishMonthly =
+              mode === 'monthly' || (mode === 'auto' && context.eventName === 'schedule' && isFirstOfMonthJst);
+
+            if (shouldPublishMonthly) {
+              const monthlyIssues = await github.rest.issues.listForRepo({
+                owner,
+                repo,
+                state: 'all',
+                labels: 'trp-monthly',
+                per_page: 20,
+              });
+              const alreadyPublished = monthlyIssues.data.some((i) => i.title.includes(`[TRP-MONTHLY] ${ymJst}`));
+
+              if (!alreadyPublished) {
+                if (summary.hasActionRequired) {
+                  const warnTotal =
+                    summary.counts.kmWarnings +
+                    summary.counts.graphErrors +
+                    summary.counts.yakkanAlerts +
+                    summary.counts.mlitNew +
+                    summary.counts.mlitVanished +
+                    summary.counts.mlitShifted;
+                  await github.rest.issues.create({
+                    owner,
+                    repo,
+                    title: `⚠️ [TRP-MONTHLY] ${ymJst} TRP 定期監査レポート（要確認 ${warnTotal}件）`,
+                    body: reportMd,
+                    labels: ['trp-monthly', 'trp-action-required'],
+                  });
+                } else {
+                  const created = await github.rest.issues.create({
+                    owner,
+                    repo,
+                    title: `✅ [TRP-MONTHLY] ${ymJst} TRP 定期監査レポート（異常なし）`,
+                    body: reportMd,
+                    labels: ['trp-monthly', 'trp-healthy'],
+                  });
+                  await github.rest.issues.update({
+                    owner,
+                    repo,
+                    issue_number: created.data.number,
+                    state: 'closed',
+                    state_reason: 'completed',
+                  });
+                }
+              }
+            }

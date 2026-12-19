@@ -15,7 +15,8 @@
     "import:trp-stops": "npm run import:stops --workspace=packages/trp",
     "verify:trp-fares": "npm run verify:fares --workspace=packages/trp",
     "seed:trp-local": "wrangler d1 execute ntf-db --local --file=packages/trp/data/sync_trp_catalog.sql --config packages/trp/wrangler.jsonc --persist-to .wrangler/state",
-    "check:trp-revision": "npm run check:revision --workspace=packages/trp"
+    "check:trp-revision": "npm run check:revision --workspace=packages/trp",
+    "audit:trp-maintenance": "npm run audit:maintenance --workspace=packages/trp"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
