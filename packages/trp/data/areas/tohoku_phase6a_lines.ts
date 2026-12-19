@@ -39,7 +39,7 @@ export const TOHOKU_PHASE6A_JR_LINES: AreaLineDef[] = [
         "kmFromPrev": 3.4,
         "hub": 1,
         "suicaAreas": [
-          "SENDAI"
+          "NONE"
         ],
         "suicaAreaFromPrev": "NONE"
       },
@@ -49,28 +49,44 @@ export const TOHOKU_PHASE6A_JR_LINES: AreaLineDef[] = [
         "kana": "しらかわ",
         "pref": "07",
         "kmFromPrev": 2.8,
-        "hub": 1
+        "hub": 1,
+        "suicaAreas": [
+          "NONE"
+        ],
+        "suicaAreaFromPrev": "NONE"
       },
       {
         "id": "jre_kutano",
         "name": "久田野",
         "kana": "くたの",
         "pref": "07",
-        "kmFromPrev": 4.7
+        "kmFromPrev": 4.7,
+        "suicaAreas": [
+          "NONE"
+        ],
+        "suicaAreaFromPrev": "NONE"
       },
       {
         "id": "jre_izumizaki",
         "name": "泉崎",
         "kana": "いずみざき",
         "pref": "07",
-        "kmFromPrev": 4.5
+        "kmFromPrev": 4.5,
+        "suicaAreas": [
+          "NONE"
+        ],
+        "suicaAreaFromPrev": "NONE"
       },
       {
         "id": "jre_yabuki",
         "name": "矢吹",
         "kana": "やぶき",
         "pref": "07",
-        "kmFromPrev": 6
+        "kmFromPrev": 6,
+        "suicaAreas": [
+          "SENDAI"
+        ],
+        "suicaAreaFromPrev": "NONE"
       },
       {
         "id": "jre_kagamiishi",
