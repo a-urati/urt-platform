@@ -289,9 +289,9 @@ const suicaPairChecks = [
   { fromId: 'jre_mito', toId: 'jre_namie', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '常磐線 首都圏Suica北端(水戸-浪江)' },
   { fromId: 'jre_namie', toId: 'jre_odaka', ok: false, hasNon: true, cross: true, over200: false, req: ['PATH_NON_SUICA', 'CROSSES_AREA'], memo: '実路線 常磐線 首都圏(浪江)⇔仙台(小高)エリア跨ぎ(8.9km)' },
   { fromId: 'jre_sendai', toId: 'jre_odaka', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '常磐線 仙台Suica一部対応駅(仙台-小高)' },
-  { fromId: 'jre_sendai', toId: 'jre_iwakiota', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '常磐線 通過可区間上の非対応駅(磐城太田)' },
+  { fromId: 'jre_sendai', toId: 'jre_iwakiota', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '常磐線 仙台Suica全駅対応区間(仙台-磐城太田・別表第2号)' },
   { fromId: 'jre_koriyama', toId: 'jre_funehiki', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '磐越東線 仙台Suica一部対応駅(郡山-船引)' },
-  { fromId: 'jre_koriyama', toId: 'jre_mogi', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '磐越東線 通過可区間上の非対応駅(舞木)' },
+  { fromId: 'jre_koriyama', toId: 'jre_mogi', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '磐越東線 仙台Suica全駅対応区間(郡山-舞木・別表第2号)' },
   { fromId: 'jre_iwaki', toId: 'jre_koriyama', ok: false, hasNon: true, cross: true, over200: false, req: ['PATH_NON_SUICA', 'CROSSES_AREA'], memo: '実路線 磐越東線 首都圏(いわき)⇔仙台(郡山)エリア跨ぎ(85.6km)' },
   { fromId: 'jre_hitachidaigo', toId: 'jre_asakanagamori', ok: false, hasNon: true, cross: true, over200: false, req: ['PATH_NON_SUICA', 'CROSSES_AREA'], memo: '実路線 水郡線 首都圏(常陸大子)⇔仙台(安積永盛)エリア跨ぎ(81.9km)' },
   // 第6陣6B（仙台圏・宮城：東北本線北側・利府支線・仙石東北ライン接続線・仙山線・仙石線・石巻線・気仙沼線）
@@ -309,6 +309,23 @@ const suicaPairChecks = [
   { fromId: 'jre_kogota', toId: 'jre_onagawa', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '石巻線 非対応区間(小牛田-女川)' },
   { fromId: 'jre_ishinomaki', toId: 'jre_onagawa', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '石巻線 非対応区間(石巻-女川)' },
   { fromId: 'jre_maeyachi', toId: 'jre_yanaizu', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '気仙沼線 全区間非対応(前谷地-柳津)' },
+  // 6B 石巻線 別表第2号の2（小牛田-石巻 通過可・中間駅非対応）
+  { fromId: 'jre_kogota', toId: 'jre_ishinomaki', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '石巻線 小牛田-石巻通過可区間(別表第2号の2)' },
+  { fromId: 'jre_kogota', toId: 'jre_wakuya', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '石巻線 通過可区間上の非対応駅(涌谷)' },
+  // 第6陣6C（山形・陸羽：奥羽本線 福島-院内・左沢線・陸羽東線・陸羽西線）
+  { fromId: 'jre_kaminoyamaonsen', toId: 'jre_murayama', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '奥羽本線 仙台Suica全駅対応区間(かみのやま温泉-村山)' },
+  { fromId: 'jre_fukushima', toId: 'jre_yamagata', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '奥羽本線 通過可区間経由(福島-山形・別表第2号の2)' },
+  { fromId: 'jre_fukushima', toId: 'jre_yonezawa', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '奥羽本線 通過可区間上の非対応駅(米沢)' },
+  { fromId: 'jre_yamagata', toId: 'jre_shinjo', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '奥羽本線 通過可区間上の非対応駅(新庄)' },
+  { fromId: 'jre_yamagata', toId: 'jre_innai', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '奥羽本線 新庄以北非対応(院内)' },
+  { fromId: 'jre_yamagata', toId: 'jre_sagae', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '左沢線 仙台Suica全駅対応区間(山形-寒河江)' },
+  { fromId: 'jre_yamagata', toId: 'jre_aterazawa', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '左沢線 寒河江以西非対応(左沢)' },
+  { fromId: 'jre_kogota', toId: 'jre_furukawa', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '陸羽東線 仙台Suica全駅対応区間(小牛田-古川)' },
+  { fromId: 'jre_kogota', toId: 'jre_narukoonsen', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '陸羽東線 仙台Suica一部対応駅(小牛田-鳴子温泉)' },
+  { fromId: 'jre_kogota', toId: 'jre_iwadeyama', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '陸羽東線 通過可区間上の非対応駅(岩出山)' },
+  { fromId: 'jre_murayama', toId: 'jre_narukoonsen', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '奥羽+陸羽東線 通過可区間連続経由(村山-新庄-鳴子温泉)' },
+  { fromId: 'jre_shinjo', toId: 'jre_amarume', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '陸羽西線 全区間非対応(新庄-余目)' },
+  { fromId: 'jre_yamagata', toId: 'jre_amarume', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '奥羽+陸羽西線 非対応区間進入(山形-余目)' },
 ];
 for (const sc of suicaPairChecks) {
   const pair = getPairBase(sc.fromId, sc.toId);

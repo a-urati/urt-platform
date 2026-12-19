@@ -696,7 +696,8 @@ export const TOHOKU_PHASE6B_JR_LINES: AreaLineDef[] = [
         "kana": "かみわくや",
         "pref": "04",
         "kmFromPrev": 3.5,
-        "pseudoKmFromPrev": 3.85
+        "pseudoKmFromPrev": 3.85,
+        "suicaAreaFromPrev": "SENDAI"
       },
       {
         "id": "jre_wakuya",
@@ -704,7 +705,8 @@ export const TOHOKU_PHASE6B_JR_LINES: AreaLineDef[] = [
         "kana": "わくや",
         "pref": "04",
         "kmFromPrev": 2.7,
-        "pseudoKmFromPrev": 2.97
+        "pseudoKmFromPrev": 2.97,
+        "suicaAreaFromPrev": "SENDAI"
       },
       {
         "id": "jre_maeyachi",
@@ -713,7 +715,8 @@ export const TOHOKU_PHASE6B_JR_LINES: AreaLineDef[] = [
         "pref": "04",
         "kmFromPrev": 6.6,
         "pseudoKmFromPrev": 7.26,
-        "hub": 1
+        "hub": 1,
+        "suicaAreaFromPrev": "SENDAI"
       },
       {
         "id": "jre_kakeyama",
@@ -721,7 +724,8 @@ export const TOHOKU_PHASE6B_JR_LINES: AreaLineDef[] = [
         "kana": "かけやま",
         "pref": "04",
         "kmFromPrev": 4.3,
-        "pseudoKmFromPrev": 4.73
+        "pseudoKmFromPrev": 4.73,
+        "suicaAreaFromPrev": "SENDAI"
       },
       {
         "id": "jre_kanomata",
@@ -729,7 +733,8 @@ export const TOHOKU_PHASE6B_JR_LINES: AreaLineDef[] = [
         "kana": "かのまた",
         "pref": "04",
         "kmFromPrev": 4.1,
-        "pseudoKmFromPrev": 4.51
+        "pseudoKmFromPrev": 4.51,
+        "suicaAreaFromPrev": "SENDAI"
       },
       {
         "id": "jre_sobanokami",
@@ -737,7 +742,8 @@ export const TOHOKU_PHASE6B_JR_LINES: AreaLineDef[] = [
         "kana": "そばのかみ",
         "pref": "04",
         "kmFromPrev": 2.5,
-        "pseudoKmFromPrev": 2.75
+        "pseudoKmFromPrev": 2.75,
+        "suicaAreaFromPrev": "SENDAI"
       },
       {
         "id": "jre_ishinomaki",
@@ -746,7 +752,8 @@ export const TOHOKU_PHASE6B_JR_LINES: AreaLineDef[] = [
         "pref": "04",
         "kmFromPrev": 4.2,
         "pseudoKmFromPrev": 4.62,
-        "hub": 1
+        "hub": 1,
+        "suicaAreaFromPrev": "SENDAI"
       },
       {
         "id": "jre_rikuzeninai",

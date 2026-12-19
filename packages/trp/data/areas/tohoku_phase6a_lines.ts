@@ -587,7 +587,10 @@ export const TOHOKU_PHASE6A_JR_LINES: AreaLineDef[] = [
         "kana": "いわきおおた",
         "pref": "07",
         "kmFromPrev": 4.9,
-        "suicaAreaFromPrev": "SENDAI"
+        "suicaAreaFromPrev": "SENDAI",
+        "suicaAreas": [
+          "SENDAI"
+        ]
       },
       {
         "id": "jre_haranomachi",
@@ -845,7 +848,10 @@ export const TOHOKU_PHASE6A_JR_LINES: AreaLineDef[] = [
         "pref": "07",
         "kmFromPrev": 5.5,
         "pseudoKmFromPrev": 6.05,
-        "suicaAreaFromPrev": "SENDAI"
+        "suicaAreaFromPrev": "SENDAI",
+        "suicaAreas": [
+          "SENDAI"
+        ]
       },
       {
         "id": "jre_miharu",
@@ -867,7 +873,10 @@ export const TOHOKU_PHASE6A_JR_LINES: AreaLineDef[] = [
         "pref": "07",
         "kmFromPrev": 6.1,
         "pseudoKmFromPrev": 6.71,
-        "suicaAreaFromPrev": "SENDAI"
+        "suicaAreaFromPrev": "SENDAI",
+        "suicaAreas": [
+          "SENDAI"
+        ]
       },
       {
         "id": "jre_koriyama",
