@@ -73,8 +73,8 @@
     "source_id": "bus_yokohama_city",
     "operator_name": "横浜市営バス",
     "pref_code": "14",
-    "gtfs_url": "https://api-public.odpt.org/api/v4/files/YokohamaMunicipal/data/YokohamaMunicipalBus-GTFS.zip",
-    "requires_odpt_token": false
+    "gtfs_url": "https://api.odpt.org/api/v4/files/odpt/YokohamaMunicipal/Bus.zip?date=current",
+    "requires_odpt_token": true
   },
   {
     "source_id": "bus_sotetsu",

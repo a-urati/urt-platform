@@ -9,6 +9,7 @@ export interface NtfStopJson {
   type: 'bus';
   name: string;
   line_name: string;
+  operator_name: string;
   platform_code: string;
   pref_code: string;
   muni_code: string;
@@ -29,14 +30,66 @@ const PRIORITY_MUNIS = new Set([
 
 const sha16 = (s: string) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 
-const parseCsv = (raw: string): Record<string, string>[] => {
-  const lines = raw.replace(/^﻿/, '').split(/?
-/).filter(Boolean);
-  if (lines.length < 2) return [];
-  const split = (l: string) =>
-    (l.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) ?? []).map((v) => v.replace(/^"|"$/g, '').trim());
-  const headers = split(lines[0]);
-  return lines.slice(1).map((l) => Object.fromEntries(headers.map((h, i) => [h, split(l)[i] ?? ''])));
+// RFC4180 準拠の CSV パーサー（ダブルクォート・空列・BOM 対応）
+export const parseCsv = (raw: string): Record<string, string>[] => {
+  const clean = raw.replace(/^\uFEFF/, '');
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    const next = clean[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field);
+        field = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+
+  if (rows.length < 2) return [];
+  const headers = rows[0].map((h) => h.trim());
+  return rows
+    .slice(1)
+    .filter((r) => r.length > 1 || (r.length === 1 && r[0].trim() !== ''))
+    .map((r) => {
+      const obj: Record<string, string> = {};
+      headers.forEach((h, idx) => {
+        obj[h] = (r[idx] ?? '').trim();
+      });
+      return obj;
+    });
 };
 
 export const convertGtfsToNtf = (
@@ -50,34 +103,53 @@ export const convertGtfsToNtf = (
   const routes = fs.existsSync(path.join(gtfsDir, 'routes.txt'))
     ? parseCsv(fs.readFileSync(path.join(gtfsDir, 'routes.txt'), 'utf8'))
     : [];
-  const routeSample = routes.slice(0, 5).map((r) => r.route_short_name || r.route_long_name).filter(Boolean).join('・');
+  const routeSample = routes
+    .slice(0, 5)
+    .map((r) => r.route_short_name || r.route_long_name)
+    .filter(Boolean)
+    .join('・');
   const lineName = routeSample ? `${operatorName}（${routeSample}ほか）` : operatorName;
+  const seenIds = new Set<string>();
 
-  return stops.flatMap((s) => {
+  const result = stops.flatMap((s): NtfStopJson[] => {
     if (s.location_type && s.location_type !== '0') return [];
+    const id = s.stop_id;
+    const name = s.stop_name;
     const lat = Number(s.stop_lat);
     const lng = Number(s.stop_lon);
+    if (!id || !name || !Number.isFinite(lat) || !Number.isFinite(lng) || lat === 0 || lng === 0) return [];
+    if (seenIds.has(id)) return [];
+    seenIds.add(id);
+
     const muni_code = resolveMuni(lat, lng);
     if (!muni_code || (filterPriorityOnly && !PRIORITY_MUNIS.has(muni_code))) return [];
     const platform_code = s.platform_code || s.stop_desc || '';
-    const stop_id = `${sourceId}_${s.stop_id}`;
+    const pref_code = muni_code.slice(0, 2);
+    const stop_id = `${sourceId}_${id}`;
+    const latFixed = Number(lat.toFixed(6));
+    const lngFixed = Number(lng.toFixed(6));
+
     return [{
-      id: s.stop_id,
+      id,
       stop_id,
       source_id: sourceId,
       type: 'bus',
-      name: s.stop_name,
+      name,
       line_name: lineName,
+      operator_name: operatorName,
       platform_code,
-      pref_code: muni_code.slice(0, 2),
+      pref_code,
       muni_code,
-      lat,
-      lng,
-      row_hash: sha16(`${s.stop_name}|${lineName}|${platform_code}|${muni_code.slice(0, 2)}|${muni_code}|${lat.toFixed(5)}|${lng.toFixed(5)}`),
+      lat: latFixed,
+      lng: lngFixed,
+      row_hash: sha16(`${name}|${lineName}|${operatorName}|${platform_code}|${pref_code}|${muni_code}|${latFixed.toFixed(5)}|${lngFixed.toFixed(5)}`),
       source_type: 'gtfs',
       has_timetable: 0,
     }];
   });
+
+  result.sort((a, b) => a.id.localeCompare(b.id));
+  return result;
 };
 
 export const mergeP11Fallback = (
@@ -96,8 +168,10 @@ export const mergeP11Fallback = (
     if (!muni_code || !name || seen.has(`${muni_code}:${name}`)) return [];
     if (filterPriorityOnly && !PRIORITY_MUNIS.has(muni_code)) return [];
     const line_name = [p.P11_003, p.P11_004].filter(Boolean).join(' ') || '路線バス';
+    const operator_name = String(p.P11_003 ?? '');
     const rawId = `${muni_code}_${idx}`;
     const stop_id = `p11_${rawId}`;
+    const pref_code = muni_code.slice(0, 2);
     return [{
       id: rawId,
       stop_id,
@@ -105,12 +179,13 @@ export const mergeP11Fallback = (
       type: 'bus',
       name,
       line_name,
+      operator_name,
       platform_code: '',
-      pref_code: muni_code.slice(0, 2),
+      pref_code,
       muni_code,
       lat: Number(lat),
       lng: Number(lng),
-      row_hash: sha16(`${name}|${line_name}||${muni_code.slice(0, 2)}|${muni_code}|${Number(lat).toFixed(5)}|${Number(lng).toFixed(5)}`),
+      row_hash: sha16(`${name}|${line_name}|${operator_name}||${pref_code}|${muni_code}|${Number(lat).toFixed(5)}|${Number(lng).toFixed(5)}`),
       source_type: 'p11',
       has_timetable: 0,
     }];
@@ -120,15 +195,13 @@ export const mergeP11Fallback = (
 
 export const exportArtifacts = (rows: NtfStopJson[], outJsonPath: string, outSqlPath?: string) => {
   fs.mkdirSync(path.dirname(outJsonPath), { recursive: true });
-  fs.writeFileSync(outJsonPath, JSON.stringify(rows, null, 2), 'utf8');
+  fs.writeFileSync(outJsonPath, JSON.stringify(rows, null, 2) + '\n', 'utf8');
   if (!outSqlPath) return;
   const esc = (v: string) => `'${v.replace(/'/g, "''")}'`;
   const stmts = rows.map(
     (r) =>
-      `INSERT INTO stops (stop_id,source_id,type,name,line_name,platform_code,pref_code,muni_code,lat,lng,row_hash,source_type,has_timetable,is_active,updated_at) VALUES (${esc(r.stop_id)},${esc(r.source_id)},'bus',${esc(r.name)},${esc(r.line_name)},${esc(r.platform_code)},${esc(r.pref_code)},${esc(r.muni_code)},${r.lat},${r.lng},${esc(r.row_hash)},${esc(r.source_type)},${r.has_timetable},1,datetime('now')) ON CONFLICT(stop_id) DO UPDATE SET name=excluded.name,line_name=excluded.line_name,platform_code=excluded.platform_code,row_hash=excluded.row_hash,has_timetable=MAX(stops.has_timetable,excluded.has_timetable),is_active=1,updated_at=datetime('now');`
+      `INSERT INTO stops (stop_id,source_id,type,name,line_name,operator_name,platform_code,pref_code,muni_code,lat,lng,row_hash,source_type,has_timetable,is_active,updated_at) VALUES (${esc(r.stop_id)},${esc(r.source_id)},'bus',${esc(r.name)},${esc(r.line_name)},${esc(r.operator_name)},${esc(r.platform_code)},${esc(r.pref_code)},${esc(r.muni_code)},${r.lat},${r.lng},${esc(r.row_hash)},${esc(r.source_type)},${r.has_timetable},1,datetime('now')) ON CONFLICT(stop_id) DO UPDATE SET name=excluded.name,line_name=excluded.line_name,operator_name=excluded.operator_name,platform_code=excluded.platform_code,row_hash=excluded.row_hash,has_timetable=MAX(stops.has_timetable,excluded.has_timetable),is_active=1,updated_at=datetime('now');`
   );
   fs.mkdirSync(path.dirname(outSqlPath), { recursive: true });
-  fs.writeFileSync(outSqlPath, ['BEGIN TRANSACTION;', ...stmts, 'COMMIT;'].join('
-') + '
-', 'utf8');
+  fs.writeFileSync(outSqlPath, ['BEGIN TRANSACTION;', ...stmts, 'COMMIT;'].join('\n') + '\n', 'utf8');
 };
