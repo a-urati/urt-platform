@@ -40,12 +40,12 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch origin/data branch for MLIT audit
         run: git fetch --depth=1 origin data:refs/remotes/origin/data || true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
       - run: npm ci
       - run: npx tsc --noEmit -p packages/trp/tsconfig.json
       - run: npm run verify:trp-fares
@@ -57,12 +57,12 @@ jobs:
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch origin/data branch for MLIT audit
         run: git fetch --depth=1 origin data:refs/remotes/origin/data || true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
       - run: npm ci
       - name: Run TRP maintenance audit
         run: |
@@ -73,7 +73,7 @@ jobs:
 
       - name: Sync GitHub Issues (Urgent + Monthly)
         if: ${{ inputs.dry_run != true }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           AUDIT_MODE: ${{ inputs.mode || 'auto' }}
         with:
