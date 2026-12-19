@@ -245,6 +245,17 @@ const suicaPairChecks = [
   { fromId: 'jre_niigata', toId: 'jre_kashiwazaki', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '越後・信越本線 一部対応駅(柏崎)' },
   { fromId: 'jre_niigata', toId: 'jre_izumozaki', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '越後線 柏崎-吉田間の非対応駅(出雲崎)' },
   { fromId: 'jre_minakami', toId: 'jre_ojiya', ok: false, hasNon: true, cross: true, over200: false, req: ['PATH_NON_SUICA', 'CROSSES_AREA'], memo: '実路線 首都圏(水上)⇔新潟(小千谷)エリア跨ぎ(90.3km)' },
+  // 第5陣5C（飯山・只見・磐越西・米坂：SENDAIエリア初導入＆仙台⇔新潟エリア跨ぎ）
+  { fromId: 'jre_koriyama', toId: 'jre_aizuwakamatsu', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '磐越西線 仙台Suica内(郡山-会津若松)' },
+  { fromId: 'jre_koriyama', toId: 'jre_kitakata', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '磐越西線 一部対応駅(喜多方)' },
+  { fromId: 'jre_koriyama', toId: 'jre_akogashima', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '磐越西線 通過可区間上の非対応駅(安子ヶ島)' },
+  { fromId: 'jre_koriyama', toId: 'jre_yamato_fukushima', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '磐越西線 喜多方以西非対応区間(山都)' },
+  { fromId: 'jre_niigata', toId: 'jre_gosen', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '信越・磐越西線 新潟Suica内(新潟-五泉)' },
+  { fromId: 'jre_niigata', toId: 'jre_saruwada', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '磐越西線 五泉以東非対応区間(猿和田)' },
+  { fromId: 'jre_kitakata', toId: 'jre_gosen', ok: false, hasNon: true, cross: true, over200: false, req: ['PATH_NON_SUICA', 'CROSSES_AREA'], memo: '実路線 仙台(喜多方)⇔新潟(五泉)エリア跨ぎ(84.5km)' },
+  { fromId: 'jre_echigokawaguchi', toId: 'jre_toyono', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '飯山線 全区間非対応' },
+  { fromId: 'jre_koide', toId: 'jre_aizuwakamatsu', ok: false, hasNon: true, cross: false, over200: false, req: ['SRC_NON_SUICA', 'PATH_NON_SUICA'], memo: '只見線 小出(非対応)->会津若松(仙台Suica)' },
+  { fromId: 'jre_sakamachi', toId: 'jre_yonezawa', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '米坂線 坂町(新潟Suica)->米沢(非対応)' },
 ];
 for (const sc of suicaPairChecks) {
   const pair = getPairBase(sc.fromId, sc.toId);
