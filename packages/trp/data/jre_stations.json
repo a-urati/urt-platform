@@ -11490,5 +11490,1552 @@
       "CAPITAL"
     ],
     "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shinanosakai",
+    "station_name": "信濃境",
+    "station_kana": "しなのさかい",
+    "pref_code": "20",
+    "muni_code": "20362",
+    "lat": 35.88505,
+    "lng": 138.27529,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_fujimi",
+    "station_name": "富士見",
+    "station_kana": "ふじみ",
+    "pref_code": "20",
+    "muni_code": "20362",
+    "lat": 35.91278,
+    "lng": 138.2363,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_suzurannosato",
+    "station_name": "すずらんの里",
+    "station_kana": "すずらんのさと",
+    "pref_code": "20",
+    "muni_code": "20362",
+    "lat": 35.93046,
+    "lng": 138.21181,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_aoyagi",
+    "station_name": "青柳",
+    "station_kana": "あおやぎ",
+    "pref_code": "20",
+    "muni_code": "20214",
+    "lat": 35.94257,
+    "lng": 138.19765,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_chino",
+    "station_name": "茅野",
+    "station_kana": "ちの",
+    "pref_code": "20",
+    "muni_code": "20214",
+    "lat": 35.99494,
+    "lng": 138.1518,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kamisuwa",
+    "station_name": "上諏訪",
+    "station_kana": "かみすわ",
+    "pref_code": "20",
+    "muni_code": "20206",
+    "lat": 36.0478,
+    "lng": 138.11601,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shimosuwa",
+    "station_name": "下諏訪",
+    "station_kana": "しもすわ",
+    "pref_code": "20",
+    "muni_code": "20361",
+    "lat": 36.07194,
+    "lng": 138.08616,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_okaya",
+    "station_name": "岡谷",
+    "station_kana": "おかや",
+    "pref_code": "20",
+    "muni_code": "20204",
+    "lat": 36.05617,
+    "lng": 138.04385,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_midoriko",
+    "station_name": "みどり湖",
+    "station_kana": "みどりこ",
+    "pref_code": "20",
+    "muni_code": "20215",
+    "lat": 36.09504,
+    "lng": 137.98105,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shiojiri",
+    "station_name": "塩尻",
+    "station_kana": "しおじり",
+    "pref_code": "20",
+    "muni_code": "20215",
+    "lat": 36.11571,
+    "lng": 137.94792,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kawagishi",
+    "station_name": "川岸",
+    "station_kana": "かわぎし",
+    "pref_code": "20",
+    "muni_code": "20204",
+    "lat": 36.03287,
+    "lng": 138.0219,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_tatsuno",
+    "station_name": "辰野",
+    "station_kana": "たつの",
+    "pref_code": "20",
+    "muni_code": "20382",
+    "lat": 35.98438,
+    "lng": 137.99692,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shinanokawashima",
+    "station_name": "信濃川島",
+    "station_kana": "しなのかわしま",
+    "pref_code": "20",
+    "muni_code": "20382",
+    "lat": 36.01389,
+    "lng": 137.97173,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_ono",
+    "station_name": "小野",
+    "station_kana": "おの",
+    "pref_code": "20",
+    "muni_code": "20215",
+    "lat": 36.04799,
+    "lng": 137.97081,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_nobeyama",
+    "station_name": "野辺山",
+    "station_kana": "のべやま",
+    "pref_code": "20",
+    "muni_code": "20305",
+    "lat": 35.95504,
+    "lng": 138.47442,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shinanokawakami",
+    "station_name": "信濃川上",
+    "station_kana": "しなのかわかみ",
+    "pref_code": "20",
+    "muni_code": "20304",
+    "lat": 35.97616,
+    "lng": 138.52684,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_sakuhirose",
+    "station_name": "佐久広瀬",
+    "station_kana": "さくひろせ",
+    "pref_code": "20",
+    "muni_code": "20305",
+    "lat": 36.004,
+    "lng": 138.51939,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_sakuuminokuchi",
+    "station_name": "佐久海ノ口",
+    "station_kana": "さくうみのくち",
+    "pref_code": "20",
+    "muni_code": "20305",
+    "lat": 36.02149,
+    "lng": 138.4906,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_umijiri",
+    "station_name": "海尻",
+    "station_kana": "うみじり",
+    "pref_code": "20",
+    "muni_code": "20305",
+    "lat": 36.04164,
+    "lng": 138.47352,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_matsubarako",
+    "station_name": "松原湖",
+    "station_kana": "まつばらこ",
+    "pref_code": "20",
+    "muni_code": "20303",
+    "lat": 36.06132,
+    "lng": 138.47071,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_koumi",
+    "station_name": "小海",
+    "station_kana": "こうみ",
+    "pref_code": "20",
+    "muni_code": "20303",
+    "lat": 36.08915,
+    "lng": 138.48315,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_managashi",
+    "station_name": "馬流",
+    "station_kana": "まながし",
+    "pref_code": "20",
+    "muni_code": "20303",
+    "lat": 36.1023,
+    "lng": 138.48596,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_takaiwa",
+    "station_name": "高岩",
+    "station_kana": "たかいわ",
+    "pref_code": "20",
+    "muni_code": "20309",
+    "lat": 36.11608,
+    "lng": 138.4774,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_yachiho",
+    "station_name": "八千穂",
+    "station_kana": "やちほ",
+    "pref_code": "20",
+    "muni_code": "20309",
+    "lat": 36.13387,
+    "lng": 138.47762,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kaize",
+    "station_name": "海瀬",
+    "station_kana": "かいぜ",
+    "pref_code": "20",
+    "muni_code": "20309",
+    "lat": 36.15609,
+    "lng": 138.48602,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_haguroshita",
+    "station_name": "羽黒下",
+    "station_kana": "はぐろした",
+    "pref_code": "20",
+    "muni_code": "20309",
+    "lat": 36.16667,
+    "lng": 138.48988,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_aonuma",
+    "station_name": "青沼",
+    "station_kana": "あおぬま",
+    "pref_code": "20",
+    "muni_code": "20217",
+    "lat": 36.18097,
+    "lng": 138.48925,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_usuda",
+    "station_name": "臼田",
+    "station_kana": "うすだ",
+    "pref_code": "20",
+    "muni_code": "20217",
+    "lat": 36.19364,
+    "lng": 138.48816,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_tatsuokajo",
+    "station_name": "龍岡城",
+    "station_kana": "たつおかじょう",
+    "pref_code": "20",
+    "muni_code": "20217",
+    "lat": 36.20391,
+    "lng": 138.49067,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_otabe",
+    "station_name": "太田部",
+    "station_kana": "おおたべ",
+    "pref_code": "20",
+    "muni_code": "20217",
+    "lat": 36.2201,
+    "lng": 138.48808,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_nakagomi",
+    "station_name": "中込",
+    "station_kana": "なかごみ",
+    "pref_code": "20",
+    "muni_code": "20217",
+    "lat": 36.23032,
+    "lng": 138.4795,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 1,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_namedzu",
+    "station_name": "滑津",
+    "station_kana": "なめづ",
+    "pref_code": "20",
+    "muni_code": "20217",
+    "lat": 36.23841,
+    "lng": 138.47513,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kitanakagomi",
+    "station_name": "北中込",
+    "station_kana": "きたなかごみ",
+    "pref_code": "20",
+    "muni_code": "20217",
+    "lat": 36.2553,
+    "lng": 138.47671,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_iwamurada",
+    "station_name": "岩村田",
+    "station_kana": "いわむらだ",
+    "pref_code": "20",
+    "muni_code": "20217",
+    "lat": 36.27459,
+    "lng": 138.47207,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_sakudaira",
+    "station_name": "佐久平",
+    "station_kana": "さくだいら",
+    "pref_code": "20",
+    "muni_code": "20217",
+    "lat": 36.27775,
+    "lng": 138.46281,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 1,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_nakasato",
+    "station_name": "中佐都",
+    "station_kana": "なかさと",
+    "pref_code": "20",
+    "muni_code": "20217",
+    "lat": 36.28101,
+    "lng": 138.45323,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_misato_nagano",
+    "station_name": "美里",
+    "station_kana": "みさと",
+    "pref_code": "20",
+    "muni_code": "20208",
+    "lat": 36.29257,
+    "lng": 138.45034,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_mitsuoka",
+    "station_name": "三岡",
+    "station_kana": "みつおか",
+    "pref_code": "20",
+    "muni_code": "20208",
+    "lat": 36.30441,
+    "lng": 138.44814,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_otome",
+    "station_name": "乙女",
+    "station_kana": "おとめ",
+    "pref_code": "20",
+    "muni_code": "20208",
+    "lat": 36.31139,
+    "lng": 138.44015,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_higashikomoro",
+    "station_name": "東小諸",
+    "station_kana": "ひがしこもろ",
+    "pref_code": "20",
+    "muni_code": "20208",
+    "lat": 36.31725,
+    "lng": 138.43185,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_komoro",
+    "station_name": "小諸",
+    "station_kana": "こもろ",
+    "pref_code": "20",
+    "muni_code": "20208",
+    "lat": 36.32583,
+    "lng": 138.42257,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 1,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_hirooka",
+    "station_name": "広丘",
+    "station_kana": "ひろおか",
+    "pref_code": "20",
+    "muni_code": "20215",
+    "lat": 36.14857,
+    "lng": 137.94963,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_murai",
+    "station_name": "村井",
+    "station_kana": "むらい",
+    "pref_code": "20",
+    "muni_code": "20202",
+    "lat": 36.17438,
+    "lng": 137.95608,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_hirata",
+    "station_name": "平田",
+    "station_kana": "ひらた",
+    "pref_code": "20",
+    "muni_code": "20202",
+    "lat": 36.1918,
+    "lng": 137.96259,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_minamimatsumoto",
+    "station_name": "南松本",
+    "station_kana": "みなみまつもと",
+    "pref_code": "20",
+    "muni_code": "20202",
+    "lat": 36.21072,
+    "lng": 137.96962,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_matsumoto",
+    "station_name": "松本",
+    "station_kana": "まつもと",
+    "pref_code": "20",
+    "muni_code": "20202",
+    "lat": 36.2314,
+    "lng": 137.96405,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_tazawa",
+    "station_name": "田沢",
+    "station_kana": "たざわ",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.30073,
+    "lng": 137.9412,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_akashina",
+    "station_name": "明科",
+    "station_kana": "あかしな",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.35486,
+    "lng": 137.93104,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_saijo",
+    "station_name": "西条",
+    "station_kana": "にしじょう",
+    "pref_code": "20",
+    "muni_code": "20452",
+    "lat": 36.40115,
+    "lng": 138.01327,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_sakakita",
+    "station_name": "坂北",
+    "station_kana": "さかきた",
+    "pref_code": "20",
+    "muni_code": "20452",
+    "lat": 36.43128,
+    "lng": 138.01649,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_hijirikogen",
+    "station_name": "聖高原",
+    "station_kana": "ひじりこうげん",
+    "pref_code": "20",
+    "muni_code": "20446",
+    "lat": 36.45477,
+    "lng": 138.04667,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kamuriki",
+    "station_name": "冠着",
+    "station_kana": "かむりき",
+    "pref_code": "20",
+    "muni_code": "20452",
+    "lat": 36.4565,
+    "lng": 138.07916,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_obasute",
+    "station_name": "姨捨",
+    "station_kana": "おばすて",
+    "pref_code": "20",
+    "muni_code": "20218",
+    "lat": 36.5027,
+    "lng": 138.0934,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_inariyama",
+    "station_name": "稲荷山",
+    "station_kana": "いなりやま",
+    "pref_code": "20",
+    "muni_code": "20201",
+    "lat": 36.55264,
+    "lng": 138.10809,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shinonoi",
+    "station_name": "篠ノ井",
+    "station_kana": "しののい",
+    "pref_code": "20",
+    "muni_code": "20201",
+    "lat": 36.57666,
+    "lng": 138.13796,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_imai",
+    "station_name": "今井",
+    "station_kana": "いまい",
+    "pref_code": "20",
+    "muni_code": "20201",
+    "lat": 36.59454,
+    "lng": 138.14495,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kawanakajima",
+    "station_name": "川中島",
+    "station_kana": "かわなかじま",
+    "pref_code": "20",
+    "muni_code": "20201",
+    "lat": 36.6132,
+    "lng": 138.15051,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_amori",
+    "station_name": "安茂里",
+    "station_kana": "あもり",
+    "pref_code": "20",
+    "muni_code": "20201",
+    "lat": 36.63003,
+    "lng": 138.16138,
+    "zone_type": "KANSEN",
+    "is_major_hub": 0,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_nagano",
+    "station_name": "長野",
+    "station_kana": "ながの",
+    "pref_code": "20",
+    "muni_code": "20201",
+    "lat": 36.64276,
+    "lng": 138.18778,
+    "zone_type": "KANSEN",
+    "is_major_hub": 1,
+    "fare_category": "KANSEN",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kitamatsumoto",
+    "station_name": "北松本",
+    "station_kana": "きたまつもと",
+    "pref_code": "20",
+    "muni_code": "20202",
+    "lat": 36.23687,
+    "lng": 137.96113,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shimauchi",
+    "station_name": "島内",
+    "station_kana": "しまうち",
+    "pref_code": "20",
+    "muni_code": "20202",
+    "lat": 36.24691,
+    "lng": 137.94476,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shimatakamatsu",
+    "station_name": "島高松",
+    "station_kana": "しまたかまつ",
+    "pref_code": "20",
+    "muni_code": "20202",
+    "lat": 36.24633,
+    "lng": 137.93162,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_azusabashi",
+    "station_name": "梓橋",
+    "station_kana": "あずさばし",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.25018,
+    "lng": 137.91808,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_hitoichiba",
+    "station_name": "一日市場",
+    "station_kana": "ひといちば",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.26064,
+    "lng": 137.90351,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_nakagaya",
+    "station_name": "中萱",
+    "station_kana": "なかがや",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.27446,
+    "lng": 137.90331,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_minamitoyoshina",
+    "station_name": "南豊科",
+    "station_kana": "みなみとよしな",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.29099,
+    "lng": 137.90349,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_toyoshina",
+    "station_name": "豊科",
+    "station_kana": "とよしな",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.3006,
+    "lng": 137.90056,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 1,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_hakuyacho",
+    "station_name": "柏矢町",
+    "station_kana": "はくやちょう",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.32306,
+    "lng": 137.88819,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_hotaka",
+    "station_name": "穂高",
+    "station_kana": "ほたか",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.33904,
+    "lng": 137.88188,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 1,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_ariake",
+    "station_name": "有明",
+    "station_kana": "ありあけ",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.36001,
+    "lng": 137.87825,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_azumioiwake",
+    "station_name": "安曇追分",
+    "station_kana": "あずみおいわけ",
+    "pref_code": "20",
+    "muni_code": "20220",
+    "lat": 36.37242,
+    "lng": 137.87247,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_hosono",
+    "station_name": "細野",
+    "station_kana": "ほその",
+    "pref_code": "20",
+    "muni_code": "20482",
+    "lat": 36.39738,
+    "lng": 137.86577,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kitahosono",
+    "station_name": "北細野",
+    "station_kana": "きたほその",
+    "pref_code": "20",
+    "muni_code": "20482",
+    "lat": 36.40669,
+    "lng": 137.86259,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shinanomatsukawa",
+    "station_name": "信濃松川",
+    "station_kana": "しなのまつかわ",
+    "pref_code": "20",
+    "muni_code": "20482",
+    "lat": 36.42357,
+    "lng": 137.85863,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_azumikutsukake",
+    "station_name": "安曇沓掛",
+    "station_kana": "あずみくつかけ",
+    "pref_code": "20",
+    "muni_code": "20212",
+    "lat": 36.44751,
+    "lng": 137.85498,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shinanotokiwa",
+    "station_name": "信濃常盤",
+    "station_kana": "しなのときわ",
+    "pref_code": "20",
+    "muni_code": "20212",
+    "lat": 36.46678,
+    "lng": 137.84728,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_minamiomachi",
+    "station_name": "南大町",
+    "station_kana": "みなみおおまち",
+    "pref_code": "20",
+    "muni_code": "20212",
+    "lat": 36.49105,
+    "lng": 137.85588,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shinanoomachi",
+    "station_name": "信濃大町",
+    "station_kana": "しなのおおまち",
+    "pref_code": "20",
+    "muni_code": "20212",
+    "lat": 36.49979,
+    "lng": 137.86143,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 1,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kitaomachi",
+    "station_name": "北大町",
+    "station_kana": "きたおおまち",
+    "pref_code": "20",
+    "muni_code": "20212",
+    "lat": 36.51787,
+    "lng": 137.85789,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shinanokizaki",
+    "station_name": "信濃木崎",
+    "station_kana": "しなのきざき",
+    "pref_code": "20",
+    "muni_code": "20212",
+    "lat": 36.53617,
+    "lng": 137.84594,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_inao",
+    "station_name": "稲尾",
+    "station_kana": "いなお",
+    "pref_code": "20",
+    "muni_code": "20212",
+    "lat": 36.55444,
+    "lng": 137.84262,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_uminokuchi",
+    "station_name": "海ノ口",
+    "station_kana": "うみのくち",
+    "pref_code": "20",
+    "muni_code": "20212",
+    "lat": 36.56594,
+    "lng": 137.84164,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_yanaba",
+    "station_name": "簗場",
+    "station_kana": "やなば",
+    "pref_code": "20",
+    "muni_code": "20212",
+    "lat": 36.59511,
+    "lng": 137.84494,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_minamikamishiro",
+    "station_name": "南神城",
+    "station_kana": "みなみかみしろ",
+    "pref_code": "20",
+    "muni_code": "20485",
+    "lat": 36.63718,
+    "lng": 137.84163,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_kamishiro",
+    "station_name": "神城",
+    "station_kana": "かみしろ",
+    "pref_code": "20",
+    "muni_code": "20485",
+    "lat": 36.65814,
+    "lng": 137.8466,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_iimori",
+    "station_name": "飯森",
+    "station_kana": "いいもり",
+    "pref_code": "20",
+    "muni_code": "20485",
+    "lat": 36.6709,
+    "lng": 137.85036,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_hakuba",
+    "station_name": "白馬",
+    "station_kana": "はくば",
+    "pref_code": "20",
+    "muni_code": "20485",
+    "lat": 36.69674,
+    "lng": 137.8643,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 1,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "CAPITAL"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_shinanomoriue",
+    "station_name": "信濃森上",
+    "station_kana": "しなのもりうえ",
+    "pref_code": "20",
+    "muni_code": "20485",
+    "lat": 36.71104,
+    "lng": 137.87191,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_hakubaoike",
+    "station_name": "白馬大池",
+    "station_kana": "はくばおおいけ",
+    "pref_code": "20",
+    "muni_code": "20486",
+    "lat": 36.74071,
+    "lng": 137.88544,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_chikuni",
+    "station_name": "千国",
+    "station_kana": "ちくに",
+    "pref_code": "20",
+    "muni_code": "20486",
+    "lat": 36.76291,
+    "lng": 137.90075,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 0,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 4,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
+  },
+  {
+    "station_id": "jre_minamiotari",
+    "station_name": "南小谷",
+    "station_kana": "みなみおたり",
+    "pref_code": "20",
+    "muni_code": "20486",
+    "lat": 36.77441,
+    "lng": 137.9082,
+    "zone_type": "CHIHOU",
+    "is_major_hub": 1,
+    "fare_category": "CHIHOU",
+    "reentry_minutes": 5,
+    "suica_areas": [
+      "NONE"
+    ],
+    "suburban_area": "TOKYO"
   }
 ]

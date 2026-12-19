@@ -214,6 +214,21 @@ const suicaPairChecks = [
   { fromId: 'jre_tokyo', toId: 'jre_kiyosato', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '小海線 一部対応駅(東京-清里)' },
   { fromId: 'jre_kobuchizawa', toId: 'jre_kaikoizumi', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '小海線 通過可区間上の非対応駅' },
   { fromId: 'jre_ito', toId: 'jre_otsuko', ok: false, hasNon: false, cross: false, over200: true, req: ['EXCEEDS_200KM'], memo: '200km超（首都圏内）' },
+  // 第5陣5A（長野エリア：中央本線・辰野支線・小海線・篠ノ井線・信越本線・大糸線）
+  { fromId: 'jre_shiojiri', toId: 'jre_matsumoto', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '篠ノ井線 首都圏Suica内' },
+  { fromId: 'jre_matsumoto', toId: 'jre_nagano', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '篠ノ井・信越本線 首都圏Suica内' },
+  { fromId: 'jre_kobuchizawa', toId: 'jre_nagano', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '中央・篠ノ井・信越 200km以内' },
+  { fromId: 'jre_okaya', toId: 'jre_shiojiri', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '岡谷-塩尻はみどり湖経由最短でSuica可' },
+  { fromId: 'jre_okaya', toId: 'jre_tatsuno', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '辰野支線 中間非対応駅(辰野)' },
+  { fromId: 'jre_kobuchizawa', toId: 'jre_nobeyama', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '小海線 一部対応駅(野辺山)' },
+  { fromId: 'jre_kobuchizawa', toId: 'jre_komoro', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '小海線 野辺山以北非対応区間(小諸)' },
+  { fromId: 'jre_matsumoto', toId: 'jre_hotaka', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '大糸線 松本-穂高 全駅対応区間' },
+  { fromId: 'jre_matsumoto', toId: 'jre_shinanoomachi', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '大糸線 2026/3/14拡大駅(信濃大町)' },
+  { fromId: 'jre_matsumoto', toId: 'jre_hakuba', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '大糸線 2026/3/14拡大駅(白馬)' },
+  { fromId: 'jre_matsumoto', toId: 'jre_ariake', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA'], memo: '大糸線 通過可区間上の非対応駅(有明)' },
+  { fromId: 'jre_matsumoto', toId: 'jre_minamiotari', ok: false, hasNon: true, cross: false, over200: false, req: ['DST_NON_SUICA', 'PATH_NON_SUICA'], memo: '大糸線 白馬以北非対応区間(南小谷)' },
+  { fromId: 'jre_tokyo', toId: 'jre_matsumoto', ok: false, hasNon: false, cross: false, over200: true, req: ['EXCEEDS_200KM'], memo: '東京-松本 200km超(235.4km)' },
+  { fromId: 'jre_hachioji', toId: 'jre_matsumoto', ok: true, hasNon: false, cross: false, over200: false, req: [], memo: '八王子-松本 200km以内(188.0km)' },
 ];
 for (const sc of suicaPairChecks) {
   const pair = getPairBase(sc.fromId, sc.toId);

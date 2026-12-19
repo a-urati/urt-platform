@@ -6622,5 +6622,833 @@
     "pseudo_km": 5.83,
     "line_category": "CHIHOU",
     "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kobuchizawa",
+    "to_station_id": "jre_shinanosakai",
+    "line_name": "中央本線（小淵沢〜塩尻）",
+    "operating_km": 4.5,
+    "pseudo_km": 4.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinanosakai",
+    "to_station_id": "jre_fujimi",
+    "line_name": "中央本線（小淵沢〜塩尻）",
+    "operating_km": 4.7,
+    "pseudo_km": 4.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_fujimi",
+    "to_station_id": "jre_suzurannosato",
+    "line_name": "中央本線（小淵沢〜塩尻）",
+    "operating_km": 3.2,
+    "pseudo_km": 3.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_suzurannosato",
+    "to_station_id": "jre_aoyagi",
+    "line_name": "中央本線（小淵沢〜塩尻）",
+    "operating_km": 1.9,
+    "pseudo_km": 1.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_aoyagi",
+    "to_station_id": "jre_chino",
+    "line_name": "中央本線（小淵沢〜塩尻）",
+    "operating_km": 7.2,
+    "pseudo_km": 7.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_chino",
+    "to_station_id": "jre_kamisuwa",
+    "line_name": "中央本線（小淵沢〜塩尻）",
+    "operating_km": 6.7,
+    "pseudo_km": 6.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kamisuwa",
+    "to_station_id": "jre_shimosuwa",
+    "line_name": "中央本線（小淵沢〜塩尻）",
+    "operating_km": 4.4,
+    "pseudo_km": 4.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shimosuwa",
+    "to_station_id": "jre_okaya",
+    "line_name": "中央本線（小淵沢〜塩尻）",
+    "operating_km": 4.1,
+    "pseudo_km": 4.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_okaya",
+    "to_station_id": "jre_midoriko",
+    "line_name": "中央本線（小淵沢〜塩尻）",
+    "operating_km": 7.8,
+    "pseudo_km": 7.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_midoriko",
+    "to_station_id": "jre_shiojiri",
+    "line_name": "中央本線（小淵沢〜塩尻）",
+    "operating_km": 3.9,
+    "pseudo_km": 3.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_okaya",
+    "to_station_id": "jre_kawagishi",
+    "line_name": "中央本線・辰野支線（岡谷〜辰野〜塩尻）",
+    "operating_km": 3.5,
+    "pseudo_km": 3.5,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kawagishi",
+    "to_station_id": "jre_tatsuno",
+    "line_name": "中央本線・辰野支線（岡谷〜辰野〜塩尻）",
+    "operating_km": 6,
+    "pseudo_km": 6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tatsuno",
+    "to_station_id": "jre_shinanokawashima",
+    "line_name": "中央本線・辰野支線（岡谷〜辰野〜塩尻）",
+    "operating_km": 4.3,
+    "pseudo_km": 4.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinanokawashima",
+    "to_station_id": "jre_ono",
+    "line_name": "中央本線・辰野支線（岡谷〜辰野〜塩尻）",
+    "operating_km": 4,
+    "pseudo_km": 4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ono",
+    "to_station_id": "jre_shiojiri",
+    "line_name": "中央本線・辰野支線（岡谷〜辰野〜塩尻）",
+    "operating_km": 9.9,
+    "pseudo_km": 9.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kiyosato",
+    "to_station_id": "jre_nobeyama",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 5.9,
+    "pseudo_km": 6.49,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nobeyama",
+    "to_station_id": "jre_shinanokawakami",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 8.1,
+    "pseudo_km": 8.91,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_shinanokawakami",
+    "to_station_id": "jre_sakuhirose",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.74,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_sakuhirose",
+    "to_station_id": "jre_sakuuminokuchi",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 4.8,
+    "pseudo_km": 5.28,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_sakuuminokuchi",
+    "to_station_id": "jre_umijiri",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 2.4,
+    "pseudo_km": 2.64,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_umijiri",
+    "to_station_id": "jre_matsubarako",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 2.7,
+    "pseudo_km": 2.97,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_matsubarako",
+    "to_station_id": "jre_koumi",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 3.5,
+    "pseudo_km": 3.85,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_koumi",
+    "to_station_id": "jre_managashi",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.76,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_managashi",
+    "to_station_id": "jre_takaiwa",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.8,
+    "pseudo_km": 1.98,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_takaiwa",
+    "to_station_id": "jre_yachiho",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.42,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_yachiho",
+    "to_station_id": "jre_kaize",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.86,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kaize",
+    "to_station_id": "jre_haguroshita",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.3,
+    "pseudo_km": 1.43,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_haguroshita",
+    "to_station_id": "jre_aonuma",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.7,
+    "pseudo_km": 1.87,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_aonuma",
+    "to_station_id": "jre_usuda",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.4,
+    "pseudo_km": 1.54,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_usuda",
+    "to_station_id": "jre_tatsuokajo",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.2,
+    "pseudo_km": 1.32,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_tatsuokajo",
+    "to_station_id": "jre_otabe",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 2,
+    "pseudo_km": 2.2,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_otabe",
+    "to_station_id": "jre_nakagomi",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.4,
+    "pseudo_km": 1.54,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_nakagomi",
+    "to_station_id": "jre_namedzu",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1,
+    "pseudo_km": 1.1,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_namedzu",
+    "to_station_id": "jre_kitanakagomi",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.9,
+    "pseudo_km": 2.09,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_kitanakagomi",
+    "to_station_id": "jre_iwamurada",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.42,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_iwamurada",
+    "to_station_id": "jre_sakudaira",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 0.9,
+    "pseudo_km": 0.99,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_sakudaira",
+    "to_station_id": "jre_nakasato",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 0.9,
+    "pseudo_km": 0.99,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_nakasato",
+    "to_station_id": "jre_misato_nagano",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.4,
+    "pseudo_km": 1.54,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_misato_nagano",
+    "to_station_id": "jre_mitsuoka",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.65,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_mitsuoka",
+    "to_station_id": "jre_otome",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.1,
+    "pseudo_km": 1.21,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_otome",
+    "to_station_id": "jre_higashikomoro",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1,
+    "pseudo_km": 1.1,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_higashikomoro",
+    "to_station_id": "jre_komoro",
+    "line_name": "小海線（清里〜小諸）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.65,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_shiojiri",
+    "to_station_id": "jre_hirooka",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 3.8,
+    "pseudo_km": 3.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hirooka",
+    "to_station_id": "jre_murai",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 3,
+    "pseudo_km": 3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_murai",
+    "to_station_id": "jre_hirata",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 2,
+    "pseudo_km": 2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hirata",
+    "to_station_id": "jre_minamimatsumoto",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_minamimatsumoto",
+    "to_station_id": "jre_matsumoto",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 2.4,
+    "pseudo_km": 2.4,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_matsumoto",
+    "to_station_id": "jre_tazawa",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 8.3,
+    "pseudo_km": 8.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_tazawa",
+    "to_station_id": "jre_akashina",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 6.6,
+    "pseudo_km": 6.6,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_akashina",
+    "to_station_id": "jre_saijo",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 9,
+    "pseudo_km": 9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_saijo",
+    "to_station_id": "jre_sakakita",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 3.7,
+    "pseudo_km": 3.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_sakakita",
+    "to_station_id": "jre_hijirikogen",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 4.1,
+    "pseudo_km": 4.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hijirikogen",
+    "to_station_id": "jre_kamuriki",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.3,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kamuriki",
+    "to_station_id": "jre_obasute",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 5.9,
+    "pseudo_km": 5.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_obasute",
+    "to_station_id": "jre_inariyama",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 8.7,
+    "pseudo_km": 8.7,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_inariyama",
+    "to_station_id": "jre_shinonoi",
+    "line_name": "篠ノ井線（塩尻〜篠ノ井）",
+    "operating_km": 3.8,
+    "pseudo_km": 3.8,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinonoi",
+    "to_station_id": "jre_imai",
+    "line_name": "信越本線（篠ノ井〜長野）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_imai",
+    "to_station_id": "jre_kawanakajima",
+    "line_name": "信越本線（篠ノ井〜長野）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.2,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kawanakajima",
+    "to_station_id": "jre_amori",
+    "line_name": "信越本線（篠ノ井〜長野）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.1,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_amori",
+    "to_station_id": "jre_nagano",
+    "line_name": "信越本線（篠ノ井〜長野）",
+    "operating_km": 2.9,
+    "pseudo_km": 2.9,
+    "line_category": "KANSEN",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_matsumoto",
+    "to_station_id": "jre_kitamatsumoto",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 0.7,
+    "pseudo_km": 0.77,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitamatsumoto",
+    "to_station_id": "jre_shimauchi",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.9,
+    "pseudo_km": 2.09,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shimauchi",
+    "to_station_id": "jre_shimatakamatsu",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.2,
+    "pseudo_km": 1.32,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shimatakamatsu",
+    "to_station_id": "jre_azusabashi",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.4,
+    "pseudo_km": 1.54,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_azusabashi",
+    "to_station_id": "jre_hitoichiba",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.76,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hitoichiba",
+    "to_station_id": "jre_nakagaya",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.6,
+    "pseudo_km": 1.76,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_nakagaya",
+    "to_station_id": "jre_minamitoyoshina",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2,
+    "pseudo_km": 2.2,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_minamitoyoshina",
+    "to_station_id": "jre_toyoshina",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1,
+    "pseudo_km": 1.1,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_toyoshina",
+    "to_station_id": "jre_hakuyacho",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2.8,
+    "pseudo_km": 3.08,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hakuyacho",
+    "to_station_id": "jre_hotaka",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2,
+    "pseudo_km": 2.2,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hotaka",
+    "to_station_id": "jre_ariake",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.42,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_ariake",
+    "to_station_id": "jre_azumioiwake",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.65,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_azumioiwake",
+    "to_station_id": "jre_hosono",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2.9,
+    "pseudo_km": 3.19,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hosono",
+    "to_station_id": "jre_kitahosono",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1,
+    "pseudo_km": 1.1,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitahosono",
+    "to_station_id": "jre_shinanomatsukawa",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.42,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinanomatsukawa",
+    "to_station_id": "jre_azumikutsukake",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2.6,
+    "pseudo_km": 2.86,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_azumikutsukake",
+    "to_station_id": "jre_shinanotokiwa",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2.3,
+    "pseudo_km": 2.53,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinanotokiwa",
+    "to_station_id": "jre_minamiomachi",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 3.1,
+    "pseudo_km": 3.41,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_minamiomachi",
+    "to_station_id": "jre_shinanoomachi",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.1,
+    "pseudo_km": 1.21,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinanoomachi",
+    "to_station_id": "jre_kitaomachi",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2.1,
+    "pseudo_km": 2.31,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kitaomachi",
+    "to_station_id": "jre_shinanokizaki",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.42,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_shinanokizaki",
+    "to_station_id": "jre_inao",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2.2,
+    "pseudo_km": 2.42,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_inao",
+    "to_station_id": "jre_uminokuchi",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.3,
+    "pseudo_km": 1.43,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_uminokuchi",
+    "to_station_id": "jre_yanaba",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 3.4,
+    "pseudo_km": 3.74,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_yanaba",
+    "to_station_id": "jre_minamikamishiro",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 6.5,
+    "pseudo_km": 7.15,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_minamikamishiro",
+    "to_station_id": "jre_kamishiro",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 2.4,
+    "pseudo_km": 2.64,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_kamishiro",
+    "to_station_id": "jre_iimori",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.5,
+    "pseudo_km": 1.65,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_iimori",
+    "to_station_id": "jre_hakuba",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 3,
+    "pseudo_km": 3.3,
+    "line_category": "CHIHOU",
+    "suica_area": "CAPITAL"
+  },
+  {
+    "from_station_id": "jre_hakuba",
+    "to_station_id": "jre_shinanomoriue",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.9,
+    "pseudo_km": 2.09,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_shinanomoriue",
+    "to_station_id": "jre_hakubaoike",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 3.8,
+    "pseudo_km": 4.18,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_hakubaoike",
+    "to_station_id": "jre_chikuni",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 3.3,
+    "pseudo_km": 3.63,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
+  },
+  {
+    "from_station_id": "jre_chikuni",
+    "to_station_id": "jre_minamiotari",
+    "line_name": "大糸線（松本〜南小谷）",
+    "operating_km": 1.4,
+    "pseudo_km": 1.54,
+    "line_category": "CHIHOU",
+    "suica_area": "NONE"
   }
 ]

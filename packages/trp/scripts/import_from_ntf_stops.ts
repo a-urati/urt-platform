@@ -8,6 +8,7 @@ import { KANTO_PHASE3_JR_LINES } from '../data/areas/kanto_phase3_lines.ts';
 import { KANTO_PHASE4A1_JR_LINES } from '../data/areas/kanto_phase4a1_lines.ts';
 import { KANTO_PHASE4A2_JR_LINES } from '../data/areas/kanto_phase4a2_lines.ts';
 import { KANTO_PHASE4B_JR_LINES } from '../data/areas/kanto_phase4b_lines.ts';
+import { NAGANO_PHASE5A_JR_LINES } from '../data/areas/nagano_phase5a_lines.ts';
 import { TOKYO_METRO_JR_LINES } from '../src/metro_seed_data.ts';
 import type { TrpEdge, TrpStation, SuicaArea } from '../src/types.ts';
 
@@ -44,8 +45,13 @@ function normName(name: string): string {
   return name.replace(/駅$/, '').replace(/[ヶケ]/g, 'ケ').replace(/[ノの]/g, 'ノ').trim();
 }
 
+const JR_EAST_BOUNDARY_STATIONS = new Set([
+  '20|大糸線|南小谷', // JR東日本管理の会社境界駅（MLIT上はJR西日本名義のみ収録）
+]);
+
 function isJrEastConventional(row: MlitStationRow): boolean {
   if (/新幹線/.test(row.line_name)) return false;
+  if (JR_EAST_BOUNDARY_STATIONS.has(`${row.pref_code}|${row.line_name}|${row.name}`)) return true;
   if (row.operator_name && row.operator_name.trim() !== '') {
     return row.operator_name.trim() === JR_EAST_OPERATOR;
   }
@@ -96,7 +102,7 @@ function main() {
   const edgeSet = new Set<string>();
   const edges: TrpEdge[] = [];
 
-  const areaLines = [...KANTO_UPGRADED_JR_LINES, ...KANTO_ADDITIONAL_JR_LINES, ...KANTO_PHASE2_JR_LINES, ...KANTO_PHASE3_JR_LINES, ...KANTO_PHASE4A1_JR_LINES, ...KANTO_PHASE4A2_JR_LINES, ...KANTO_PHASE4B_JR_LINES];
+  const areaLines = [...KANTO_UPGRADED_JR_LINES, ...KANTO_ADDITIONAL_JR_LINES, ...KANTO_PHASE2_JR_LINES, ...KANTO_PHASE3_JR_LINES, ...KANTO_PHASE4A1_JR_LINES, ...KANTO_PHASE4A2_JR_LINES, ...KANTO_PHASE4B_JR_LINES, ...NAGANO_PHASE5A_JR_LINES];
   const replacedLineNames = new Set(
     areaLines.map((l) => l.replacesLineName).filter((n): n is string => Boolean(n))
   );
