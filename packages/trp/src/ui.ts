@@ -23,6 +23,10 @@ export function renderAppHtml(): string {
       --err-fg: #a61d24;
     }
     * { box-sizing: border-box; }
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -41,10 +45,33 @@ export function renderAppHtml(): string {
       max-width: 720px;
       margin: 0 auto;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px 12px;
     }
+    .ios-font-toggle {
+      flex: 0 0 auto;
+      margin-left: auto;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.3;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .ios-font-toggle:hover { background: rgba(255, 255, 255, 0.24); }
+    .ios-font-toggle.is-scaled {
+      background: rgba(255, 255, 255, 0.94);
+      color: #08543c;
+      border-color: #fff;
+    }
+    .ios-font-toggle.hidden { display: none; }
     .header-title-wrap {
       display: flex;
       align-items: center;
@@ -76,7 +103,7 @@ export function renderAppHtml(): string {
     }
     .tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
       gap: 6px;
       margin-bottom: 12px;
     }
@@ -117,6 +144,7 @@ export function renderAppHtml(): string {
     }
     .row {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       position: relative;
     }
@@ -192,7 +220,7 @@ export function renderAppHtml(): string {
     }
     .seg-group {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
       gap: 6px;
     }
     .seg-btn {
@@ -256,6 +284,82 @@ export function renderAppHtml(): string {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
+    }
+    #r-fare-chips .chip.active {
+      position: relative;
+      z-index: 2;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--primary);
+      transform: none;
+    }
+    #r-fare-chips .chip.chip-target.active {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent);
+    }
+    #r-fare-chips .chip.active::before {
+      content: '✓ ';
+      font-weight: 800;
+    }
+
+    .selected-fare-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      padding: 7px 10px;
+      margin-bottom: 7px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #e8f5ee 0%, #f0fdf4 100%);
+      border: 1.5px solid #0b6e4f;
+      box-shadow: 0 1px 4px rgba(11, 110, 79, 0.1);
+    }
+    .selected-fare-banner.hidden { display: none; }
+    .selected-fare-origin {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .selected-fare-arrow {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #0b6e4f;
+    }
+    .selected-fare-amount {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #0b6e4f;
+      color: #fff;
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .selected-fare-count {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #0b6e4f;
+      background: #fff;
+      border: 1px solid #b7d8ca;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    .selected-fare-sync {
+      margin-left: auto;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #475569;
+    }
+    .result-fare-pill {
+      display: inline-block;
+      padding: 1px 9px;
+      margin: 0 3px;
+      border-radius: 999px;
+      background: #0b6e4f;
+      color: #fff;
+      font-size: 0.94em;
+      font-weight: 800;
+      vertical-align: baseline;
+      font-variant-numeric: tabular-nums;
     }
     .chip-near {
       background: #eef7f3;
@@ -329,19 +433,78 @@ export function renderAppHtml(): string {
     }
     .routemap-track {
       margin-top: 10px;
-      padding: 12px 10px;
+      padding: 10px 10px 12px;
       background: #f8fbf9;
       border: 1px solid #dce6e1;
       border-radius: 8px;
-      overflow-x: auto;
+      overflow: hidden;
     }
     .routemap-line-title {
       font-size: 0.8rem;
       font-weight: 700;
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+    }
+    .routemap-line-heading {
+      display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
+      min-width: 0;
+    }
+    .routemap-line-controls {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-left: auto;
+    }
+    .btn-fold-toggle.standby {
+      opacity: 0.62;
+    }
+    .btn-fold-toggle.standby:hover {
+      opacity: 1;
+    }
+    .routemap-viewport {
+      position: relative;
+    }
+    .routemap-float-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 12;
+    }
+    .routemap-float-left,
+    .routemap-float-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .routemap-float-right {
+      margin-left: auto;
+    }
+    .routemap-float-bar button {
+      pointer-events: auto;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+      backdrop-filter: blur(4px);
+    }
+    .routemap-scroller {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-top: 2px;
+    }
+    .routemap-scroller.has-float-controls {
+      padding-top: 28px;
     }
     .station-nodes {
       display: flex;
@@ -371,6 +534,171 @@ export function renderAppHtml(): string {
     }
     .st-rail-seg.empty {
       background: transparent !important;
+      position: relative;
+    }
+    .st-stop.is-endpoint-left .st-rail-seg.empty::after,
+    .st-stop.is-endpoint-right .st-rail-seg.empty::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 3px;
+      height: 12px;
+      border-radius: 2px;
+      background: var(--line-color, #64748b);
+      opacity: 0.55;
+      transform: translateY(-50%);
+    }
+    .st-stop.is-endpoint-left .st-rail-seg.empty::after { right: 4px; }
+    .st-stop.is-endpoint-right .st-rail-seg.empty::before { left: 4px; }
+    .st-stop.selected-from {
+      width: auto;
+      min-width: 86px;
+      max-width: 118px;
+      padding: 0 3px;
+    }
+    .st-stop.selected-from .st-circle {
+      width: 16px;
+      height: 16px;
+      box-shadow: 0 0 0 3px rgba(11, 110, 79, 0.22);
+    }
+    .st-origin-board {
+      margin-top: 4px;
+      min-width: 76px;
+      max-width: 112px;
+      border-radius: 7px;
+      border: 1.5px solid var(--primary);
+      background: #ffffff;
+      box-shadow: 0 2px 7px rgba(11, 110, 79, 0.16);
+      overflow: hidden;
+      text-align: center;
+    }
+    .st-origin-badge {
+      display: block;
+      padding: 1px 4px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      background: var(--primary);
+      color: #ffffff;
+      line-height: 1.3;
+    }
+    .st-origin-name {
+      padding: 2px 6px 3px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .st-origin-stripe {
+      height: 5px;
+      background: var(--line-color, #0b6e4f);
+    }
+    .st-virtual-origin-wrap {
+      display: inline-flex;
+      align-items: flex-start;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .station-nodes.has-zone-window > .st-virtual-origin-wrap {
+      padding-top: 22px;
+    }
+    .st-virtual-origin-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 84px;
+      max-width: 116px;
+      padding: 0 2px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font: inherit;
+    }
+    .st-virtual-origin-btn:hover .st-origin-board {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 9px rgba(11, 110, 79, 0.24);
+    }
+    .st-virtual-origin-btn .st-origin-board {
+      border-style: dashed;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .st-virtual-origin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid var(--primary-dark);
+      box-shadow: 0 0 0 3px rgba(11, 110, 79, 0.18);
+      z-index: 2;
+      flex-shrink: 0;
+    }
+    .st-virtual-rail-dash {
+      flex: 1;
+      height: 0;
+      border-top: 3px dashed #0b6e4f;
+      opacity: 0.72;
+    }
+    .st-virtual-rail-dash.empty {
+      border-top-color: transparent;
+    }
+    .st-virtual-conn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 58px;
+      max-width: 92px;
+      flex-shrink: 0;
+    }
+    .st-virtual-conn-rail {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 22px;
+    }
+    .st-virtual-conn-line {
+      flex: 1;
+      height: 0;
+      border-top: 3px dashed #0b6e4f;
+      opacity: 0.75;
+    }
+    .st-virtual-conn-arrow {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #0b6e4f;
+      line-height: 1;
+      padding: 0 1px;
+    }
+    .st-virtual-via {
+      margin-top: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e8f5ee;
+      border: 1px dashed #68b596;
+      color: #0b6e4f;
+      font-size: 0.62rem;
+      font-weight: 700;
+      white-space: nowrap;
+      max-width: 88px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .st-stop.is-transfer-anchor .st-circle {
+      box-shadow: 0 0 0 3px rgba(11, 110, 79, 0.2);
+    }
+    .st-xfer-anchor-badge {
+      margin-top: 2px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #e8f5ee;
+      border: 1px solid #9ad3b8;
+      color: #0b6e4f;
+      font-size: 0.58rem;
+      font-weight: 800;
+      line-height: 1.35;
+      white-space: nowrap;
     }
     .st-circle {
       width: 14px;
@@ -509,9 +837,9 @@ export function renderAppHtml(): string {
     }
 
     .badge-danger { background: #fdecea; color: #b42318; border: 1px solid #f5c2c0; }
-    .caution-banner { margin: 8px 0; padding: 8px 10px; border-radius: 8px; font-size: 12px; line-height: 1.5; background: #fff7e6; border: 1px solid #ffd591; color: #874d00; }
+    .caution-banner { margin: 8px 0; padding: 8px 10px; border-radius: 8px; font-size: 0.75rem; line-height: 1.5; background: #fff7e6; border: 1px solid #ffd591; color: #874d00; }
     .caution-banner.danger { background: #fdecea; border-color: #f5c2c0; color: #912018; }
-    .verify-inline-btn { margin-left: 8px; padding: 3px 9px; font-size: 11px; font-weight: 600; border-radius: 999px; border: 1px solid #0b6e4f; background: #fff; color: #0b6e4f; cursor: pointer; vertical-align: middle; }
+    .verify-inline-btn { margin-left: 8px; padding: 3px 9px; font-size: 0.69rem; font-weight: 600; border-radius: 999px; border: 1px solid #0b6e4f; background: #fff; color: #0b6e4f; cursor: pointer; vertical-align: middle; }
     .verify-inline-btn:hover { background: #e8f5ef; }
     .verify-inline-btn.warn { border-color: #d97706; color: #b45309; background: #fffbeb; }
     .verify-inline-btn.danger { border-color: #b42318; color: #b42318; background: #fef2f2; }
@@ -523,34 +851,36 @@ export function renderAppHtml(): string {
     .verify-modal-backdrop.hidden { display: none; }
     .verify-modal { width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); color: #1e293b; }
     .verify-modal-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .verify-modal-header h3 { margin: 0; font-size: 16px; }
-    .verify-modal-close { border: none; background: #f1f5f9; color: #334155; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 700; }
+    .verify-modal-header h3 { margin: 0; font-size: 1rem; }
+    .verify-modal-close { border: none; background: #f1f5f9; color: #334155; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 700; font-size: 0.85rem; }
     .verify-pair-box { padding: 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 12px; }
-    .verify-pair-fare { font-size: 22px; font-weight: 800; color: #0b6e4f; margin: 4px 0; }
+    .verify-pair-fare { font-size: 1.38rem; font-weight: 800; color: #0b6e4f; margin: 4px 0; }
     .verify-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
-    .verify-link-btn { display: inline-block; padding: 7px 11px; font-size: 12px; font-weight: 600; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; text-decoration: none; }
+    .verify-link-btn { display: inline-block; padding: 7px 11px; font-size: 0.75rem; font-weight: 600; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; text-decoration: none; }
     .verify-link-btn:hover { background: #f1f5f9; }
     .verify-action-card { padding: 12px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 10px; }
-    .verify-action-card h4 { margin: 0 0 8px; font-size: 13px; }
+    .verify-action-card h4 { margin: 0 0 8px; font-size: 0.82rem; }
     .verify-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .verify-row input { flex: 1; min-width: 120px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
-    .verify-submit-ok { width: 100%; padding: 10px 12px; border: none; border-radius: 8px; background: #0b6e4f; color: #fff; font-weight: 700; cursor: pointer; }
-    .verify-submit-diff { padding: 9px 14px; border: none; border-radius: 8px; background: #b42318; color: #fff; font-weight: 700; cursor: pointer; }
-    .verify-status-msg { margin-top: 10px; padding: 10px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
+    .verify-row input { flex: 1; min-width: min(100%, 7.5rem); padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; }
+    .verify-submit-ok { width: 100%; padding: 10px 12px; border: none; border-radius: 8px; background: #0b6e4f; color: #fff; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
+    .verify-submit-diff { padding: 9px 14px; border: none; border-radius: 8px; background: #b42318; color: #fff; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+    .verify-status-msg { margin-top: 10px; padding: 10px; border-radius: 8px; font-size: 0.82rem; line-height: 1.5; }
     .verify-status-msg.ok { background: #ecfdf3; color: #067647; border: 1px solid #abefc6; }
     .verify-status-msg.err { background: #fdecea; color: #b42318; border: 1px solid #f5c2c0; }
-    .verify-admin-details { margin-top: 10px; font-size: 12px; color: #475569; }
+    .verify-admin-details { margin-top: 10px; font-size: 0.75rem; color: #475569; }
     .verify-admin-details summary { cursor: pointer; font-weight: 600; }
-    .verify-history { margin-top: 12px; font-size: 12px; color: #475569; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+    .verify-history { margin-top: 12px; font-size: 0.75rem; color: #475569; border-top: 1px solid #e2e8f0; padding-top: 10px; }
 
     .verify-copy-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .verify-copy-btn { padding: 4px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; }
+    .verify-copy-btn { padding: 4px 10px; font-size: 0.69rem; font-weight: 600; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; }
     .verify-copy-btn:hover { background: #f1f5f9; }
     .verify-source-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
-    .verify-source-chip { padding: 5px 10px; font-size: 12px; font-weight: 600; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer; }
+    .verify-source-chip { padding: 5px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer; }
     .verify-source-chip.active { background: #0b6e4f; border-color: #0b6e4f; color: #fff; }
 
-    .fare-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 6px; }
+    .fare-selector-box { border: 1px solid #d7e5de; border-radius: 10px; background: #f9fcfa; padding: 9px 10px 10px; margin-top: 4px; }
+    .fare-selector-box .chips-hint { margin: 0 0 6px; font-size: 0.78rem; font-weight: 700; color: #1e293b; }
+    .fare-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; margin: 0 0 8px; padding: 6px 8px; border-radius: 8px; background: #eef6f2; border: 1px solid #dcebe3; }
     .fare-tool-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 11px; font-size: 12px; font-weight: 600; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
     .fare-tool-btn:hover { background: #f8fafc; border-color: #94a3b8; }
     .fare-tool-btn.has-items { border-color: #0b6e4f; background: #f0fdf4; color: #0b6e4f; }
@@ -605,23 +935,250 @@ export function renderAppHtml(): string {
     .routemap-area-details > summary::after { content: '＋'; font-size: 0.8rem; color: var(--muted); }
     .routemap-area-details[open] > summary::after { content: '－'; }
     .routemap-area-details .chips { margin-top: 6px; }
-    .routemap-fare-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 9px; margin-bottom: 8px; border-radius: 8px; background: #f1f7f4; border: 1px solid #cce0d6; font-size: 0.76rem; }
-    .routemap-fare-label { font-weight: 700; color: var(--primary-dark); white-space: nowrap; }
-    .routemap-fare-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-    .routemap-fare-chip { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px; border: 1px solid #b7d8ca; background: #fff; color: #24342d; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
-    .routemap-fare-chip.active { background: #0b6e4f; border-color: #0b6e4f; color: #fff; }
-    .routemap-fare-clear { border: none; background: transparent; color: var(--muted); font-size: 0.72rem; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 2px 4px; }
+    .routemap-area-details.area-zero { background: #f8fafc; border-color: #e2e8f0; }
+    .routemap-area-details.area-zero > summary { color: #64748b; }
+    .routemap-area-summary-main { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .routemap-area-hit-pill { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 800; background: #e8f5ee; color: #0b6e4f; border: 1px solid #9ad3b8; }
+    .routemap-area-hit-pill.zero { background: #f1f5f9; color: #94a3b8; border-color: #e2e8f0; font-weight: 600; }
+    .routemap-zero-details { margin-top: 6px; padding-top: 5px; border-top: 1px dashed #d5e2dc; }
+    .routemap-zero-details > summary { font-size: 0.71rem; font-weight: 600; color: #64748b; cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 4px; user-select: none; }
+    .routemap-zero-details > summary::-webkit-details-marker { display: none; }
+    .routemap-zero-details > summary::before { content: '▸'; font-size: 0.72rem; }
+    .routemap-zero-details[open] > summary::before { content: '▾'; }
+    .chip-line.chip-line-zero:not(.active) { background: #f8fafc; border-color: #e2e8f0; color: #94a3b8; }
+    .chip-line.chip-line-zero:not(.active) .line-dot { opacity: 0.45; }
+    .chip-line.chip-line-zero:not(.active):hover { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .line-hit-cnt { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; min-height: 1.45em; padding: 0 0.35em; margin-left: 4px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; background: #0b6e4f; color: #fff; line-height: 1; }
+    .line-hit-cnt.zero { background: #e2e8f0; color: #64748b; font-weight: 600; }
+    .chip-line.active .line-hit-cnt { background: rgba(255, 255, 255, 0.28); color: inherit; border: 1px solid currentColor; }
+    .routemap-collapse-btn { padding: 4px 10px; font-size: 0.74rem; font-weight: 700; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; }
+    .routemap-collapse-btn:hover { border-color: var(--primary); color: var(--primary-dark); background: #f0fdf4; }
+    #routemap-panel.is-collapsed { border-left: 4px solid var(--rm-line-color, var(--primary)); padding-bottom: 10px; }
+    #routemap-panel.is-collapsed .routemap-header { margin-bottom: 6px; cursor: pointer; }
+    #routemap-panel.is-collapsed .routemap-collapse-btn { border-color: var(--primary); background: #e8f5ee; color: var(--primary-dark); }
+    #routemap-panel.is-collapsed .routemap-collapse-btn:hover { background: #d1fae5; }
+    #routemap-panel.is-collapsed #routemap-split-target { display: none; }
+    .routemap-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; }
+    .routemap-header-near-select {
+      max-width: min(220px, 100%);
+      min-width: 132px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border-radius: 7px;
+      border: 1.5px solid var(--rm-line-color, #0b6e4f);
+      background: #fff;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .routemap-header-near-select:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .routemap-header-near-select.hidden,
+    #routemap-panel:not(.is-collapsed) .routemap-header-near-select { display: none; }
+    .routemap-collapsed-bar { display: none; cursor: pointer; padding: 6px 9px 7px; border-radius: 8px; background: #f6faf8; border: 1px solid #d7e5de; transition: border-color 0.12s ease, background 0.12s ease; }
+    .routemap-collapsed-bar:hover { border-color: var(--primary); background: #eff8f3; }
+    .routemap-collapsed-bar:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    #routemap-panel.is-collapsed .routemap-collapsed-bar { display: block; }
+    .routemap-collapsed-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.76rem; color: #1e293b; }
+    .routemap-collapsed-line { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; color: #0f172a; }
+    .routemap-collapsed-pill { font-size: 0.69rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #e8f5ee; color: #0b6e4f; white-space: nowrap; }
+    .routemap-collapsed-pill.zero { background: #e2e8f0; color: #64748b; }
+    .routemap-collapsed-pill.origin { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    .routemap-collapsed-hint { margin-left: auto; font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+    /* 折りたたみバー下辺の薄い路線図装飾（不要時は display:none で解除可） */
+    .routemap-mini-rail { position: relative; display: flex; align-items: center; justify-content: space-between; height: 10px; margin-top: 6px; padding: 0 12px; }
+    .routemap-mini-rail::before { content: ''; position: absolute; left: 8px; right: 8px; top: 50%; height: 2px; border-radius: 2px; background: var(--rm-line-color, #0b6e4f); opacity: 0.28; transform: translateY(-50%); }
+    .routemap-mini-dot { position: relative; z-index: 1; width: 6px; height: 6px; border-radius: 50%; background: #fff; border: 1.5px solid var(--rm-line-color, #0b6e4f); opacity: 0.52; }
+    .routemap-mini-dot.is-origin { width: 8px; height: 8px; background: var(--rm-line-color, #0b6e4f); border-color: #fff; box-shadow: 0 0 0 1.5px var(--rm-line-color, #0b6e4f); opacity: 0.82; }
+    .routemap-near-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 9px; margin-bottom: 8px; border-radius: 8px; background: #eef7f3; border: 1px solid #b7d8ca; font-size: 0.74rem; }
+    .routemap-near-bar.hidden { display: none; }
+    .routemap-near-label { font-weight: 700; color: var(--primary-dark); white-space: nowrap; }
+    .routemap-near-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; flex: 1 1 auto; }
+    .routemap-near-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid #b7d8ca; background: #fff; color: #1e293b; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+    .routemap-near-chip:hover { border-color: var(--primary); background: #f0fdf4; }
+    .routemap-near-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .routemap-near-sub { font-size: 0.65rem; font-weight: 600; opacity: 0.78; }
+    .routemap-near-close { border: none; background: transparent; color: var(--muted); font-size: 0.8rem; font-weight: 800; cursor: pointer; padding: 2px 5px; margin-left: auto; border-radius: 4px; }
+    .routemap-near-close:hover { background: rgba(15, 23, 42, 0.08); color: #0f172a; }
+    .routemap-body.collapsed { display: none; }
+    .routemap-saved-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 9px; margin-bottom: 8px; border-radius: 8px; background: #f8fbf9; border: 1px solid #cfe3d8; font-size: 0.74rem; }
+    .routemap-saved-label { font-weight: 800; color: var(--primary-dark); white-space: nowrap; }
+    .routemap-saved-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; flex: 1 1 180px; min-width: 0; }
+    .routemap-saved-empty { font-size: 0.7rem; color: var(--muted); }
+    .routemap-saved-chip { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid #b7d8ca; background: #fff; overflow: hidden; }
+    .routemap-saved-chip.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .routemap-saved-pick { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px 3px 9px; border: none; background: transparent; color: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+    .routemap-saved-pick:hover { background: rgba(11, 110, 79, 0.08); }
+    .routemap-saved-chip.active .routemap-saved-pick:hover { background: rgba(255, 255, 255, 0.14); }
+    .routemap-saved-del { border: none; border-left: 1px solid rgba(15, 23, 42, 0.12); background: transparent; color: #64748b; padding: 3px 7px 3px 6px; font-size: 0.72rem; font-weight: 800; cursor: pointer; line-height: 1.2; }
+    .routemap-saved-del:hover { background: #fee2e2; color: #b91c1c; }
+    .routemap-saved-chip.active .routemap-saved-del { border-left-color: rgba(255, 255, 255, 0.28); color: rgba(255, 255, 255, 0.9); }
+    .routemap-saved-chip.active .routemap-saved-del:hover { background: rgba(185, 28, 28, 0.85); color: #fff; }
+    .routemap-saved-add { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; max-width: 100%; }
+    .routemap-saved-add-select { max-width: 185px; min-width: 120px; padding: 3px 7px; font-size: 0.72rem; font-weight: 600; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
+    .routemap-saved-add-btn { padding: 3px 9px; font-size: 0.72rem; font-weight: 700; border-radius: 6px; border: 1px solid var(--primary); background: var(--primary); color: #fff; cursor: pointer; white-space: nowrap; }
+    .routemap-saved-add-btn:hover { background: var(--primary-dark); }
+    .routemap-saved-add-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .routemap-near-item { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid #b7d8ca; background: #fff; overflow: hidden; }
+    .routemap-near-item.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .routemap-near-item .routemap-near-chip { border: none; border-radius: 0; background: transparent; color: inherit; padding: 3px 7px 3px 9px; }
+    .routemap-near-item .routemap-near-chip.active { background: transparent; }
+    .routemap-near-save { border: none; border-left: 1px solid rgba(15, 23, 42, 0.12); background: transparent; color: var(--primary-dark); padding: 3px 7px 3px 6px; font-size: 0.7rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .routemap-near-save:hover { background: #dcfce7; }
+    .routemap-near-save.saved { color: #b45309; background: #fef3c7; }
+    .routemap-near-item.active .routemap-near-save { border-left-color: rgba(255, 255, 255, 0.28); color: #fff; background: transparent; }
+    .routemap-near-item.active .routemap-near-save.saved { color: #fde68a; background: rgba(0, 0, 0, 0.14); }
+    .routemap-line-picker-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 9px; margin-bottom: 8px; border-radius: 8px; background: #f4f8f6; border: 1px solid #d7e5de; }
+    .routemap-line-picker-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+    .routemap-line-picker-actions .routemap-tabs-toggle { margin-left: 0; }
+    .routemap-save-line-btn { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px; font-size: 0.72rem; font-weight: 700; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; white-space: nowrap; }
+    .routemap-save-line-btn:hover { border-color: var(--primary); color: var(--primary-dark); background: #eef7f3; }
+    .routemap-save-line-btn.saved { border-color: #d97706; background: #fffbeb; color: #92400e; }
+    .routemap-line-picker-cur { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.8rem; font-weight: 700; color: #0f172a; flex-wrap: wrap; }
+    .routemap-line-picker-meta { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #e8f5ee; color: #0b6e4f; white-space: nowrap; }
+    .routemap-line-picker-meta.zero { background: #e2e8f0; color: #64748b; }
+    .routemap-tabs-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-size: 0.74rem; font-weight: 700; border-radius: 999px; border: 1px solid #0b6e4f; background: #fff; color: #0b6e4f; cursor: pointer; white-space: nowrap; margin-left: auto; }
+    .routemap-tabs-toggle:hover { background: #e8f5ee; }
+    .routemap-tabs-toggle[aria-expanded="true"] { background: #0b6e4f; color: #fff; }
+    .routemap-groups.collapsed { display: none; }
+    .chip-line-stack { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+    .chip-line-sub { font-size: 0.61rem; font-weight: 600; opacity: 0.82; letter-spacing: 0.01em; }
+    .reachable-results-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .reachable-results-head h3 { margin: 0; flex: 1 1 220px; min-width: 0; }
+    .suica-seg-group { display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; padding: 2px; border-radius: 12px; background: #eef2f6; border: 1px solid #cbd5e1; gap: 2px; }
+    .suica-seg-btn { border: none; background: transparent; color: #475569; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 9px; cursor: pointer; white-space: normal; text-align: center; transition: background 0.12s ease, color 0.12s ease; }
+    .suica-seg-btn:hover { color: #0f172a; }
+    .suica-seg-btn.active { background: #0b6e4f; color: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+    .zone-clear-inline { margin-left: 5px; padding: 0 5px; border: none; border-radius: 999px; background: rgba(255,255,255,0.28); color: inherit; font-size: 0.68rem; font-weight: 800; cursor: pointer; line-height: 1.35; }
+    .zone-clear-inline:hover { background: rgba(255,255,255,0.46); }
+    .routemap-zone-select {
+      max-width: 100%;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    .routemap-zone-select.is-active {
+      border-color: var(--zone-accent, #7c2ae8);
+      background: var(--zone-accent, #7c2ae8);
+      color: #fff;
+    }
+    .routemap-zone-select.is-zero {
+      border-color: #94a3b8;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .routemap-zone-select optgroup {
+      background: #fff;
+      color: #475569;
+      font-weight: 700;
+    }
+    .routemap-zone-select option {
+      background: #fff;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .routemap-other-hits {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 6px 0 4px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: #f4f9f6;
+      border: 1px dashed #b7d8ca;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    .routemap-other-hits.hidden { display: none; }
+    .routemap-other-hits-label {
+      flex: 0 0 auto;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+    }
+    .routemap-other-hit-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #1e293b;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .routemap-other-hit-btn:hover {
+      border-color: var(--primary);
+      background: #eef7f3;
+      color: var(--primary-dark);
+    }
+    .routemap-other-hit-cnt {
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: #0b6e4f;
+      font-variant-numeric: tabular-nums;
+    }
+    .ekimei-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .ekimei-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); } }
+    .ekimei-board { display: flex; flex-direction: column; justify-content: space-between; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; overflow: hidden; cursor: pointer; transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease; }
+    .ekimei-board:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(11, 110, 79, 0.12); transform: translateY(-1px); }
+    .ekimei-board:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .ekimei-board.is-discrepancy { border-color: #fca5a5; background: #fffafa; }
+    .ekimei-board.is-suica-ng { border-color: #fecaca; }
+    .ekimei-top { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 18px; padding: 4px 6px 0; }
+    .ekimei-top-icons { display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap; max-width: 100%; }
+    .ekimei-dots { display: inline-flex; align-items: center; gap: 2.5px; flex-shrink: 0; }
+    .ekimei-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22); }
+    .ekimei-verify-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 1.55em; min-height: 1.55em; padding: 0.1em 0.35em; border-radius: 999px; font-size: 0.64rem; font-weight: 800; line-height: 1; white-space: nowrap; }
+    .ekimei-verify-icon.ok { background: #e8f5ee; color: #0b6e4f; }
+    .ekimei-verify-icon.warn { background: #fef3c7; color: #b45309; }
+    .ekimei-verify-icon.ng { background: #fee2e2; color: #b91c1c; }
+    .ekimei-suica-ng { padding: 0.1em 0.4em; border-radius: 4px; background: #fee2e2; color: #b91c1c; font-size: 0.62rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+    .ekimei-name { padding: 2px 8px 6px; text-align: center; font-size: 0.96rem; font-weight: 800; color: #0f172a; letter-spacing: 0.04em; line-height: 1.28; word-break: keep-all; overflow-wrap: anywhere; }
+    .ekimei-stripe-wrap { padding: 0 7px; }
+    .ekimei-stripe { display: flex; align-items: center; justify-content: center; height: 9px; background: var(--line-color, #0b6e4f); position: relative; border-radius: 2px; }
+    .ekimei-stripe.dir-left { clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%); border-radius: 0 2px 2px 0; }
+    .ekimei-stripe.dir-right { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); border-radius: 2px 0 0 2px; }
+    .ekimei-stripe.dir-transfer { height: 7px; border-radius: 999px; opacity: 0.92; }
+    .ekimei-stripe-mark { width: 11px; height: 5px; border-radius: 1.5px; background: #fff; opacity: 0.95; }
+    .ekimei-stripe.dir-transfer .ekimei-stripe-mark { width: 6px; height: 4px; border-radius: 999px; }
+    .ekimei-foot { display: flex; align-items: center; justify-content: space-between; gap: 3px 6px; flex-wrap: wrap; padding: 5px 7px 6px; margin-top: 4px; background: #f8fafc; border-top: 1px solid #eef2f6; }
+    .ekimei-foot.dir-left { flex-direction: row-reverse; }
+    .ekimei-origin { display: inline-flex; align-items: center; gap: 2px; font-size: 0.65rem; font-weight: 700; color: #334155; white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
+    .ekimei-origin-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ekimei-origin.is-xfer { color: #64748b; font-weight: 600; }
+    .ekimei-meta-side { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; min-width: 0; max-width: 100%; }
+    .ekimei-km { font-size: 0.64rem; font-weight: 700; color: #475569; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ekimei-cat { font-size: 0.62rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9.5em; min-width: 0; }
+    .ekimei-foot .verify-inline-btn { margin-left: 0; flex-shrink: 0; padding: 1px 5px; font-size: 0.62rem; }
     .routemap-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .btn-near-line { padding: 4px 9px; font-size: 0.74rem; font-weight: 700; border-radius: 7px; border: 1px solid #b7d8ca; background: #eef7f3; color: var(--primary-dark); cursor: pointer; }
     .btn-near-line:hover { background: #dcf0e6; }
     .freq-origins-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; font-size: 0.74rem; }
     .freq-origins-label { color: var(--muted); font-weight: 700; white-space: nowrap; }
-    .btn-pin-origin { padding: 3px 8px; font-size: 0.72rem; font-weight: 700; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; white-space: nowrap; }
-    .btn-pin-origin:hover { border-color: var(--primary); background: #eef7f3; color: var(--primary-dark); }
-    .btn-pin-origin.pinned { border-color: var(--primary); background: #e8f5ee; color: var(--primary-dark); }
-    .chip-origin-pinned { border-color: var(--primary); background: #e8f5ee; color: var(--primary-dark); font-weight: 700; }
+    .btn-pin-origin { padding: 3px 9px; font-size: 0.72rem; font-weight: 700; border-radius: 999px; border: 1px solid #0b6e4f; background: #fff; color: #0b6e4f; cursor: pointer; white-space: nowrap; }
+    .btn-pin-origin:hover:not(:disabled) { border-color: var(--primary); background: #eef7f3; color: var(--primary-dark); }
+    .btn-pin-origin.pinned, .btn-pin-origin:disabled { border-color: #b7d8ca; background: #e8f5ee; color: #0b6e4f; cursor: default; opacity: 0.92; }
+    .chip-origin-pinned { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--primary); background: #e8f5ee; color: var(--primary-dark); font-weight: 700; }
     .reachable-line-groups { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
     .reachable-line-group { border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; background: #fbfdfb; }
+    .reachable-line-group.is-active-routemap { border: 1.5px solid #0b6e4f; background: #f2faf6; box-shadow: 0 2px 8px rgba(11, 110, 79, 0.08); }
+    .reachable-rm-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; margin-right: 6px; border-radius: 999px; background: #0b6e4f; color: #fff; font-size: 0.66rem; font-weight: 800; vertical-align: middle; }
+    .btn-active-line-only { padding: 2px 8px; border-radius: 999px; border: 1px solid #0b6e4f; background: #fff; color: #0b6e4f; font-size: 0.68rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .btn-active-line-only:hover { background: #e8f5ee; }
+    .btn-active-line-only.active { background: #0b6e4f; color: #fff; }
     .reachable-line-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; font-size: 0.84rem; font-weight: 700; color: var(--text); }
     .reachable-line-meta { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
     .xfer-hop-badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: #eef5f1; color: var(--primary-dark); border: 1px solid #c5ddd1; }
@@ -679,9 +1236,9 @@ export function renderAppHtml(): string {
     .st-zone-window .st-stop.same-fare .st-circle { background: #fff; border-color: var(--zone-accent, #7c2ae8) !important; box-shadow: 0 0 0 3px var(--zone-shadow, rgba(124, 42, 232, 0.22)); }
     .st-zone-window .st-stop.same-fare .st-label { color: #111827; background: rgba(255, 255, 255, 0.9); font-weight: 800; border-radius: 4px; padding: 1px 4px; }
     .st-zone-window .st-fare-tag { background: var(--zone-accent, #7c2ae8); color: #fff; border-color: var(--zone-accent, #7c2ae8); }
-    .st-fold-pill { display: inline-flex; flex-direction: column; align-items: center; min-width: 40px; max-width: 46px; flex-shrink: 0; border: none; background: transparent; padding: 0; margin: 0; cursor: pointer; font: inherit; color: inherit; }
+    .st-fold-pill { display: inline-flex; flex-direction: column; align-items: center; min-width: 2.5rem; max-width: 4.5rem; flex-shrink: 0; border: none; background: transparent; padding: 0; margin: 0; cursor: pointer; font: inherit; color: inherit; }
     .st-fold-pill .st-rail-row { width: 100%; }
-    .st-fold-node { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 999px; border: 1.5px dashed #64748b; background: #f8fafc; color: #475569; font-size: 0.58rem; font-weight: 800; line-height: 1; flex-shrink: 0; }
+    .st-fold-node { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; min-height: 1.5em; padding: 0 0.2em; border-radius: 999px; border: 1.5px dashed #64748b; background: #f8fafc; color: #475569; font-size: 0.58rem; font-weight: 800; line-height: 1; flex-shrink: 0; }
     .st-fold-stack { margin-top: 3px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 34px; padding: 3px 3px 2px; border-radius: 7px; border: 1.5px dashed #94a3b8; background: #f8fafc; color: #334155; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
     .st-fold-yen { font-size: 0.64rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .st-fold-yen small { font-size: 0.52rem; font-weight: 700; }
@@ -729,12 +1286,512 @@ export function renderAppHtml(): string {
     .fare-pin-input { flex: 1 1 90px; min-width: 0; max-width: 170px; padding: 6px 8px; }
     .fare-pin-action { white-space: nowrap; flex-shrink: 0; padding: 6px 10px; }
     .fare-pin-tap-hint { margin-top: 6px; font-size: 11px; color: #0b6e4f; background: #ecfdf5; border: 1px dashed #6ee7b7; border-radius: 6px; padding: 4px 8px; line-height: 1.4; }
-    #r-fare-chips.pin-edit-mode .chip { cursor: pointer; position: relative; transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease; }
-    #r-fare-chips.pin-edit-mode .chip:not(.chip-pinned) { border-style: dashed; border-color: #64748b; }
-    #r-fare-chips.pin-edit-mode .chip:not(.chip-pinned):hover { border-color: #0b6e4f; background: #f0fdf4; color: #0b6e4f; }
-    #r-fare-chips.pin-edit-mode .chip.chip-pinned { background: #e8f5ee; border-color: #0b6e4f; color: #0b6e4f; }
-    #r-fare-chips.pin-edit-mode .chip.chip-empty { cursor: pointer; opacity: 0.85; }
-    #r-fare-chips.pin-edit-mode .chip.chip-empty:hover { opacity: 1; border-color: #0b6e4f !important; }
+    .fare-pin-selected-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border-radius: 999px;
+      border: 1px solid #0b6e4f;
+      background: #e8f5ee;
+      color: #0b6e4f;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .fare-pin-selected-btn:hover:not(:disabled) {
+      background: #0b6e4f;
+      color: #fff;
+    }
+    .fare-pin-selected-btn:disabled {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+      color: #94a3b8;
+      cursor: default;
+    }
+    .fare-pin-selected-btn.is-pinned {
+      border-color: #b7d8ca;
+      background: #f0fdf4;
+      color: #0b6e4f;
+    }
+    .fare-lane-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px 8px;
+      margin: 0;
+    }
+    .fare-lane-head-left {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      min-width: 0;
+    }
+    .fare-lane-controls {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .fare-pin-select {
+      max-width: 210px;
+      min-width: 145px;
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #1e293b;
+      cursor: pointer;
+    }
+    .fare-pin-select:focus { outline: none; border-color: #0b6e4f; }
+    .fare-edit-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fare-edit-toggle.active {
+      border-color: #0b6e4f;
+      background: #0b6e4f;
+      color: #fff;
+    }
+
+    .fare-zero-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+    }
+    .fare-zero-inline input { margin: 0; cursor: pointer; }
+    .fare-lane-meta {
+      font-size: 0.7rem;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+    }
+    #r-fare-chips {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      flex-wrap: nowrap;
+      gap: 7px;
+      padding: 4px 2px 2px;
+      margin-top: 2px;
+      max-height: none;
+      overflow: visible;
+    }
+    .fare-lane {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+      width: 100%;
+      min-width: 0;
+    }
+    .fare-lane + .fare-lane {
+      padding-top: 6px;
+      border-top: 1px dashed #dcebe3;
+    }
+    .fare-lane-tag {
+      flex: 0 0 auto;
+      font-size: 0.69rem;
+      font-weight: 800;
+      color: #0b6e4f;
+      background: #e8f5ee;
+      border: 1px solid #b7d8ca;
+      border-radius: 6px;
+      padding: 2px 6px;
+      white-space: nowrap;
+    }
+    .fare-lane-tag.catalog {
+      color: #475569;
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+    .fare-lane-scroll {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: visible;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      padding: 6px 6px 8px;
+      touch-action: pan-x;
+    }
+    .fare-lane-scroll > .chip {
+      flex: 0 0 auto;
+      touch-action: manipulation;
+    }
+    .chip.chip-pinned-removable {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding-right: 4px;
+    }
+    .chip.chip-empty-pin {
+      cursor: default;
+      opacity: 0.92;
+    }
+    .chip-pin-remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.65em;
+      min-height: 1.65em;
+      padding: 0 0.2em;
+      margin-left: 2px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .chip-pin-remove:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .chip.active .chip-pin-remove {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+    .chip.active .chip-pin-remove:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    @media (max-width: 640px) {
+      #r-fare-chips { gap: 5px; padding: 2px 0 0; }
+      .fare-lane-scroll { padding: 6px 6px 8px; gap: 5px; }
+      .fare-pin-select { max-width: 170px; min-width: 125px; font-size: 0.7rem; }
+      .fare-pin-selected-btn { padding: 3px 8px; font-size: 0.7rem; }
+    }
+    .fare-field-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 10px;
+      margin-bottom: 5px;
+    }
+    .fare-head-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #0b6e4f;
+      background: #e8f5ee;
+      border: 1px solid #b7d8ca;
+      border-radius: 999px;
+      padding: 1px 8px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .fare-head-status.hidden { display: none; }
+    .fare-cockpit {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 9px 7px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #e8f5ee 0%, #f3fbf6 100%);
+      border: 1.5px solid #0b6e4f;
+      box-shadow: 0 1px 4px rgba(11, 110, 79, 0.08);
+    }
+    .fare-cockpit-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      min-width: 0;
+    }
+    .fare-cockpit-origin {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .fare-cockpit-origin-arrow {
+      color: #0b6e4f;
+      margin-left: 3px;
+    }
+    .fare-cockpit-controls {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 13rem;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .fare-cockpit-select {
+      flex: 1 1 9.5rem;
+      min-width: min(100%, 8.5rem);
+      max-width: 100%;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1.5px solid #0b6e4f;
+      background: #fff;
+      color: #0f172a;
+      font-size: 0.8rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .fare-cockpit-select:focus-visible {
+      outline: 2px solid #0b6e4f;
+      outline-offset: 1px;
+    }
+    .fare-cockpit-draft-note {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .fare-cockpit-draft-note.hidden { display: none; }
+    .fare-cockpit-draft-clear {
+      border: none;
+      background: transparent;
+      color: #92400e;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0 2px;
+      white-space: nowrap;
+    }
+    .fare-cockpit-pinned {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid #cce6da;
+      min-width: 0;
+    }
+    .fare-cockpit-pinned .fare-lane-scroll {
+      padding: 4px 4px 6px;
+    }
+    .fare-pinned-empty {
+      font-size: 0.72rem;
+      color: #475569;
+      line-height: 1.35;
+    }
+    .fare-catalog-accordion {
+      border: 1px solid #d7e5de;
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .fare-catalog-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px 8px;
+      padding: 6px 8px;
+      background: #f8fbf9;
+    }
+    .fare-catalog-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      padding: 2px 0;
+      font: inherit;
+      color: #1e293b;
+      cursor: pointer;
+      text-align: left;
+    }
+    .fare-catalog-toggle-btn:hover .fare-lane-tag.catalog {
+      border-color: #0b6e4f;
+      color: #0b6e4f;
+    }
+    .fare-catalog-chevron {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #475569;
+      width: 10px;
+      display: inline-block;
+      text-align: center;
+    }
+    .fare-catalog-head-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .fare-catalog-open-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      font-size: 0.69rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fare-catalog-open-pill:hover {
+      border-color: #0b6e4f;
+      color: #0b6e4f;
+      background: #eef7f3;
+    }
+    .fare-catalog-body {
+      border-top: 1px solid #e6f0eb;
+      padding: 8px;
+      background: #fbfdfb;
+    }
+    .fare-catalog-body.hidden { display: none; }
+    .fare-catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.4rem), 1fr));
+      gap: 6px;
+    }
+    .fare-catalog-grid > .chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      width: 100%;
+      min-height: 2.75rem;
+      padding: 5px 4px;
+      border-radius: 8px;
+      text-align: center;
+      line-height: 1.2;
+      white-space: normal;
+      touch-action: manipulation;
+    }
+    #r-fare-chips .fare-catalog-grid > .chip.active::before {
+      content: none;
+    }
+    .fare-tile-yen {
+      font-size: 0.84rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+    .fare-tile-cnt {
+      font-size: 0.66rem;
+      font-weight: 600;
+      opacity: 0.84;
+      font-variant-numeric: tabular-nums;
+    }
+    .fare-catalog-grid > .chip.active .fare-tile-cnt {
+      opacity: 0.95;
+    }
+    .chip.chip-catalog-pinned:not(.active) {
+      border-color: #86c5a8;
+      background: #f0faf5;
+      color: #0b6e4f;
+    }
+    .chip.chip-catalog-pinned.chip-empty:not(.active) {
+      border-style: dashed;
+      border-color: #94b8a8;
+      background: #f8fbf9;
+      color: #4b7060;
+    }
+    @media (max-width: 640px) {
+      .fare-cockpit { padding: 7px 8px 6px; gap: 5px; }
+      .fare-cockpit-select { font-size: 0.76rem; padding: 4px 6px; }
+      .fare-catalog-head { padding: 5px 7px; }
+    }
+    .fare-field-head .fare-field-label {
+      margin: 0;
+      flex: 0 0 auto;
+    }
+    .fare-pinned-quick-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .fare-pinned-quick-bar.hidden { display: none; }
+    .fare-quick-origin {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #0b6e4f;
+      white-space: nowrap;
+    }
+    .fare-quick-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1.5px solid #0b6e4f;
+      background: #fff;
+      color: #0b6e4f;
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 1.35;
+      cursor: pointer;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .fare-quick-btn:hover:not(:disabled) { background: #e8f5ee; }
+    .fare-quick-btn.active {
+      background: #0b6e4f;
+      color: #fff;
+      border-color: #0b6e4f;
+      box-shadow: 0 1px 3px rgba(11, 110, 79, 0.24);
+    }
+    .fare-quick-btn.active::before {
+      content: '✓ ';
+      font-weight: 800;
+    }
+    .fare-quick-btn:disabled {
+      border-style: dashed;
+      border-color: #94a3b8;
+      background: #f8fafc;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+    .fare-quick-cnt {
+      font-size: 0.66rem;
+      font-weight: 600;
+      opacity: 0.82;
+    }
 
     /* Phase 1: Kana autocomplete & 50-on station picker */
     .btn-kana { padding: 8px 10px; font-size: 0.82rem; white-space: nowrap; flex-shrink: 0; }
@@ -747,8 +1804,7 @@ export function renderAppHtml(): string {
     .kana-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
     .kana-picker-title { font-size: 0.76rem; font-weight: 700; color: var(--primary-dark); }
     .kana-picker-close { border: 1px solid #cbd5e1; background: #fff; color: #475569; border-radius: 6px; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; cursor: pointer; }
-    .kana-rows { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
-    @media (max-width: 440px) { .kana-rows { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    .kana-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 2.3rem), 1fr)); gap: 4px; margin-bottom: 6px; }
     .kana-row-btn { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 6px; padding: 5px 2px; font-size: 0.8rem; font-weight: 700; cursor: pointer; text-align: center; }
     .kana-row-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .kana-chars { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
@@ -780,6 +1836,7 @@ export function renderAppHtml(): string {
           <p>JR東日本SuicaエリアのIC実運賃逆引き＆多段途中下車パズル計算</p>
         </div>
       </div>
+          <button type="button" id="ios-font-toggle" class="ios-font-toggle hidden" aria-label="文字サイズを切り替え（iOS用）" title="文字サイズを切り替え（標準 / 大 / 特大）">文字 標準</button>
     </div>
   </header>
   <main>
@@ -804,9 +1861,16 @@ export function renderAppHtml(): string {
         <div class="chips hidden" id="r-nearest-chips"></div>
       </div>
       <div class="field">
-        <label>2. 行きたいIC運賃をタップ（即検索）</label>
-        <div class="chips-hint" id="r-fares-hint">※出発駅を選ぶと、その駅から実際に行ける全IC運賃の一覧が表示されます</div>
-        <div class="chips" id="r-fare-chips"></div>
+        <div class="fare-field-head">
+          <label class="fare-field-label">2. 行きたいIC運賃</label>
+          <span class="fare-head-status hidden" id="r-fare-status" aria-live="polite"></span>
+          <div class="fare-pinned-quick-bar hidden" id="r-pinned-quick-bar" aria-label="狙い目固定運賃のクイック選択"></div>
+        </div>
+        <div class="fare-selector-box">
+          <div class="selected-fare-banner hidden" id="r-selected-fare-banner" aria-live="polite"></div>
+          <div class="chips-hint" id="r-fares-hint">※出発駅を選ぶと、その駅から実際に行ける全IC運賃の一覧が表示されます</div>
+          <div class="chips" id="r-fare-chips"></div>
+        </div>
       </div>
     </section>
 
@@ -868,27 +1932,60 @@ export function renderAppHtml(): string {
       <button class="btn" id="btn-s-search" type="button" style="width:100%">分割ルートを探索</button>
     </section>
 
-    <section id="results" class="card hidden"></section>
-
     <section id="routemap-panel" class="card">
-      <div class="routemap-header">
-        <h2 class="routemap-title">路線図から駅をタップして選択</h2>
+      <div class="routemap-header" id="routemap-header">
+        <div class="routemap-title-wrap">
+          <h2 class="routemap-title" id="routemap-title">🗺 路線図から駅をタップして選択</h2>
+          <select class="routemap-header-near-select hidden" id="routemap-header-near-select" aria-label="お気に入り・現在地路線を切り替え" title="お気に入り・現在地路線を切り替え"></select>
+        </div>
         <div class="routemap-actions">
-          <button type="button" class="btn-near-line" id="btn-routemap-near-line">📍 最寄り路線</button>
+          <button type="button" class="routemap-collapse-btn" id="btn-routemap-collapse" aria-expanded="true">路線図を畳む ▴</button>
+          <button type="button" class="btn-near-line" id="btn-routemap-near-line" title="現在地周辺の路線を一時的に表示">📍 現在地付近</button>
           <div class="target-toggle hidden" id="routemap-split-target">
-          <button type="button" class="active" data-target="from">出発駅にセット</button>
-          <button type="button" data-target="to">到着駅にセット</button>
-        </div>
+            <button type="button" class="active" data-target="from">出発駅にセット</button>
+            <button type="button" data-target="to">到着駅にセット</button>
+          </div>
         </div>
       </div>
-      <div id="routemap-fare-bar" class="routemap-fare-bar hidden"></div>
-      <div class="routemap-groups" id="routemap-line-tabs"></div>
-      <div class="routemap-track">
-        <div class="routemap-line-title" id="routemap-current-line-title"></div>
-        <div class="station-nodes" id="routemap-station-nodes"></div>
+      <div class="routemap-collapsed-bar" id="routemap-collapsed-bar" role="button" tabindex="0" aria-label="路線図を開く">
+        <div class="routemap-collapsed-meta" id="routemap-collapsed-meta">路線図を開く</div>
+        <div class="routemap-mini-rail" aria-hidden="true">
+          <span class="routemap-mini-dot"></span>
+          <span class="routemap-mini-dot"></span>
+          <span class="routemap-mini-dot is-origin"></span>
+          <span class="routemap-mini-dot"></span>
+          <span class="routemap-mini-dot"></span>
+        </div>
       </div>
-      <div class="chips-hint">※駅ノードをタップすると上の入力欄に反映されます（下の小ドットは乗換路線カラー）</div>
+      <div class="routemap-body" id="routemap-body">
+        <div class="routemap-saved-bar" id="routemap-saved-bar"></div>
+        <div class="routemap-near-bar hidden" id="routemap-near-bar"></div>
+        <div class="routemap-line-picker-bar" id="routemap-line-picker-bar">
+          <div class="routemap-line-picker-cur" id="routemap-line-picker-cur">路線を読み込み中...</div>
+          <div class="routemap-line-picker-actions">
+            <button type="button" class="routemap-save-line-btn" id="btn-routemap-save-line" title="表示中の路線をお気に入り路線に登録／解除">＋ お気に入り</button>
+            <button type="button" class="routemap-tabs-toggle" id="btn-routemap-tabs-toggle" aria-expanded="false" aria-controls="routemap-line-tabs">路線を切替 ▾</button>
+          </div>
+        </div>
+        <div class="routemap-groups collapsed" id="routemap-line-tabs"></div>
+        <div class="routemap-track">
+          <div class="routemap-line-title" id="routemap-current-line-title"></div>
+          <div class="routemap-other-hits hidden" id="routemap-other-hits" aria-label="該当駅がある他路線へのショートカット"></div>
+          <div class="routemap-viewport" id="routemap-viewport">
+            <div class="routemap-float-bar" id="routemap-float-bar">
+              <div class="routemap-float-left" id="routemap-float-left"></div>
+              <div class="routemap-float-right" id="routemap-float-right"></div>
+            </div>
+            <div class="routemap-scroller" id="routemap-scroller">
+              <div class="station-nodes" id="routemap-station-nodes"></div>
+            </div>
+          </div>
+        </div>
+        <div class="chips-hint">※駅ノードをタップすると上の入力欄に反映されます（下の小ドットは乗換路線カラー）</div>
+      </div>
     </section>
+
+    <section id="results" class="card hidden"></section>
   </main>
   <footer>
     ※本ツールはJR東日本SuicaエリアのIC運賃計算用ユーティリティです。定期券区間内の乗車はリピートポイント集計対象外となります。
@@ -983,7 +2080,10 @@ export function renderAppHtml(): string {
       maxStops: 2,
       maxExtra: 100,
       pinnedFares: [],
-      showZeroFares: false,
+      showZeroFares: true,
+      fareCatalogOpen: null,
+      cockpitDraftFare: null,
+      cockpitDraftOriginId: null,
       pinEditorOpen: false,
       loadedReachableFares: [],
       loadedReachableStationDisplay: '',
@@ -1171,8 +2271,177 @@ export function renderAppHtml(): string {
     AppState.routeMapDirLineName = '';
     AppState.routeMapAutoScrollUntil = 0;
     AppState.routeMapWatchersBound = false;
+    AppState.routeLineHitCache = null;
+    AppState.openZeroRouteAreas = new Set();
+    AppState.reachableActiveLineOnly = false;
+    AppState.nearLineCandidates = [];
+    const SAVED_NEAR_LINES_STORAGE_KEY = 'trp_saved_near_lines_v1';
+    function loadSavedNearLines() {
+      try {
+        const raw = localStorage.getItem(SAVED_NEAR_LINES_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const seen = new Set();
+        const out = [];
+        for (const item of parsed) {
+          const name = typeof item === 'string' ? item.trim() : '';
+          if (!name || seen.has(name)) continue;
+          seen.add(name);
+          out.push(name);
+        }
+        return out;
+      } catch (_) {
+        return [];
+      }
+    }
+    AppState.savedNearLines = loadSavedNearLines();
+
+    function saveSavedNearLines(nextList) {
+      const seen = new Set();
+      const cleaned = [];
+      for (const item of (Array.isArray(nextList) ? nextList : [])) {
+        const name = typeof item === 'string' ? item.trim() : '';
+        if (!name || seen.has(name)) continue;
+        seen.add(name);
+        cleaned.push(name);
+      }
+      AppState.savedNearLines = cleaned;
+      try { localStorage.setItem(SAVED_NEAR_LINES_STORAGE_KEY, JSON.stringify(cleaned)); } catch (_) {}
+      if (typeof renderSavedNearLinesBar === 'function') renderSavedNearLinesBar();
+      if (typeof renderNearCandidatesBar === 'function') renderNearCandidatesBar();
+      if (typeof syncNearLineHeaderSelect === 'function') syncNearLineHeaderSelect();
+    }
+
+    function isSavedNearLine(lineName) {
+      return Boolean(lineName && Array.isArray(AppState.savedNearLines) && AppState.savedNearLines.includes(lineName));
+    }
+
+    function addSavedNearLine(lineName) {
+      const name = typeof lineName === 'string' ? lineName.trim() : '';
+      if (!name || isSavedNearLine(name)) return;
+      saveSavedNearLines(AppState.savedNearLines.concat([name]));
+    }
+
+    function removeSavedNearLine(lineName) {
+      const name = typeof lineName === 'string' ? lineName.trim() : '';
+      if (!name || !isSavedNearLine(name)) return;
+      saveSavedNearLines(AppState.savedNearLines.filter((ln) => ln !== name));
+    }
+
+    function toggleSavedNearLine(lineName) {
+      if (isSavedNearLine(lineName)) removeSavedNearLine(lineName);
+      else addSavedNearLine(lineName);
+    }
+    const ROUTEMAP_TABS_OPEN_KEY = 'trp_routemap_tabs_open_v1';
+    AppState.routeLineTabsOpen = (() => {
+      try { return localStorage.getItem(ROUTEMAP_TABS_OPEN_KEY) === '1'; } catch (_) { return false; }
+    })();
+
+    function setRouteLineTabsOpen(open) {
+      AppState.routeLineTabsOpen = Boolean(open);
+      try { localStorage.setItem(ROUTEMAP_TABS_OPEN_KEY, AppState.routeLineTabsOpen ? '1' : '0'); } catch (_) {}
+      const tabsEl = document.getElementById('routemap-line-tabs');
+      const toggleBtn = document.getElementById('btn-routemap-tabs-toggle');
+      if (tabsEl) tabsEl.classList.toggle('collapsed', !AppState.routeLineTabsOpen);
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', String(AppState.routeLineTabsOpen));
+        toggleBtn.textContent = AppState.routeLineTabsOpen ? '路線一覧を閉じる ▴' : '路線を切替 ▾';
+      }
+    }
+
+    const ROUTEMAP_COLLAPSED_KEY = 'trp_routemap_collapsed_v1';
+    // 初回表示は常に折りたたみ状態で開始し、ヘッダー内の最寄り路線プルダウンから即操作できるようにする
+    AppState.routeMapCollapsed = true;
+
+    function setRouteMapCollapsed(collapsed, shouldRender) {
+      AppState.routeMapCollapsed = Boolean(collapsed);
+      try { localStorage.setItem(ROUTEMAP_COLLAPSED_KEY, AppState.routeMapCollapsed ? '1' : '0'); } catch (_) {}
+      const panelEl = document.getElementById('routemap-panel');
+      const bodyEl = document.getElementById('routemap-body');
+      const btnEl = document.getElementById('btn-routemap-collapse');
+      const titleEl = document.getElementById('routemap-title');
+      if (panelEl) panelEl.classList.toggle('is-collapsed', AppState.routeMapCollapsed);
+      if (bodyEl) bodyEl.classList.toggle('collapsed', AppState.routeMapCollapsed);
+      if (titleEl) {
+        titleEl.textContent = AppState.routeMapCollapsed ? '🗺 路線図（折りたたみ中）' : '🗺 路線図から駅をタップして選択';
+      }
+      if (btnEl) {
+        btnEl.textContent = AppState.routeMapCollapsed ? '路線図を開く ▾' : '路線図を畳む ▴';
+        btnEl.setAttribute('aria-expanded', String(!AppState.routeMapCollapsed));
+      }
+      if (shouldRender && !AppState.routeMapCollapsed) {
+        renderRouteMap(true);
+      }
+    }
+
+    (() => {
+      const bindCollapse = () => {
+        setRouteMapCollapsed(AppState.routeMapCollapsed, false);
+        setRouteLineTabsOpen(AppState.routeLineTabsOpen);
+        const btnEl = document.getElementById('btn-routemap-collapse');
+        if (btnEl && !btnEl.dataset.bound) {
+          btnEl.dataset.bound = '1';
+          btnEl.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            setRouteMapCollapsed(!AppState.routeMapCollapsed, true);
+          });
+        }
+        const collapsedBar = document.getElementById('routemap-collapsed-bar');
+        if (collapsedBar && !collapsedBar.dataset.bound) {
+          collapsedBar.dataset.bound = '1';
+          collapsedBar.addEventListener('click', () => setRouteMapCollapsed(false, true));
+          collapsedBar.addEventListener('keydown', (ev) => {
+            if (ev.key !== 'Enter' && ev.key !== ' ') return;
+            ev.preventDefault();
+            setRouteMapCollapsed(false, true);
+          });
+        }
+        const headerNearSel = document.getElementById('routemap-header-near-select');
+        if (headerNearSel && !headerNearSel.dataset.bound) {
+          headerNearSel.dataset.bound = '1';
+          headerNearSel.addEventListener('click', (ev) => ev.stopPropagation());
+          headerNearSel.addEventListener('change', () => {
+            const val = headerNearSel.value;
+            if (!val) return;
+            if (val === '__clear_near__') {
+              clearNearLineCandidates();
+              return;
+            }
+            const found = (AppState.nearLineCandidates || []).find((c) => c.lineName === val);
+            applyNearLineCandidate(found || { lineName: val, stationId: '', stationName: '', distText: '' });
+          });
+        }
+        const saveLineBtn = document.getElementById('btn-routemap-save-line');
+        if (saveLineBtn && !saveLineBtn.dataset.bound) {
+          saveLineBtn.dataset.bound = '1';
+          saveLineBtn.addEventListener('click', () => {
+            if (!AppState.activeRouteLine) return;
+            toggleSavedNearLine(AppState.activeRouteLine);
+          });
+        }
+        const headerEl = document.getElementById('routemap-header');
+        if (headerEl && !headerEl.dataset.bound) {
+          headerEl.dataset.bound = '1';
+          headerEl.addEventListener('click', (ev) => {
+            if (!AppState.routeMapCollapsed) return;
+            if (ev.target && ev.target.closest && ev.target.closest('button, select, option, label')) return;
+            setRouteMapCollapsed(false, true);
+          });
+        }
+        const tabsBtn = document.getElementById('btn-routemap-tabs-toggle');
+        if (tabsBtn && !tabsBtn.dataset.bound) {
+          tabsBtn.dataset.bound = '1';
+          tabsBtn.addEventListener('click', () => setRouteLineTabsOpen(!AppState.routeLineTabsOpen));
+        }
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindCollapse);
+      else bindCollapse();
+    })();
 
     function getRouteMapScroller() {
+      const explicitScroller = document.getElementById('routemap-scroller');
+      if (explicitScroller) return explicitScroller;
       const nodesBox = document.getElementById('routemap-station-nodes');
       if (!nodesBox) return null;
       const cs = window.getComputedStyle ? window.getComputedStyle(nodesBox) : null;
@@ -1216,7 +2485,7 @@ export function renderAppHtml(): string {
       const scroller = getRouteMapScroller();
       const backBtn = document.getElementById('btn-routemap-back-origin');
       if (!nodesBox || !scroller) return;
-      const fromEl = nodesBox.querySelector('.st-stop.selected-from');
+      const fromEl = nodesBox.querySelector('.st-stop.selected-from, .st-virtual-origin-wrap');
       if (!fromEl) {
         if (backBtn) backBtn.classList.add('hidden');
         return;
@@ -1233,14 +2502,18 @@ export function renderAppHtml(): string {
       }
 
       if (!backBtn) return;
+      const floatLeft = document.getElementById('routemap-float-left');
+      const floatRight = document.getElementById('routemap-float-right');
       const hiddenLeft = fromPos.right < viewLeft + 8;
       const hiddenRight = fromPos.left > viewRight - 8;
       if (hiddenLeft) {
+        if (floatLeft && backBtn.parentElement !== floatLeft) floatLeft.appendChild(backBtn);
         backBtn.classList.remove('hidden');
         backBtn.dataset.snapDir = 'right';
         backBtn.textContent = '← 発駅へ';
         backBtn.title = '発駅を左端に配置して表示';
       } else if (hiddenRight) {
+        if (floatRight && backBtn.parentElement !== floatRight) floatRight.appendChild(backBtn);
         backBtn.classList.remove('hidden');
         backBtn.dataset.snapDir = 'left';
         backBtn.textContent = '発駅へ →';
@@ -1254,7 +2527,7 @@ export function renderAppHtml(): string {
       const nodesBox = document.getElementById('routemap-station-nodes');
       const scroller = getRouteMapScroller();
       if (!nodesBox || !scroller || typeof scroller.scrollTo !== 'function') return false;
-      const fromEl = nodesBox.querySelector('.st-stop.selected-from');
+      const fromEl = nodesBox.querySelector('.st-stop.selected-from, .st-virtual-origin-wrap');
       if (!fromEl) return false;
 
       const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
@@ -1378,8 +2651,9 @@ export function renderAppHtml(): string {
       bar.className = 'routemap-action-bar hidden';
       bar.setAttribute('role', 'region');
       bar.setAttribute('aria-label', '路線図の駅アクション');
-      let anchor = nodesBox;
-      if (lineTitleBox && nodesBox.parentElement && nodesBox.parentElement !== lineTitleBox.parentElement) {
+      const trackEl = nodesBox.closest ? nodesBox.closest('.routemap-track') : null;
+      let anchor = trackEl || nodesBox;
+      if (!trackEl && lineTitleBox && nodesBox.parentElement && nodesBox.parentElement !== lineTitleBox.parentElement) {
         anchor = nodesBox.parentElement;
       }
       anchor.insertAdjacentElement('afterend', bar);
@@ -2530,57 +3804,60 @@ export function renderAppHtml(): string {
       } catch (_) {}
     }
 
-    function renderRouteFareBar(fromEntry) {
-      const bar = document.getElementById('routemap-fare-bar');
-      if (!bar) return;
-      if (!fromEntry || !AppState.routeFareMapByStationId || AppState.routeFareStationId !== fromEntry.id) {
-        bar.classList.add('hidden');
-        bar.innerHTML = '';
-        return;
-      }
-      const fareCounts = new Map();
-      AppState.routeFareMapByStationId.forEach((fare, sid) => {
-        if (sid === fromEntry.id || fare <= 0) return;
-        fareCounts.set(fare, (fareCounts.get(fare) || 0) + 1);
-      });
-      const fares = Array.from(fareCounts.entries()).sort((a, b) => a[0] - b[0]).slice(0, 10);
-      if (fares.length === 0) {
-        bar.classList.add('hidden');
-        bar.innerHTML = '';
-        return;
-      }
-      const activeFare = AppState.routeFareOverlayEnabled
-        ? (AppState.routeFareOverlayFare != null ? AppState.routeFareOverlayFare : AppState.selectedReachableFare)
-        : null;
-
-      bar.classList.remove('hidden');
-      bar.innerHTML =
-        '<span class="routemap-fare-label">💴 ' + escapeHtml(fromEntry.name) + '発 同額ゾーン:</span>' +
-        '<div class="routemap-fare-chips">' +
-          fares.map(([fv, cnt]) =>
-            '<button type="button" class="routemap-fare-chip' + (activeFare === fv ? ' active' : '') + '" data-route-fare="' + fv + '">' + fv + '円<small>(' + cnt + ')</small></button>'
-          ).join('') +
-          (activeFare != null ? '<button type="button" class="routemap-fare-clear" data-route-fare-clear="1">解除</button>' : '') +
-        '</div>';
-
-      bar.onclick = (ev) => {
-        const t = ev.target && ev.target.closest ? ev.target : null;
-        if (!t) return;
-        if (t.closest('[data-route-fare-clear]')) {
-          AppState.routeFareOverlayEnabled = false;
-          AppState.routeFareOverlayFare = null;
-          renderRouteMap(false);
-          return;
-        }
-        const btn = t.closest('[data-route-fare]');
-        if (btn) {
-          const fv = Number(btn.getAttribute('data-route-fare'));
-          AppState.routeFareOverlayEnabled = true;
-          AppState.routeFareOverlayFare = fv;
-          renderRouteMap(false);
-        }
-      };
+    function getActiveRouteOverlayFare(fromEntry) {
+      if (!fromEntry || !AppState.routeFareOverlayEnabled) return null;
+      if (AppState.routeFareOverlayFare != null) return AppState.routeFareOverlayFare;
+      return AppState.selectedReachableFare != null ? AppState.selectedReachableFare : null;
     }
+
+    function getRouteLineHitSummary(fromEntry, overlayFare) {
+      if (!fromEntry || overlayFare == null || overlayFare <= 0 || !AppState.routeFareMapByStationId || AppState.routeFareStationId !== fromEntry.id) {
+        return null;
+      }
+      const fareMap = AppState.routeFareMapByStationId;
+      const cacheKey = fromEntry.id + '|' + overlayFare + '|' + StationRegistry.lines.length + '|' + fareMap.size;
+      if (AppState.routeLineHitCache && AppState.routeLineHitCache.key === cacheKey) {
+        return AppState.routeLineHitCache;
+      }
+
+      const byLine = new Map();
+      const areaStations = new Map();
+      const areaHitLines = new Map();
+
+      for (const line of StationRegistry.lines) {
+        const seenLine = new Set();
+        const area = classifyRouteArea(line.line_name);
+        let areaSet = areaStations.get(area);
+        if (!areaSet) {
+          areaSet = new Set();
+          areaStations.set(area, areaSet);
+        }
+        const stations = Array.isArray(line.stations) ? line.stations : [];
+        for (const st of stations) {
+          const sid = String(st.station_id);
+          if (sid === fromEntry.id) continue;
+          if (fareMap.get(sid) === overlayFare) {
+            seenLine.add(sid);
+            areaSet.add(sid);
+          }
+        }
+        const cnt = seenLine.size;
+        byLine.set(line.line_name, cnt);
+        if (cnt > 0) {
+          areaHitLines.set(area, (areaHitLines.get(area) || 0) + 1);
+        }
+      }
+
+      const byArea = new Map();
+      areaStations.forEach((set, area) => {
+        byArea.set(area, { stationCount: set.size, hitLineCount: areaHitLines.get(area) || 0 });
+      });
+
+      const summary = { key: cacheKey, byLine, byArea };
+      AppState.routeLineHitCache = summary;
+      return summary;
+    }
+
 
     function renderRouteMap(shouldScroll, focusSelector) {
       const lineTabsBox = document.getElementById('routemap-line-tabs');
@@ -2604,70 +3881,6 @@ export function renderAppHtml(): string {
         return;
       }
 
-      const activeArea = classifyRouteArea(AppState.activeRouteLine);
-      const capitalLines = [];
-      const areaBuckets = { KANTO_SUB: [], KOSHIN_NORTH: [], TOHOKU: [] };
-
-      for (const line of StationRegistry.lines) {
-        const area = classifyRouteArea(line.line_name);
-        if (area === 'CAPITAL') capitalLines.push(line);
-        else areaBuckets[area].push(line);
-      }
-      capitalLines.sort((a, b) => {
-        const ia = CAPITAL_LINE_ORDER.indexOf(a.line_name);
-        const ib = CAPITAL_LINE_ORDER.indexOf(b.line_name);
-        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
-      });
-
-      const makeLineChip = (line) => {
-        const ln = line.line_name;
-        const color = getLineColor(ln);
-        const isActive = ln === AppState.activeRouteLine;
-        const chip = document.createElement('span');
-        chip.className = 'chip chip-line' + (isActive ? ' active' : '');
-        chip.title = ln;
-        if (isActive) {
-          chip.style.background = color;
-          chip.style.borderColor = color;
-          chip.style.color = getContrastTextColor(color);
-        }
-        chip.innerHTML = '<span class="line-dot" style="background:' + (isActive ? getContrastTextColor(color) : color) + '"></span>' + escapeHtml(shortLineName(ln));
-        chip.addEventListener('click', () => {
-          AppState.activeRouteLine = ln;
-          renderRouteMap(false);
-        });
-        return chip;
-      };
-
-      const primaryRow = document.createElement('div');
-      primaryRow.className = 'routemap-primary-row';
-      for (const line of capitalLines) primaryRow.appendChild(makeLineChip(line));
-      lineTabsBox.appendChild(primaryRow);
-
-      for (const meta of ROUTE_AREA_META) {
-        const list = areaBuckets[meta.key] || [];
-        if (list.length === 0) continue;
-        const details = document.createElement('details');
-        details.className = 'routemap-area-details';
-        const shouldOpen = activeArea === meta.key || AppState.openRouteAreas.has(meta.key);
-        if (shouldOpen) details.open = true;
-
-        const summary = document.createElement('summary');
-        summary.textContent = meta.label + '（' + list.length + '路線）';
-        details.appendChild(summary);
-
-        const chipsWrap = document.createElement('div');
-        chipsWrap.className = 'chips';
-        for (const line of list) chipsWrap.appendChild(makeLineChip(line));
-        details.appendChild(chipsWrap);
-
-        details.addEventListener('toggle', () => {
-          if (details.open) AppState.openRouteAreas.add(meta.key);
-          else AppState.openRouteAreas.delete(meta.key);
-        });
-        lineTabsBox.appendChild(details);
-      }
-
       const currentLine = StationRegistry.lines.find((l) => l.line_name === AppState.activeRouteLine) || StationRegistry.lines[0];
       AppState.activeRouteLine = currentLine.line_name;
       const lineColor = getLineColor(currentLine.line_name);
@@ -2683,21 +3896,199 @@ export function renderAppHtml(): string {
       if (fromEntry && AppState.routeFareStationId !== fromEntry.id) {
         ensureRouteFareOverlay(fromEntry);
       }
-      renderRouteFareBar(fromEntry);
-
-      const overlayFare = (fromEntry && AppState.routeFareOverlayEnabled && AppState.routeFareMapByStationId && AppState.routeFareStationId === fromEntry.id)
-        ? (AppState.routeFareOverlayFare != null ? AppState.routeFareOverlayFare : AppState.selectedReachableFare)
-        : null;
 
       const fareMapActive = (fromEntry && AppState.routeFareMapByStationId && AppState.routeFareStationId === fromEntry.id)
         ? AppState.routeFareMapByStationId
         : null;
+      const rawOverlayFare = getActiveRouteOverlayFare(fromEntry);
+      const overlayFare = (fareMapActive && rawOverlayFare != null) ? rawOverlayFare : null;
+      const hitSummary = getRouteLineHitSummary(fromEntry, overlayFare);
       const getFareForStop = (st) => fareMapActive ? fareMapActive.get(String(st.station_id)) : undefined;
 
-      const hasTargetOnLine = overlayFare != null && stations.some((st) => {
-        const stNorm = normalizeStationKey(cleanDisplayStation(st.station_name));
-        return stNorm !== selectedFromNorm && getFareForStop(st) === overlayFare;
+      const activeArea = classifyRouteArea(AppState.activeRouteLine);
+      const capitalLines = [];
+      const areaBuckets = { KANTO_SUB: [], KOSHIN_NORTH: [], TOHOKU: [] };
+
+      for (const line of StationRegistry.lines) {
+        const area = classifyRouteArea(line.line_name);
+        if (area === 'CAPITAL') capitalLines.push(line);
+        else areaBuckets[area].push(line);
+      }
+      capitalLines.sort((a, b) => {
+        const ia = CAPITAL_LINE_ORDER.indexOf(a.line_name);
+        const ib = CAPITAL_LINE_ORDER.indexOf(b.line_name);
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
       });
+
+      const baseNameCounts = new Map();
+      for (const line of StationRegistry.lines) {
+        const base = shortLineName(line.line_name);
+        baseNameCounts.set(base, (baseNameCounts.get(base) || 0) + 1);
+      }
+      const getRouteSectionSubtitle = (line) => {
+        const ln = String(line.line_name || '');
+        const base = shortLineName(ln);
+        if ((baseNameCounts.get(base) || 0) <= 1) return '';
+        const m = ln.match(/（([^）]+)）$/);
+        if (m && m[1]) return m[1];
+        const sts = Array.isArray(line.stations) ? line.stations : [];
+        if (sts.length >= 2) {
+          return cleanDisplayStation(sts[0].station_name) + '〜' + cleanDisplayStation(sts[sts.length - 1].station_name);
+        }
+        return '';
+      };
+
+      const pickerCurEl = document.getElementById('routemap-line-picker-cur');
+      if (pickerCurEl) {
+        let hitLineTotal = 0;
+        let hitStationTotal = 0;
+        if (hitSummary) {
+          for (const [, cnt] of hitSummary.byLine.entries()) {
+            if (cnt > 0) { hitLineTotal++; hitStationTotal += cnt; }
+          }
+        }
+        const pickerMetaHtml = hitSummary
+          ? (hitLineTotal > 0
+            ? '<span class="routemap-line-picker-meta">' + overlayFare + '円該当: ' + hitLineTotal + '路線</span>'
+            : '<span class="routemap-line-picker-meta zero">' + overlayFare + '円該当: 0路線</span>')
+          : '<span class="routemap-line-picker-meta zero">全' + StationRegistry.lines.length + '路線</span>';
+        pickerCurEl.innerHTML =
+          '<span class="line-dot" style="background:' + lineColor + ';width:10px;height:10px;"></span>' +
+          '<span>' + escapeHtml(currentLine.line_name) + '</span>' +
+          pickerMetaHtml;
+      }
+
+      const panelEl = document.getElementById('routemap-panel');
+      if (panelEl) panelEl.style.setProperty('--rm-line-color', lineColor);
+
+      const collapsedMetaEl = document.getElementById('routemap-collapsed-meta');
+      if (collapsedMetaEl) {
+        const lineHitCnt = hitSummary ? (hitSummary.byLine.get(currentLine.line_name) || 0) : null;
+        const zonePill = overlayFare != null
+          ? '<span class="routemap-collapsed-pill' + (lineHitCnt === 0 ? ' zero' : '') + '">' + overlayFare + '円ゾーン: ' + (lineHitCnt || 0) + '駅</span>'
+          : '';
+        const originPill = fromEntry
+          ? '<span class="routemap-collapsed-pill origin">発駅: ' + escapeHtml(fromEntry.name) + '</span>'
+          : '';
+        collapsedMetaEl.innerHTML =
+          '<span class="routemap-collapsed-line"><span class="line-dot" style="background:' + lineColor + ';width:9px;height:9px;"></span>' + escapeHtml(currentLine.line_name) + '</span>' +
+          originPill +
+          zonePill +
+          '<span class="routemap-collapsed-hint">タップで路線図を展開 ▾</span>';
+      }
+      if (typeof syncNearLineHeaderSelect === 'function') syncNearLineHeaderSelect();
+      if (typeof renderSavedNearLinesBar === 'function') renderSavedNearLinesBar();
+
+      const makeLineChip = (line) => {
+        const ln = line.line_name;
+        const color = getLineColor(ln);
+        const isActive = ln === AppState.activeRouteLine;
+        const hitCount = hitSummary ? (hitSummary.byLine.get(ln) || 0) : null;
+        const isZero = hitCount === 0;
+        const subSection = getRouteSectionSubtitle(line);
+        const chip = document.createElement('span');
+        chip.className = 'chip chip-line' + (isActive ? ' active' : '') + (isZero ? ' chip-line-zero' : '');
+        chip.title = hitCount != null ? (ln + '（' + overlayFare + '円: ' + hitCount + '駅）') : ln;
+        if (isActive) {
+          chip.style.background = color;
+          chip.style.borderColor = color;
+          chip.style.color = getContrastTextColor(color);
+        }
+        const countBadgeHtml = hitCount != null
+          ? '<span class="line-hit-cnt' + (isZero ? ' zero' : '') + '">' + hitCount + '</span>'
+          : '';
+        const labelHtml = subSection
+          ? '<span class="chip-line-stack"><span>' + escapeHtml(shortLineName(ln)) + '</span><span class="chip-line-sub">' + escapeHtml(subSection) + '</span></span>'
+          : escapeHtml(shortLineName(ln));
+        chip.innerHTML =
+          '<span class="line-dot" style="background:' + (isActive ? getContrastTextColor(color) : color) + '"></span>' +
+          labelHtml +
+          countBadgeHtml;
+        chip.addEventListener('click', () => {
+          AppState.activeRouteLine = ln;
+          renderRouteMap(false);
+          if (AppState.currentTab === 'reachable' && AppState.lastReachableStations && AppState.lastReachableStations.length > 0) {
+            if (AppState.selectedLineFilter !== 'ALL') AppState.selectedLineFilter = 'ALL';
+            renderReachableResults();
+          }
+        });
+        return chip;
+      };
+
+      const primaryRow = document.createElement('div');
+      primaryRow.className = 'routemap-primary-row';
+      for (const line of capitalLines) primaryRow.appendChild(makeLineChip(line));
+      lineTabsBox.appendChild(primaryRow);
+
+      for (const meta of ROUTE_AREA_META) {
+        const list = areaBuckets[meta.key] || [];
+        if (list.length === 0) continue;
+        const areaInfo = hitSummary ? (hitSummary.byArea.get(meta.key) || { stationCount: 0, hitLineCount: 0 }) : null;
+        const areaZero = Boolean(areaInfo && areaInfo.stationCount === 0);
+
+        const details = document.createElement('details');
+        details.className = 'routemap-area-details' + (areaZero ? ' area-zero' : '');
+        const shouldOpen = activeArea === meta.key || AppState.openRouteAreas.has(meta.key);
+        if (shouldOpen) details.open = true;
+
+        const summary = document.createElement('summary');
+        const areaPillHtml = areaInfo
+          ? (areaInfo.stationCount > 0
+            ? '<span class="routemap-area-hit-pill">' + overlayFare + '円: ' + areaInfo.hitLineCount + '路線 / ' + areaInfo.stationCount + '駅</span>'
+            : '<span class="routemap-area-hit-pill zero">該当0駅</span>')
+          : '';
+        summary.innerHTML =
+          '<span class="routemap-area-summary-main">' +
+            '<span>' + escapeHtml(meta.label) + '（' + list.length + '路線）</span>' +
+            areaPillHtml +
+          '</span>';
+        details.appendChild(summary);
+
+        if (hitSummary && areaInfo && areaInfo.hitLineCount > 0 && areaInfo.hitLineCount < list.length) {
+          const hitLines = list.filter((line) => (hitSummary.byLine.get(line.line_name) || 0) > 0);
+          const zeroLines = list.filter((line) => (hitSummary.byLine.get(line.line_name) || 0) === 0);
+
+          const hitWrap = document.createElement('div');
+          hitWrap.className = 'chips';
+          for (const line of hitLines) hitWrap.appendChild(makeLineChip(line));
+          details.appendChild(hitWrap);
+
+          const zeroDetails = document.createElement('details');
+          zeroDetails.className = 'routemap-zero-details';
+          const activeInZero = zeroLines.some((line) => line.line_name === AppState.activeRouteLine);
+          if (activeInZero || AppState.openZeroRouteAreas.has(meta.key)) {
+            zeroDetails.open = true;
+          }
+          const zeroSummary = document.createElement('summary');
+          zeroSummary.textContent = '不到達路線（' + zeroLines.length + '路線・0駅）';
+          zeroDetails.appendChild(zeroSummary);
+
+          const zeroWrap = document.createElement('div');
+          zeroWrap.className = 'chips';
+          for (const line of zeroLines) zeroWrap.appendChild(makeLineChip(line));
+          zeroDetails.appendChild(zeroWrap);
+
+          zeroDetails.addEventListener('toggle', () => {
+            if (zeroDetails.open) AppState.openZeroRouteAreas.add(meta.key);
+            else AppState.openZeroRouteAreas.delete(meta.key);
+          });
+          details.appendChild(zeroDetails);
+        } else {
+          const chipsWrap = document.createElement('div');
+          chipsWrap.className = 'chips';
+          for (const line of list) chipsWrap.appendChild(makeLineChip(line));
+          details.appendChild(chipsWrap);
+        }
+
+        details.addEventListener('toggle', () => {
+          if (details.open) AppState.openRouteAreas.add(meta.key);
+          else AppState.openRouteAreas.delete(meta.key);
+        });
+        lineTabsBox.appendChild(details);
+      }
+
+      const currentLineHitCount = hitSummary ? (hitSummary.byLine.get(currentLine.line_name) || 0) : 0;
+      const hasTargetOnLine = currentLineHitCount > 0;
 
       const foldCtxKey = currentLine.line_name + '|' + (fromEntry ? fromEntry.id : '') + '|' + String(overlayFare);
       const foldContextChanged = AppState.expandedFoldContextKey !== foldCtxKey;
@@ -2706,7 +4097,181 @@ export function renderAppHtml(): string {
         AppState.toggledFoldKeys = new Set();
       }
 
-      const hasLowerOnLine = overlayFare != null && stations.some((st) => {
+      const originOnCurrentLine = Boolean(
+        selectedFromNorm && stations.some((st) => normalizeStationKey(cleanDisplayStation(st.station_name)) === selectedFromNorm)
+      );
+
+      let transferOriginInfo = null;
+      if (fromEntry && !originOnCurrentLine && stations.length > 0) {
+        const originLinesArr = getStationLines({ station_id: fromEntry.id });
+        const originLinesSet = new Set(originLinesArr);
+        const hopMap = computeLineTransferHops(fromEntry.id);
+        const curLineHop = hopMap.has(currentLine.line_name) ? hopMap.get(currentLine.line_name) : null;
+
+        const targetIndices = [];
+        if (overlayFare != null) {
+          stations.forEach((st, idx) => {
+            if (getFareForStop(st) === overlayFare) targetIndices.push(idx);
+          });
+        }
+        const targetAvgIdx = targetIndices.length > 0
+          ? targetIndices.reduce((acc, v) => acc + v, 0) / targetIndices.length
+          : null;
+
+        let candidates = [];
+        // 1) 直接乗換駅（発駅の所属路線と共有）
+        stations.forEach((st, idx) => {
+          const stLines = getStationLines({ station_id: st.station_id });
+          const shared = stLines.filter((ln) => originLinesSet.has(ln));
+          if (shared.length > 0) {
+            const bestShared = shared.slice().sort((a, b) => {
+              const ia = CAPITAL_LINE_ORDER.indexOf(a);
+              const ib = CAPITAL_LINE_ORDER.indexOf(b);
+              return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+            })[0];
+            candidates.push({ idx, st, viaLine: bestShared, hop: 1, lineCount: stLines.length });
+          }
+        });
+
+        // 2) 2回以上乗換の場合：よりホップ数が少ない路線へ接続するゲートウェイ駅
+        if (candidates.length === 0 && curLineHop != null && curLineHop > 1) {
+          let minNeighborHop = Infinity;
+          const gateways = [];
+          stations.forEach((st, idx) => {
+            const stLines = getStationLines({ station_id: st.station_id });
+            let bestH = Infinity;
+            let bestVia = '';
+            for (const ln of stLines) {
+              if (ln === currentLine.line_name) continue;
+              const h = hopMap.has(ln) ? hopMap.get(ln) : Infinity;
+              if (h < bestH) { bestH = h; bestVia = ln; }
+            }
+            if (bestH < curLineHop) {
+              if (bestH < minNeighborHop) minNeighborHop = bestH;
+              gateways.push({ idx, st, viaLine: bestVia, neighborHop: bestH, hop: curLineHop, lineCount: stLines.length });
+            }
+          });
+          candidates = gateways.filter((g) => g.neighborHop === minNeighborHop);
+        }
+
+        // 3) フォールバック：運賃マップ上でもっとも発駅に近い駅
+        if (candidates.length === 0 && fareMapActive) {
+          stations.forEach((st, idx) => {
+            const fv = getFareForStop(st);
+            if (fv !== undefined && fv > 0) {
+              candidates.push({ idx, st, viaLine: originLinesArr[0] || '', hop: curLineHop || 0, lineCount: getStationLines({ station_id: st.station_id }).length });
+            }
+          });
+        }
+
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => {
+            const fa = getFareForStop(a.st);
+            const fb = getFareForStop(b.st);
+            const va = (fa !== undefined && fa > 0) ? fa : 999999;
+            const vb = (fb !== undefined && fb > 0) ? fb : 999999;
+            if (va !== vb) return va - vb;
+            if (targetAvgIdx != null) {
+              const da = Math.abs(a.idx - targetAvgIdx);
+              const db = Math.abs(b.idx - targetAvgIdx);
+              if (da !== db) return da - db;
+            }
+            if (b.lineCount !== a.lineCount) return b.lineCount - a.lineCount;
+            return a.idx - b.idx;
+          });
+
+          const picked = candidates[0];
+          let side = 'left';
+          if (picked.idx === 0) {
+            side = 'left';
+          } else if (picked.idx === stations.length - 1) {
+            side = 'right';
+          } else if (targetAvgIdx != null) {
+            side = targetAvgIdx >= picked.idx ? 'left' : 'right';
+          } else {
+            side = picked.idx <= (stations.length - 1) / 2 ? 'left' : 'right';
+          }
+
+          const originPrimaryLine = originLinesArr.slice().sort((a, b) => {
+            const ia = CAPITAL_LINE_ORDER.indexOf(a);
+            const ib = CAPITAL_LINE_ORDER.indexOf(b);
+            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+          })[0] || '';
+          const returnLine = (picked.hop === 1 && picked.viaLine) ? picked.viaLine : originPrimaryLine;
+          const viaLabel = picked.hop === 1 && picked.viaLine
+            ? shortLineName(picked.viaLine)
+            : (picked.hop >= 2 ? '乗換' + picked.hop + '回' : '乗換');
+
+          transferOriginInfo = {
+            idx: picked.idx,
+            station: picked.st,
+            side,
+            viaLabel,
+            returnLine,
+            originColor: returnLine ? getLineColor(returnLine) : getPrimaryLineColor({ station_id: fromEntry.id })
+          };
+        }
+      }
+
+      const buildVirtualOriginElement = (info) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'st-virtual-origin-wrap side-' + info.side;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'st-virtual-origin-btn';
+        btn.style.setProperty('--line-color', info.originColor || '#0b6e4f');
+        btn.title = info.returnLine
+          ? ('発駅: ' + fromEntry.name + '（タップで ' + info.returnLine + ' へ移動）')
+          : ('発駅: ' + fromEntry.name);
+        const railLeftCls = info.side === 'left' ? ' empty' : '';
+        const railRightCls = info.side === 'right' ? ' empty' : '';
+        btn.innerHTML =
+          '<div class="st-rail-row">' +
+            '<div class="st-virtual-rail-dash' + railLeftCls + '"></div>' +
+            '<div class="st-virtual-origin-dot"></div>' +
+            '<div class="st-virtual-rail-dash' + railRightCls + '"></div>' +
+          '</div>' +
+          '<div class="st-origin-board">' +
+            '<span class="st-origin-badge">発駅</span>' +
+            '<div class="st-origin-name">' + escapeHtml(fromEntry.name) + '</div>' +
+            '<div class="st-origin-stripe"></div>' +
+          '</div>';
+        btn.addEventListener('click', () => {
+          if (info.returnLine && StationRegistry.lines.some((l) => l.line_name === info.returnLine)) {
+            AppState.activeRouteLine = info.returnLine;
+            const area = classifyRouteArea(info.returnLine);
+            if (area !== 'CAPITAL') AppState.openRouteAreas.add(area);
+            renderRouteMap(true);
+            if (AppState.currentTab === 'reachable' && AppState.lastReachableStations && AppState.lastReachableStations.length > 0) {
+              if (AppState.selectedLineFilter !== 'ALL') AppState.selectedLineFilter = 'ALL';
+              renderReachableResults();
+            }
+          }
+        });
+
+        const conn = document.createElement('div');
+        conn.className = 'st-virtual-conn';
+        const arrowHtml = info.side === 'left'
+          ? '<span class="st-virtual-conn-line"></span><span class="st-virtual-conn-arrow" aria-hidden="true">▸</span>'
+          : '<span class="st-virtual-conn-arrow" aria-hidden="true">◂</span><span class="st-virtual-conn-line"></span>';
+        conn.innerHTML =
+          '<div class="st-virtual-conn-rail">' + arrowHtml + '</div>' +
+          '<div class="st-virtual-via" title="' + escapeHtml(info.viaLabel) + '経由">' + escapeHtml(info.viaLabel) + '</div>';
+
+        if (info.side === 'left') {
+          wrap.appendChild(btn);
+          wrap.appendChild(conn);
+        } else {
+          wrap.appendChild(conn);
+          wrap.appendChild(btn);
+        }
+        return wrap;
+      };
+
+      const hasLowerOnLine = overlayFare != null && stations.some((st, idx) => {
+        if (idx === 0 || idx === stations.length - 1) return false;
+        if (transferOriginInfo && idx === transferOriginInfo.idx) return false;
         const stNorm = normalizeStationKey(cleanDisplayStation(st.station_name));
         const fv = getFareForStop(st);
         return stNorm !== selectedFromNorm && stNorm !== selectedToNorm && fv !== undefined && fv > 0 && fv < overlayFare;
@@ -2719,26 +4284,202 @@ export function renderAppHtml(): string {
         AppState.routeMapBrowseDir = null;
       }
 
-      const foldToggleHtml = hasTargetOnLine
-        ? '<button type="button" class="btn-fold-toggle' + (AppState.routeMapCollapseIntermediate ? ' active' : '') + '" id="btn-routemap-fold-toggle" title="既定モードを保存して切替（個別の運賃帯開閉は別検索でリセットされます）">' +
-            (AppState.routeMapCollapseIntermediate ? '既定: 手前を畳む' : '既定: 全駅表示') +
-          '</button>'
-        : '';
+      const foldToggleHtml =
+        '<button type="button" class="btn-fold-toggle' +
+        (AppState.routeMapCollapseIntermediate ? ' active' : '') +
+        (hasTargetOnLine ? '' : ' standby') +
+        '" id="btn-routemap-fold-toggle" title="' +
+        (hasTargetOnLine
+          ? '既定モードを保存して切替（個別の運賃帯開閉は別検索でリセットされます）'
+          : '既定モードを保存して切替（該当運賃ゾーンがある路線で適用されます）') +
+        '">' +
+          (AppState.routeMapCollapseIntermediate ? '既定: 手前を畳む' : '既定: 全駅表示') +
+        '</button>';
       const foldResetHtml = (hasTargetOnLine && AppState.toggledFoldKeys.size > 0)
         ? '<button type="button" class="btn-fold-reset" id="btn-routemap-fold-reset" title="個別に開閉した運賃帯を既定状態へ戻す">一時開閉を戻す</button>'
         : '';
       const backOriginHtml = '<button type="button" class="btn-back-origin hidden" id="btn-routemap-back-origin">← 発駅へ</button>';
 
-      lineTitleBox.innerHTML =
-        '<span class="line-dot" style="background:' + lineColor + '; width:11px; height:11px;"></span>' +
-        '<span>' + escapeHtml(currentLine.line_name) + '（収録' + stations.length + '駅）</span>' +
-        (overlayFare != null
-          ? ' <span class="badge badge-hit" style="background:' + zoneAccent.border + ';color:#fff;">' + overlayFare + '円ゾーン表示中</span>'
-          : '') +
-        foldToggleHtml +
-        foldResetHtml +
-        backOriginHtml;
+      const zoneOptionsMap = new Map();
+      const currentLineFareCounts = new Map();
+      if (fareMapActive) {
+        for (const [, fVal] of fareMapActive.entries()) {
+          const fn = Number(fVal);
+          if (Number.isFinite(fn) && fn > 0 && isShortDistanceFare(fn)) {
+            zoneOptionsMap.set(fn, (zoneOptionsMap.get(fn) || 0) + 1);
+          }
+        }
+        for (const st of stations) {
+          const fn = Number(getFareForStop(st));
+          if (Number.isFinite(fn) && fn > 0) {
+            currentLineFareCounts.set(fn, (currentLineFareCounts.get(fn) || 0) + 1);
+          }
+        }
+      }
+      if (overlayFare != null && !zoneOptionsMap.has(Number(overlayFare))) {
+        zoneOptionsMap.set(Number(overlayFare), 0);
+      }
+      const zonePinnedSet = new Set((AppState.pinnedFares || []).map((f) => Number(f)));
+      const sortedZoneFares = Array.from(zoneOptionsMap.keys()).sort((a, b) => a - b);
 
+      let zoneBadgeHtml = '';
+      if (fromEntry && sortedZoneFares.length > 0) {
+        const selCls = overlayFare != null
+          ? (hasTargetOnLine ? 'routemap-zone-select is-active' : 'routemap-zone-select is-zero')
+          : 'routemap-zone-select';
+        const selStyle = (overlayFare != null && hasTargetOnLine)
+          ? (' style="--zone-accent:' + zoneAccent.border + ';"')
+          : '';
+        const firstOptLabel = overlayFare != null ? '✕ ゾーン表示を解除' : '🎯 運賃ゾーンを表示...';
+        const optHtml = ['<option value="">' + firstOptLabel + '</option>'];
+        const hitOnLineOpts = [];
+        const otherLineOpts = [];
+        for (const fn of sortedZoneFares) {
+          const lineCnt = currentLineFareCounts.get(fn) || 0;
+          const totalCnt = zoneOptionsMap.get(fn) || 0;
+          const isPin = zonePinnedSet.has(fn);
+          const selectedAttr = (overlayFare != null && Number(overlayFare) === fn) ? ' selected' : '';
+          if (lineCnt > 0) {
+            const mark = isPin ? '🎯 ' : '';
+            const baseLabel = fn + '円ゾーン（この路線' + lineCnt + '駅 / 全' + totalCnt + '駅）';
+            hitOnLineOpts.push(
+              '<option value="' + fn + '" data-zero-line="0" data-base-label="' + escapeHtml(baseLabel) + '"' + selectedAttr + '>' +
+                mark + baseLabel +
+              '</option>'
+            );
+          } else {
+            const mark = isPin ? '🎯⊘ ' : '⊘ ';
+            const cntLabel = totalCnt > 0 ? ('他路線 ' + totalCnt + '駅') : '0駅';
+            const baseLabel = fn + '円（' + cntLabel + '）';
+            otherLineOpts.push(
+              '<option value="' + fn + '" data-zero-line="1" data-base-label="' + escapeHtml(baseLabel) + '"' + selectedAttr + '>' +
+                mark + baseLabel +
+              '</option>'
+            );
+          }
+        }
+        if (hitOnLineOpts.length > 0) {
+          optHtml.push('<optgroup label="この路線に該当あり（' + hitOnLineOpts.length + '段階）">' + hitOnLineOpts.join('') + '</optgroup>');
+        }
+        if (otherLineOpts.length > 0) {
+          optHtml.push('<optgroup label="他路線のみ（この路線0駅・' + otherLineOpts.length + '段階）">' + otherLineOpts.join('') + '</optgroup>');
+        }
+        zoneBadgeHtml =
+          '<select id="sel-routemap-zone" class="' + selCls + '"' + selStyle +
+          ' aria-label="路線図に表示する運賃ゾーンを切り替え・解除" title="別の運賃ゾーンへ切替（先頭で解除）">' +
+            optHtml.join('') +
+          '</select>';
+      }
+
+      lineTitleBox.innerHTML =
+        '<span class="routemap-line-heading">' +
+          '<span class="line-dot" style="background:' + lineColor + '; width:11px; height:11px;"></span>' +
+          '<span>' + escapeHtml(currentLine.line_name) + '（収録' + stations.length + '駅）</span>' +
+          zoneBadgeHtml +
+        '</span>' +
+        '<span class="routemap-line-controls">' +
+          foldResetHtml +
+          foldToggleHtml +
+        '</span>';
+
+      const otherHitsBox = document.getElementById('routemap-other-hits');
+      if (otherHitsBox) {
+        const otherHitLines = [];
+        if (overlayFare != null && !hasTargetOnLine && hitSummary) {
+          const originLineSet = fromEntry && typeof getStationLines === 'function'
+            ? new Set(getStationLines({ station_id: fromEntry.id }))
+            : new Set();
+          for (const lineObj of StationRegistry.lines) {
+            const ln = lineObj.line_name;
+            if (ln === currentLine.line_name) continue;
+            const cnt = hitSummary.byLine.get(ln) || 0;
+            if (cnt > 0) {
+              otherHitLines.push({
+                lineObj,
+                ln,
+                cnt,
+                isOriginLine: originLineSet.has(ln),
+                capOrder: CAPITAL_LINE_ORDER.indexOf(ln)
+              });
+            }
+          }
+          otherHitLines.sort((a, b) => {
+            if (a.isOriginLine !== b.isOriginLine) return a.isOriginLine ? -1 : 1;
+            if (b.cnt !== a.cnt) return b.cnt - a.cnt;
+            const ca = a.capOrder === -1 ? 999 : a.capOrder;
+            const cb = b.capOrder === -1 ? 999 : b.capOrder;
+            if (ca !== cb) return ca - cb;
+            return a.ln.localeCompare(b.ln, 'ja');
+          });
+        }
+        otherHitsBox.innerHTML = '';
+        if (otherHitLines.length > 0) {
+          otherHitsBox.classList.remove('hidden');
+          const lbl = document.createElement('span');
+          lbl.className = 'routemap-other-hits-label';
+          lbl.textContent = overlayFare + '円該当（' + otherHitLines.length + '路線）:';
+          otherHitsBox.appendChild(lbl);
+          for (const item of otherHitLines) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'routemap-other-hit-btn';
+            const sub = getRouteSectionSubtitle(item.lineObj);
+            const nameText = sub ? (shortLineName(item.ln) + '（' + sub + '）') : shortLineName(item.ln);
+            btn.title = item.ln + '（' + overlayFare + '円該当 ' + item.cnt + '駅）へ切り替え';
+            btn.innerHTML =
+              '<span class="line-dot" style="background:' + getLineColor(item.ln) + ';width:8px;height:8px;"></span>' +
+              '<span>' + escapeHtml(nameText) + '</span>' +
+              '<span class="routemap-other-hit-cnt">' + item.cnt + '駅</span>';
+            btn.addEventListener('click', () => {
+              AppState.activeRouteLine = item.ln;
+              renderRouteMap(true);
+              if (AppState.currentTab === 'reachable' && AppState.lastReachableStations && AppState.lastReachableStations.length > 0) {
+                if (AppState.selectedLineFilter !== 'ALL') AppState.selectedLineFilter = 'ALL';
+                renderReachableResults();
+              }
+            });
+            otherHitsBox.appendChild(btn);
+          }
+        } else {
+          otherHitsBox.classList.add('hidden');
+        }
+      }
+
+      const floatLeft = document.getElementById('routemap-float-left');
+      const floatRight = document.getElementById('routemap-float-right');
+      const scrollerEl = getRouteMapScroller();
+      if (floatLeft) floatLeft.innerHTML = '';
+      if (floatRight) floatRight.innerHTML = backOriginHtml;
+      if (scrollerEl) {
+        scrollerEl.classList.toggle('has-float-controls', Boolean(selectedFromNorm));
+      }
+
+      const zoneSelectEl = document.getElementById('sel-routemap-zone');
+      if (zoneSelectEl) {
+        zoneSelectEl.addEventListener('change', () => {
+          const raw = zoneSelectEl.value;
+          if (!raw) {
+            AppState.routeFareOverlayEnabled = false;
+            AppState.routeFareOverlayFare = null;
+            renderRouteMap(false);
+            return;
+          }
+          const nextFare = Number(raw);
+          if (!Number.isFinite(nextFare) || nextFare <= 0) return;
+          AppState.routeFareOverlayEnabled = true;
+          AppState.routeFareOverlayFare = nextFare;
+          if (
+            AppState.currentTab === 'reachable' &&
+            fromEntry &&
+            String(AppState.loadedReachableStationId || '') === String(fromEntry.id) &&
+            typeof selectAndSearchReachableFare === 'function'
+          ) {
+            selectAndSearchReachableFare(nextFare);
+          } else {
+            renderRouteMap(true);
+          }
+        });
+      }
       const foldToggleBtn = document.getElementById('btn-routemap-fold-toggle');
       if (foldToggleBtn) {
         foldToggleBtn.addEventListener('click', () => {
@@ -2783,11 +4524,19 @@ export function renderAppHtml(): string {
           cls += fareVal > overlayFare ? ' beyond-fare' : ' dim-fare';
         }
 
+        const isLeftEnd = idx === 0;
+        const isRightEnd = idx === stations.length - 1;
+        const isTransferAnchor = Boolean(transferOriginInfo && idx === transferOriginInfo.idx);
+        if (isLeftEnd) cls += ' is-endpoint is-endpoint-left';
+        if (isRightEnd) cls += ' is-endpoint is-endpoint-right';
+        if (isTransferAnchor) cls += ' is-transfer-anchor';
+
         stopEl.className = cls;
+        stopEl.style.setProperty('--line-color', lineColor);
         if (st.station_id) stopEl.dataset.stationId = String(st.station_id);
 
-        const leftEmpty = idx === 0 ? ' empty' : '';
-        const rightEmpty = idx === stations.length - 1 ? ' empty' : '';
+        const leftEmpty = isLeftEnd ? ' empty' : '';
+        const rightEmpty = isRightEnd ? ' empty' : '';
 
         const otherLines = getStationLines({ station_id: st.station_id }).filter((l) => l !== currentLine.line_name);
         const xferDots = otherLines.slice(0, 4).map((ol) =>
@@ -2798,13 +4547,27 @@ export function renderAppHtml(): string {
           ? '<div class="st-fare-tag">' + fareVal + '円</div>'
           : '';
 
+        const isOriginStop = stNorm === selectedFromNorm;
+        const labelBlockHtml = isOriginStop
+          ? '<div class="st-origin-board">' +
+              '<span class="st-origin-badge">発駅</span>' +
+              '<div class="st-origin-name">' + escapeHtml(stName) + '</div>' +
+              '<div class="st-origin-stripe"></div>' +
+            '</div>'
+          : '<div class="st-label">' + escapeHtml(stName) + '</div>';
+
+        const xferAnchorTag = (isTransferAnchor && !isOriginStop)
+          ? '<div class="st-xfer-anchor-badge">乗換</div>'
+          : '';
+
         stopEl.innerHTML =
           '<div class="st-rail-row">' +
             '<div class="st-rail-seg' + leftEmpty + '" style="background:' + lineColor + '"></div>' +
             '<div class="st-circle" style="border-color:' + lineColor + '"></div>' +
             '<div class="st-rail-seg' + rightEmpty + '" style="background:' + lineColor + '"></div>' +
           '</div>' +
-          '<div class="st-label">' + escapeHtml(stName) + '</div>' +
+          labelBlockHtml +
+          xferAnchorTag +
           fareTag +
           '<div class="st-xfer-dots">' + xferDots + '</div>';
 
@@ -2830,10 +4593,7 @@ export function renderAppHtml(): string {
               lineName: currentLine.line_name
             };
             renderRouteMap(false);
-            const barEl = document.getElementById('routemap-action-bar');
-            if (barEl && barEl.scrollIntoView) {
-              barEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
+            // アクションバー表示時の縦ジャンプは抑制
           } else if (AppState.splitPickTarget === 'from') {
             AppState.routeMapPendingStation = null;
             document.getElementById('s-from').value = stName;
@@ -2862,8 +4622,10 @@ export function renderAppHtml(): string {
         const fareVal = getFareForStop(st);
         const isFrom = stNorm === selectedFromNorm;
         const isTo = stNorm === selectedToNorm;
+        const isEndpoint = i === 0 || i === stations.length - 1;
+        const isTransferAnchorSeg = Boolean(transferOriginInfo && i === transferOriginInfo.idx);
         const isTarget = overlayFare != null && !isFrom && fareVal === overlayFare;
-        const isBandCandidate = overlayFare != null && !isFrom && !isTo && fareVal !== undefined && fareVal > 0 && fareVal !== overlayFare;
+        const isBandCandidate = overlayFare != null && !isFrom && !isTo && !isEndpoint && !isTransferAnchorSeg && fareVal !== undefined && fareVal > 0 && fareVal !== overlayFare;
 
         if (isTarget) {
           const items = [];
@@ -2885,10 +4647,12 @@ export function renderAppHtml(): string {
           const items = [];
           const startIdx = i;
           while (i < stations.length) {
+            const isEnd2 = i === 0 || i === stations.length - 1;
+            const isXfer2 = Boolean(transferOriginInfo && i === transferOriginInfo.idx);
             const s2 = stations[i];
             const n2 = normalizeStationKey(cleanDisplayStation(s2.station_name));
             const f2 = getFareForStop(s2);
-            if (n2 !== selectedFromNorm && n2 !== selectedToNorm && f2 === fareVal) {
+            if (!isEnd2 && !isXfer2 && n2 !== selectedFromNorm && n2 !== selectedToNorm && f2 === fareVal) {
               items.push({ st: s2, idx: i });
               i++;
             } else {
@@ -2903,11 +4667,41 @@ export function renderAppHtml(): string {
         }
       }
 
-      const toggleFoldKey = (key, sourceEl) => {
+      const toggleFoldKey = (key, sourceEl, fareVal) => {
         if (sourceEl) recordRouteMapDirectionFromElement(sourceEl);
-        if (AppState.toggledFoldKeys.has(key)) AppState.toggledFoldKeys.delete(key);
-        else AppState.toggledFoldKeys.add(key);
+        const scroller = getRouteMapScroller();
+        const beforeRelLeft = (sourceEl && scroller)
+          ? (sourceEl.getBoundingClientRect().left - scroller.getBoundingClientRect().left)
+          : null;
+
+        const clickedSeg = segments.find((s) => s.type === 'band' && s.foldKey === key);
+        const clickedDef = clickedSeg ? (clickedSeg.tier === 'lower' && canCollapseIntermediate) : false;
+        const wasCollapsed = AppState.toggledFoldKeys.has(key) ? !clickedDef : clickedDef;
+        const nextCollapsed = !wasCollapsed;
+
+        // 上り・下りの同一運賃ゾーンを同時に開閉
+        const syncedSegs = (fareVal != null && Number.isFinite(Number(fareVal)))
+          ? segments.filter((s) => s.type === 'band' && Number(s.fareVal) === Number(fareVal))
+          : (clickedSeg ? [clickedSeg] : []);
+        for (const s of syncedSegs) {
+          const defCol = s.tier === 'lower' && canCollapseIntermediate;
+          if (nextCollapsed !== defCol) AppState.toggledFoldKeys.add(s.foldKey);
+          else AppState.toggledFoldKeys.delete(s.foldKey);
+        }
+
         renderRouteMap(false);
+
+        // 反対側の同時開閉で横幅が変わってもタップした帯の画面内位置が飛ばないよう補正
+        if (beforeRelLeft !== null && scroller) {
+          const afterEl = nodesBox.querySelector('[data-fold-key="' + key + '"]');
+          if (afterEl) {
+            const afterRelLeft = afterEl.getBoundingClientRect().left - scroller.getBoundingClientRect().left;
+            const delta = afterRelLeft - beforeRelLeft;
+            if (Math.abs(delta) > 1) {
+              scroller.scrollLeft = Math.max(0, scroller.scrollLeft + delta);
+            }
+          }
+        }
       };
 
       const hasFramedSegment = segments.some((seg) =>
@@ -2934,7 +4728,14 @@ export function renderAppHtml(): string {
             stopsRow.appendChild(buildStopElement(item.st, item.idx));
           }
           winEl.appendChild(stopsRow);
+          const xferInZone = Boolean(transferOriginInfo && seg.startIdx <= transferOriginInfo.idx && transferOriginInfo.idx <= seg.endIdx);
+          if (xferInZone && transferOriginInfo.side === 'left') {
+            nodesBox.appendChild(buildVirtualOriginElement(transferOriginInfo));
+          }
           nodesBox.appendChild(winEl);
+          if (xferInZone && transferOriginInfo.side === 'right') {
+            nodesBox.appendChild(buildVirtualOriginElement(transferOriginInfo));
+          }
         } else if (seg.type === 'band') {
           const defaultCollapsed = seg.tier === 'lower' && canCollapseIntermediate;
           const isCollapsed = AppState.toggledFoldKeys.has(seg.foldKey) ? !defaultCollapsed : defaultCollapsed;
@@ -2944,6 +4745,7 @@ export function renderAppHtml(): string {
             const pillEl = document.createElement('button');
             pillEl.type = 'button';
             pillEl.className = 'st-fold-pill';
+            pillEl.dataset.foldKey = seg.foldKey;
             const leftEmpty = seg.startIdx === 0 ? ' empty' : '';
             const rightEmpty = seg.endIdx === stations.length - 1 ? ' empty' : '';
             const previewNames = seg.items.slice(0, 6).map((x) => cleanDisplayStation(x.st.station_name)).join('・') +
@@ -2959,17 +4761,18 @@ export function renderAppHtml(): string {
                 '<span class="st-fold-yen">' + escapeHtml(String(seg.fareVal)) + '<small>円</small></span>' +
                 '<span class="st-fold-count">' + seg.items.length + '駅</span>' +
               '</div>';
-            pillEl.addEventListener('click', () => toggleFoldKey(seg.foldKey, pillEl));
+            pillEl.addEventListener('click', () => toggleFoldKey(seg.foldKey, pillEl, seg.fareVal));
             nodesBox.appendChild(pillEl);
           } else if (canWrapCollapsible) {
             const bandEl = document.createElement('div');
             bandEl.className = 'st-fare-band';
+            bandEl.dataset.foldKey = seg.foldKey;
             const collapseBtn = document.createElement('button');
             collapseBtn.type = 'button';
             collapseBtn.className = 'st-fare-band-btn';
             collapseBtn.title = seg.fareVal + '円帯（' + seg.items.length + '駅）を折りたたむ';
             collapseBtn.textContent = seg.fareVal + '円帯' + (seg.items.length > 1 ? '(' + seg.items.length + ')' : '') + ' ▴ 畳む';
-            collapseBtn.addEventListener('click', () => toggleFoldKey(seg.foldKey, bandEl));
+            collapseBtn.addEventListener('click', () => toggleFoldKey(seg.foldKey, bandEl, seg.fareVal));
             bandEl.appendChild(collapseBtn);
 
             const stopsRow = document.createElement('div');
@@ -2985,7 +4788,14 @@ export function renderAppHtml(): string {
             }
           }
         } else {
+          const isXferStop = Boolean(transferOriginInfo && seg.idx === transferOriginInfo.idx);
+          if (isXferStop && transferOriginInfo.side === 'left') {
+            nodesBox.appendChild(buildVirtualOriginElement(transferOriginInfo));
+          }
           nodesBox.appendChild(buildStopElement(seg.st, seg.idx));
+          if (isXferStop && transferOriginInfo.side === 'right') {
+            nodesBox.appendChild(buildVirtualOriginElement(transferOriginInfo));
+          }
         }
       }
 
@@ -2998,10 +4808,16 @@ export function renderAppHtml(): string {
         if (!isExplicitNonOrigin && snapRouteMapToOrigin('smooth')) {
           // Snapped according to browse direction / target zone side
         } else {
-          const target = nodesBox.querySelector(focusSelector || (hasTargetOnLine ? '.st-zone-window' : '.st-stop.selected-from'));
-          if (target && target.scrollIntoView) {
+          const target = nodesBox.querySelector(focusSelector || (hasTargetOnLine ? '.st-zone-window' : '.st-stop.selected-from, .st-virtual-origin-wrap'));
+          const scroller = getRouteMapScroller();
+          if (target && scroller && scroller.clientWidth > 0) {
+            const tRect = target.getBoundingClientRect();
+            const sRect = scroller.getBoundingClientRect();
+            const targetCenter = (tRect.left - sRect.left) + scroller.scrollLeft + (tRect.width / 2);
+            const maxLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+            const nextLeft = Math.max(0, Math.min(maxLeft, Math.round(targetCenter - (scroller.clientWidth / 2))));
             AppState.routeMapAutoScrollUntil = Date.now() + 520;
-            target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            scroller.scrollTo({ left: nextLeft, behavior: 'smooth' });
           }
         }
       }
@@ -3081,6 +4897,7 @@ export function renderAppHtml(): string {
       }
       if (zeroInput) zeroInput.checked = AppState.showZeroFares;
       if (zeroLabel) zeroLabel.classList.toggle('active', AppState.showZeroFares);
+      if (typeof renderPinnedQuickBar === 'function') renderPinnedQuickBar();
     }
 
     function findNearestValidFares(target) {
@@ -3279,114 +5096,8 @@ export function renderAppHtml(): string {
     }
 
     function ensureReachableToolbarMounted() {
-      if (document.getElementById('r-fare-toolbar')) return;
-      const hint = document.getElementById('r-fares-hint');
-      if (!hint || !hint.parentNode) return;
-
-      const toolbar = document.createElement('div');
-      toolbar.id = 'r-fare-toolbar';
-      toolbar.className = 'fare-toolbar';
-      toolbar.innerHTML =
-        '<div id="r-pin-wrap" class="fare-pin-wrap">' +
-          '<button type="button" id="r-pin-toggle-btn" class="fare-tool-btn" aria-expanded="false" aria-controls="r-pin-panel">🎯 狙い目固定 <span class="fare-tool-sub">登録<svg class="fare-tool-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8L9.5 4.5"/></svg></span></button>' +
-          '<div id="r-pin-panel" class="fare-pin-panel hidden">' +
-            '<div class="fare-pin-row">' +
-              '<input type="text" inputmode="numeric" id="r-pin-input" class="fare-pin-input" placeholder="例: 155, 199">' +
-              '<button type="button" id="r-pin-add-btn" class="fare-pin-action">追加</button>' +
-              '<button type="button" id="r-pin-clear-btn" class="fare-pin-action secondary">全解除</button>' +
-            '</div>' +
-            '<div class="fare-pin-tap-hint">💡 開いている間は、下の運賃一覧をタップしても狙い目固定／解除できます</div>' +
-            '<div id="r-pin-msg" class="fare-pin-msg hidden"></div>' +
-            '<div id="r-pin-suggest" class="fare-pin-suggest hidden"></div>' +
-            '<div id="r-pin-tags" class="fare-pin-tags"></div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="fare-zero-group">' +
-          '<label id="r-zero-toggle-label" class="fare-zero-toggle">' +
-            '<input type="checkbox" id="r-zero-toggle">' +
-            '<span>候補0件も表示</span>' +
-          '</label>' +
-          '<span class="fare-zero-note">東京圏の未到達帯も表示</span>' +
-        '</div>';
-
-      hint.parentNode.insertBefore(toolbar, hint);
-      const pinPanel = document.getElementById('r-pin-panel');
-
-      document.getElementById('r-pin-toggle-btn').addEventListener('click', () => {
-        AppState.pinEditorOpen = !AppState.pinEditorOpen;
-        setPinMsg('');
-        updateFareToolbarUI();
-        renderReachableFareChips();
-        if (AppState.pinEditorOpen) {
-          if (!FareCatalog.loaded) preloadFareCatalogAndCleanPins();
-          if (window.innerWidth >= 640) {
-            const inp = document.getElementById('r-pin-input');
-            if (inp) inp.focus();
-          }
-        }
-      });
-
-      document.getElementById('r-pin-add-btn').addEventListener('click', addPinnedFaresFromInput);
-      const pinInputEl = document.getElementById('r-pin-input');
-      let pinComposing = false;
-      let pinLastCompEnd = 0;
-      pinInputEl.addEventListener('compositionstart', () => {
-        pinComposing = true;
-      });
-      pinInputEl.addEventListener('compositionend', () => {
-        pinComposing = false;
-        pinLastCompEnd = Date.now();
-      });
-      pinInputEl.addEventListener('keydown', (ev) => {
-        if (ev.key !== 'Enter') return;
-        if (ev.isComposing || pinComposing || ev.keyCode === 229 || (Date.now() - pinLastCompEnd < 50)) {
-          return;
-        }
-        ev.preventDefault();
-        addPinnedFaresFromInput();
-      });
-
-      document.getElementById('r-pin-clear-btn').addEventListener('click', () => {
-        AppState.pinnedFares = [];
-        savePinnedFares();
-        clearPinSuggestions();
-        setPinMsg('');
-        updateFareToolbarUI();
-        renderReachableFareChips();
-      });
-
-      pinPanel.addEventListener('click', (ev) => {
-        const addBtn = ev.target && ev.target.closest ? ev.target.closest('button[data-add-pin]') : null;
-        if (addBtn) {
-          addSinglePinnedFare(addBtn.getAttribute('data-add-pin'), addBtn.getAttribute('data-for-target'));
-          return;
-        }
-        const btn = ev.target && ev.target.closest ? ev.target.closest('button[data-remove-pin]') : null;
-        if (!btn) return;
-        const val = Number(btn.getAttribute('data-remove-pin'));
-        AppState.pinnedFares = AppState.pinnedFares.filter((f) => f !== val);
-        savePinnedFares();
-        updateFareToolbarUI();
-        renderReachableFareChips();
-        if (AppState.lastPinSuggestUnknowns.length > 0) {
-          renderPinSuggestions(AppState.lastPinSuggestUnknowns);
-        }
-      });
-
-      document.getElementById('r-zero-toggle').addEventListener('change', async (ev) => {
-        AppState.showZeroFares = Boolean(ev.target.checked);
-        updateFareToolbarUI();
-        if (AppState.showZeroFares && !FareCatalog.loaded) {
-          const hintEl = document.getElementById('r-fares-hint');
-          if (hintEl && AppState.loadedReachableFares.length > 0) {
-            hintEl.textContent = '東京圏の設定運賃カタログを読み込み中...';
-          }
-          await ensureFareCatalogLoaded();
-        }
-        renderReachableFareChips();
-      });
-
-      updateFareToolbarUI();
+      const legacy = document.getElementById('r-fare-toolbar');
+      if (legacy && legacy.parentNode) legacy.parentNode.removeChild(legacy);
     }
 
     function renderSplitPinnedSummary() {
@@ -3492,27 +5203,46 @@ export function renderAppHtml(): string {
 
       bar.classList.remove('hidden');
       const pinBtnHtml = currentName
-        ? '<button type="button" class="btn-pin-origin' + (currentPinned ? ' pinned' : '') + '" data-toggle-current-pin="1" title="' + escapeHtml(currentName) + 'を固定／解除">' +
-            (currentPinned ? '📌 ' + escapeHtml(currentName) + ' 固定中' : '📌 ' + escapeHtml(currentName) + 'を固定') +
+        ? '<button type="button" class="btn-pin-origin' + (currentPinned ? ' pinned' : '') + '" data-pin-current-origin="1"' +
+            (currentPinned ? ' disabled title="' + escapeHtml(currentName) + 'は固定済みです（チップ右端の×で解除できます）"' : ' title="' + escapeHtml(currentName) + 'をよく使う始点に固定"') + '>' +
+            (currentPinned ? '✓ ' + escapeHtml(currentName) + ' 固定済' : '📌 ' + escapeHtml(currentName) + 'を固定') +
           '</button>'
         : '';
-      const chipsHtml = merged.slice(0, 7).map((item) =>
-        '<button type="button" class="chip ' + (item.pinned ? 'chip-origin-pinned' : 'chip-near') + '" data-freq-station="' + escapeHtml(item.name) + '" title="' + (item.pinned ? '固定中 / ' : '') + '検索 ' + item.count + ' 回">' +
-          (item.pinned ? '📌 ' : '') + escapeHtml(item.name) + (item.count > 0 ? ' <small>(' + item.count + ')</small>' : '') +
-        '</button>'
-      ).join('');
+      const chipsHtml = merged.slice(0, 7).map((item) => {
+        if (item.pinned) {
+          return '<span class="chip chip-origin-pinned chip-pinned-removable" role="button" tabindex="0" data-freq-station="' + escapeHtml(item.name) + '" title="' + escapeHtml(item.name) + 'を出発駅に選択／右の×で固定解除">' +
+            '📌 ' + escapeHtml(item.name) + (item.count > 0 ? ' <small>(' + item.count + ')</small>' : '') +
+            '<button type="button" class="chip-pin-remove" data-unpin-origin-id="' + escapeHtml(item.id || '') + '" data-unpin-origin-name="' + escapeHtml(item.name) + '" aria-label="' + escapeHtml(item.name) + 'の始点固定を解除" title="' + escapeHtml(item.name) + 'の固定を解除">×</button>' +
+          '</span>';
+        }
+        return '<button type="button" class="chip chip-near" data-freq-station="' + escapeHtml(item.name) + '" title="検索 ' + item.count + ' 回">' +
+          escapeHtml(item.name) + (item.count > 0 ? ' <small>(' + item.count + ')</small>' : '') +
+        '</button>';
+      }).join('');
 
       bar.innerHTML = '<span class="freq-origins-label">よく使う始点:</span>' + pinBtnHtml + chipsHtml;
 
       bar.onclick = async (ev) => {
         const target = ev.target && ev.target.closest ? ev.target : null;
         if (!target) return;
-        if (target.closest('[data-toggle-current-pin]')) {
+        const unpinBtn = target.closest('[data-unpin-origin-name]');
+        if (unpinBtn) {
+          ev.stopPropagation();
+          const uid = unpinBtn.getAttribute('data-unpin-origin-id') || '';
+          const uname = unpinBtn.getAttribute('data-unpin-origin-name') || '';
+          if (uname && isPinnedOrigin(uid, uname)) {
+            togglePinnedOrigin(uid, uname);
+          }
+          return;
+        }
+        if (target.closest('[data-pin-current-origin]')) {
           await ensureStationsLoaded();
           const latestRaw = (inputEl.value || '').trim();
           const latestSt = latestRaw ? StationRegistry.byNormName.get(normalizeStationKey(latestRaw)) : null;
           if (!latestSt) return;
-          togglePinnedOrigin(latestSt.id, latestSt.name);
+          if (!isPinnedOrigin(latestSt.id, latestSt.name)) {
+            togglePinnedOrigin(latestSt.id, latestSt.name);
+          }
           return;
         }
         const btn = target.closest('[data-freq-station]');
@@ -3533,6 +5263,333 @@ export function renderAppHtml(): string {
       renderFrequentOriginsFor('s-freq-origins', 's-from', syncSplitFares);
     }
 
+    function getAvailableLineNamesSet() {
+      const set = new Set();
+      if (StationRegistry && Array.isArray(StationRegistry.lines)) {
+        for (const l of StationRegistry.lines) {
+          if (l && l.line_name) set.add(l.line_name);
+        }
+      }
+      return set;
+    }
+
+    function clearNearLineCandidates() {
+      AppState.nearLineCandidates = [];
+      renderNearCandidatesBar();
+      syncNearLineHeaderSelect();
+    }
+
+    function renderSavedNearLinesBar() {
+      const curBtn = document.getElementById('btn-routemap-save-line');
+      if (curBtn) {
+        const curLine = AppState.activeRouteLine || '';
+        const savedCur = isSavedNearLine(curLine);
+        curBtn.disabled = !curLine;
+        curBtn.classList.toggle('saved', savedCur);
+        curBtn.textContent = savedCur ? '★ お気に入り済（解除）' : '＋ お気に入り';
+        curBtn.title = curLine
+          ? (savedCur ? (curLine + ' をお気に入り路線から削除') : (curLine + ' をお気に入り路線に登録'))
+          : '路線を選択してください';
+      }
+
+      const bar = document.getElementById('routemap-saved-bar');
+      if (!bar) return;
+
+      const availableSet = getAvailableLineNamesSet();
+      const hasRegistry = availableSet.size > 0;
+      const savedList = (Array.isArray(AppState.savedNearLines) ? AppState.savedNearLines : [])
+        .filter((ln) => !hasRegistry || availableSet.has(ln));
+
+      const baseCounts = new Map();
+      for (const ln of savedList) {
+        const bn = shortLineName(ln);
+        baseCounts.set(bn, (baseCounts.get(bn) || 0) + 1);
+      }
+
+      const chipsHtml = savedList.length > 0
+        ? savedList.map((ln) => {
+            const color = getLineColor(ln);
+            const bn = shortLineName(ln);
+            const label = (baseCounts.get(bn) || 0) > 1 ? ln : bn;
+            const isAct = ln === AppState.activeRouteLine;
+            const dotColor = isAct ? getContrastTextColor(color) : color;
+            return '<span class="routemap-saved-chip' + (isAct ? ' active' : '') + '">' +
+              '<button type="button" class="routemap-saved-pick" data-saved-pick="' + escapeHtml(ln) + '" title="' + escapeHtml(ln) + ' を表示">' +
+                '<span class="line-dot" style="background:' + dotColor + '"></span>' +
+                '<span>' + escapeHtml(label) + '</span>' +
+              '</button>' +
+              '<button type="button" class="routemap-saved-del" data-saved-del="' + escapeHtml(ln) + '" aria-label="' + escapeHtml(ln) + ' を削除" title="' + escapeHtml(ln) + ' をお気に入り路線から削除">×</button>' +
+            '</span>';
+          }).join('')
+        : '<span class="routemap-saved-empty">未登録（右から追加、または現在路線の「＋ お気に入り」で追加できます）</span>';
+
+      const allLines = hasRegistry ? StationRegistry.lines.map((l) => l.line_name) : [];
+      const addable = allLines.filter((ln) => !savedList.includes(ln));
+
+      const groupedAddable = new Map();
+      const capitalAddable = [];
+      for (const ln of addable) {
+        const area = classifyRouteArea(ln);
+        if (area === 'CAPITAL') capitalAddable.push(ln);
+        else {
+          if (!groupedAddable.has(area)) groupedAddable.set(area, []);
+          groupedAddable.get(area).push(ln);
+        }
+      }
+      capitalAddable.sort((a, b) => {
+        const ia = CAPITAL_LINE_ORDER.indexOf(a);
+        const ib = CAPITAL_LINE_ORDER.indexOf(b);
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib) || a.localeCompare(b, 'ja');
+      });
+
+      let addOptionsHtml = '<option value="">＋ 路線を追加...</option>';
+      if (capitalAddable.length > 0) {
+        addOptionsHtml += '<optgroup label="首都圏・主要路線">' +
+          capitalAddable.map((ln) => '<option value="' + escapeHtml(ln) + '">' + escapeHtml(ln) + '</option>').join('') +
+        '</optgroup>';
+      }
+      for (const meta of ROUTE_AREA_META) {
+        const list = groupedAddable.get(meta.key) || [];
+        if (list.length === 0) continue;
+        list.sort((a, b) => a.localeCompare(b, 'ja'));
+        addOptionsHtml += '<optgroup label="' + escapeHtml(meta.label) + '">' +
+          list.map((ln) => '<option value="' + escapeHtml(ln) + '">' + escapeHtml(ln) + '</option>').join('') +
+        '</optgroup>';
+      }
+
+      bar.innerHTML =
+        '<span class="routemap-saved-label">★ お気に入り路線' + (savedList.length > 0 ? '（' + savedList.length + '）' : '') + ':</span>' +
+        '<div class="routemap-saved-chips">' + chipsHtml + '</div>' +
+        '<div class="routemap-saved-add">' +
+          '<select class="routemap-saved-add-select" id="routemap-saved-add-select" aria-label="お気に入り路線に追加する路線を選択"' + (addable.length === 0 ? ' disabled' : '') + '>' +
+            addOptionsHtml +
+          '</select>' +
+          '<button type="button" class="routemap-saved-add-btn" id="btn-routemap-saved-add" disabled>追加</button>' +
+        '</div>';
+
+      bar.querySelectorAll('[data-saved-pick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ln = btn.getAttribute('data-saved-pick');
+          if (!ln) return;
+          const found = (AppState.nearLineCandidates || []).find((c) => c.lineName === ln);
+          applyNearLineCandidate(found || { lineName: ln, stationId: '', stationName: '', distText: '' });
+        });
+      });
+
+      bar.querySelectorAll('[data-saved-del]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const ln = btn.getAttribute('data-saved-del');
+          if (ln) removeSavedNearLine(ln);
+        });
+      });
+
+      const addSel = document.getElementById('routemap-saved-add-select');
+      const addBtn = document.getElementById('btn-routemap-saved-add');
+      if (addSel && addBtn) {
+        addSel.addEventListener('change', () => {
+          addBtn.disabled = !addSel.value;
+        });
+        addBtn.addEventListener('click', () => {
+          const ln = addSel.value;
+          if (!ln) return;
+          addSavedNearLine(ln);
+        });
+      }
+    }
+
+    function renderNearCandidatesBar() {
+      const nearBar = document.getElementById('routemap-near-bar');
+      if (!nearBar) return;
+      const nearCandidates = Array.isArray(AppState.nearLineCandidates) ? AppState.nearLineCandidates : [];
+      if (nearCandidates.length === 0) {
+        nearBar.classList.add('hidden');
+        nearBar.innerHTML = '';
+        return;
+      }
+      const firstSt = nearCandidates[0].stationName;
+      nearBar.innerHTML =
+        '<span class="routemap-near-label">📍 現在地付近・一時（' + escapeHtml(firstSt) + '周辺）:</span>' +
+        '<div class="routemap-near-chips">' +
+          nearCandidates.slice(0, 8).map((c) => {
+            const color = getLineColor(c.lineName);
+            const sub = c.stationName + (c.distText ? '・' + c.distText : '');
+            const isAct = c.lineName === AppState.activeRouteLine;
+            const isSav = isSavedNearLine(c.lineName);
+            const dotColor = isAct ? getContrastTextColor(color) : color;
+            return '<span class="routemap-near-item' + (isAct ? ' active' : '') + '">' +
+              '<button type="button" class="routemap-near-chip' + (isAct ? ' active' : '') + '" data-line-name="' + escapeHtml(c.lineName) + '">' +
+                '<span class="line-dot" style="background:' + dotColor + '"></span>' +
+                '<span>' + escapeHtml(shortLineName(c.lineName)) + '</span>' +
+                '<span class="routemap-near-sub">(' + escapeHtml(sub) + ')</span>' +
+              '</button>' +
+              '<button type="button" class="routemap-near-save' + (isSav ? ' saved' : '') + '" data-near-save="' + escapeHtml(c.lineName) + '" title="' + (isSav ? 'お気に入り路線から解除' : 'お気に入り路線に登録') + '">' + (isSav ? '★' : '＋') + '</button>' +
+            '</span>';
+          }).join('') +
+        '</div>' +
+        '<button type="button" class="routemap-near-close" id="btn-routemap-near-close" title="現在地付近の候補をクリアして閉じる">✕</button>';
+      nearBar.classList.remove('hidden');
+      nearBar.querySelectorAll('.routemap-near-chip').forEach((ch) => {
+        ch.addEventListener('click', () => {
+          const found = nearCandidates.find((c) => c.lineName === ch.dataset.lineName);
+          if (found) applyNearLineCandidate(found);
+        });
+      });
+      nearBar.querySelectorAll('[data-near-save]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const ln = btn.getAttribute('data-near-save');
+          if (ln) toggleSavedNearLine(ln);
+        });
+      });
+      const closeBtn = document.getElementById('btn-routemap-near-close');
+      if (closeBtn) closeBtn.addEventListener('click', () => clearNearLineCandidates());
+    }
+
+    function syncNearLineHeaderSelect() {
+      const sel = document.getElementById('routemap-header-near-select');
+      if (!sel) return;
+
+      const availableSet = getAvailableLineNamesSet();
+      const hasRegistry = availableSet.size > 0;
+      const savedLines = (Array.isArray(AppState.savedNearLines) ? AppState.savedNearLines : [])
+        .filter((ln) => !hasRegistry || availableSet.has(ln));
+      const gpsAll = (Array.isArray(AppState.nearLineCandidates) ? AppState.nearLineCandidates : []).slice(0, 8);
+      const gpsByLine = new Map(gpsAll.map((c) => [c.lineName, c]));
+      const savedSet = new Set(savedLines);
+      const gpsOnly = gpsAll.filter((c) => !savedSet.has(c.lineName));
+
+      let fallbackLines = [];
+      if (savedLines.length === 0 && gpsOnly.length === 0) {
+        const seenFb = new Set();
+        const pushFb = (ln) => {
+          if (!ln || seenFb.has(ln)) return;
+          if (hasRegistry && !availableSet.has(ln)) return;
+          seenFb.add(ln);
+          fallbackLines.push(ln);
+        };
+        const fromInput = document.getElementById(AppState.currentTab === 'split' ? 's-from' : 'r-from');
+        const fromNorm = fromInput ? normalizeStationKey(fromInput.value) : '';
+        const fromEntry = fromNorm && StationRegistry ? StationRegistry.byNormName.get(fromNorm) : null;
+        if (fromEntry) {
+          for (const ln of getStationLines({ station_id: fromEntry.id })) pushFb(ln);
+        }
+        if (AppState.activeRouteLine) pushFb(AppState.activeRouteLine);
+        for (const ln of CAPITAL_LINE_ORDER) {
+          if (fallbackLines.length >= 12) break;
+          pushFb(ln);
+        }
+        if (fallbackLines.length === 0 && hasRegistry) {
+          for (const l of StationRegistry.lines.slice(0, 10)) pushFb(l.line_name);
+        }
+      }
+
+      const allOptionLineNames = savedLines.concat(gpsOnly.map((c) => c.lineName), fallbackLines);
+      if (allOptionLineNames.length === 0) {
+        sel.classList.remove('hidden');
+        sel.innerHTML = '<option value="">路線を読み込み中...</option>';
+        return;
+      }
+
+      sel.classList.remove('hidden');
+      const baseCounts = new Map();
+      for (const ln of allOptionLineNames) {
+        const bn = shortLineName(ln);
+        baseCounts.set(bn, (baseCounts.get(bn) || 0) + 1);
+      }
+      const formatLineLabel = (ln) => {
+        const bn = shortLineName(ln);
+        return (baseCounts.get(bn) || 0) > 1 ? ln : bn;
+      };
+
+      sel.innerHTML = '';
+      const hasActive = allOptionLineNames.includes(AppState.activeRouteLine);
+      if (!hasActive) {
+        const ph = document.createElement('option');
+        ph.value = '';
+        ph.textContent = savedLines.length > 0
+          ? ('★ お気に入り路線（' + savedLines.length + '路線）')
+          : (gpsOnly.length > 0 ? ('📍 現在地付近・一時（' + gpsOnly.length + '路線）') : '路線を選択...');
+        sel.appendChild(ph);
+      }
+
+      const appendSavedOptions = (parent) => {
+        for (const ln of savedLines) {
+          const opt = document.createElement('option');
+          opt.value = ln;
+          const gps = gpsByLine.get(ln);
+          const sub = gps ? ('（' + gps.stationName + (gps.distText ? '・' + gps.distText : '') + '）') : '';
+          opt.textContent = '★ ' + formatLineLabel(ln) + sub;
+          parent.appendChild(opt);
+        }
+      };
+
+      const appendGpsOptions = (parent) => {
+        for (const c of gpsOnly) {
+          const opt = document.createElement('option');
+          opt.value = c.lineName;
+          const sub = c.stationName + (c.distText ? '・' + c.distText : '');
+          opt.textContent = '📍 ' + formatLineLabel(c.lineName) + '（' + sub + '）';
+          parent.appendChild(opt);
+        }
+      };
+
+      if (savedLines.length > 0) {
+        const g1 = document.createElement('optgroup');
+        g1.label = '★ お気に入り路線';
+        appendSavedOptions(g1);
+        sel.appendChild(g1);
+      }
+      if (gpsOnly.length > 0) {
+        const g2 = document.createElement('optgroup');
+        g2.label = '📍 現在地付近（一時）';
+        appendGpsOptions(g2);
+        sel.appendChild(g2);
+      }
+      if (gpsAll.length > 0) {
+        const gClear = document.createElement('optgroup');
+        gClear.label = '現在地候補の操作';
+        const clrOpt = document.createElement('option');
+        clrOpt.value = '__clear_near__';
+        clrOpt.textContent = '✕ 現在地付近（一時）をクリア';
+        gClear.appendChild(clrOpt);
+        sel.appendChild(gClear);
+      }
+      if (savedLines.length === 0 && gpsOnly.length === 0) {
+        const gFb = document.createElement('optgroup');
+        gFb.label = '主要路線（路線図を開いてお気に入り登録可）';
+        for (const ln of fallbackLines) {
+          const opt = document.createElement('option');
+          opt.value = ln;
+          opt.textContent = formatLineLabel(ln);
+          gFb.appendChild(opt);
+        }
+        sel.appendChild(gFb);
+      }
+
+      sel.value = hasActive ? AppState.activeRouteLine : '';
+    }
+
+    function applyNearLineCandidate(cand) {
+      if (!cand || !cand.lineName) return;
+      const keepCollapsed = Boolean(AppState.routeMapCollapsed);
+      AppState.activeRouteLine = cand.lineName;
+      const area = classifyRouteArea(cand.lineName);
+      if (area !== 'CAPITAL') AppState.openRouteAreas.add(area);
+      const safeId = cand.stationId
+        ? ((window.CSS && typeof window.CSS.escape === 'function') ? window.CSS.escape(cand.stationId) : cand.stationId)
+        : '';
+      const focusSel = safeId ? '.st-stop[data-station-id="' + safeId + '"]' : '.st-stop.selected-from';
+      renderRouteMap(!keepCollapsed, keepCollapsed ? undefined : focusSel);
+      if (AppState.currentTab === 'reachable' && AppState.lastReachableStations && AppState.lastReachableStations.length > 0) {
+        if (AppState.selectedLineFilter !== 'ALL') AppState.selectedLineFilter = 'ALL';
+        renderReachableResults();
+      }
+      renderNearCandidatesBar();
+      renderSavedNearLinesBar();
+      syncNearLineHeaderSelect();
+    }
+
     async function switchToNearestRouteLine() {
       const btn = document.getElementById('btn-routemap-near-line');
       if (btn && btn.disabled) return;
@@ -3540,7 +5597,7 @@ export function renderAppHtml(): string {
         alert('このブラウザでは位置情報が利用できません');
         return;
       }
-      const defaultLabel = '📍 最寄り路線';
+      const defaultLabel = '📍 現在地付近';
       if (btn) {
         btn.disabled = true;
         btn.textContent = '測位中...';
@@ -3550,31 +5607,45 @@ export function renderAppHtml(): string {
           const data = await apiGet('/api/nearest?lat=' + encodeURIComponent(pos.coords.latitude) + '&lng=' + encodeURIComponent(pos.coords.longitude) + '&limit=5');
           const stations = Array.isArray(data.stations) ? data.stations : [];
           await ensureStationsLoaded();
-          let switched = false;
+          const nearCandidates = [];
+          const seenNearLines = new Set();
           for (const s of stations) {
-            const norm = normalizeStationKey(s.station_name || s.name || '');
+            const rawName = cleanDisplayStation(s.station_name || s.name || '');
+            const norm = normalizeStationKey(rawName);
             const sid = s.station_id || s.trp_station_id;
             const entry = (sid && StationRegistry.byId.get(String(sid))) || StationRegistry.byNormName.get(norm);
             const lines = entry ? getStationLines({ station_id: entry.id }) : getStationLines(norm);
-            if (lines.length > 0) {
-              const preferred = lines.find((ln) => CAPITAL_LINE_ORDER.includes(ln)) || lines[0];
-              AppState.activeRouteLine = preferred;
-              const area = classifyRouteArea(preferred);
-              if (area !== 'CAPITAL') AppState.openRouteAreas.add(area);
-              const safeId = entry
-                ? ((window.CSS && typeof window.CSS.escape === 'function') ? window.CSS.escape(String(entry.id)) : String(entry.id))
-                : '';
-              const focusSel = safeId ? '.st-stop[data-station-id="' + safeId + '"]' : '.st-stop.selected-from';
-              renderRouteMap(true, focusSel);
-              switched = true;
-              break;
+            const distText = typeof s.distance_km === 'number'
+              ? (s.distance_km < 1 ? Math.round(s.distance_km * 1000) + 'm' : s.distance_km.toFixed(1) + 'km')
+              : (typeof s.distance_m === 'number'
+                ? (s.distance_m < 1000 ? Math.round(s.distance_m) + 'm' : (s.distance_m / 1000).toFixed(1) + 'km')
+                : '');
+            const orderedLines = lines.slice().sort((a, b) => {
+              const ia = CAPITAL_LINE_ORDER.indexOf(a);
+              const ib = CAPITAL_LINE_ORDER.indexOf(b);
+              return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+            });
+            for (const ln of orderedLines) {
+              if (seenNearLines.has(ln)) continue;
+              seenNearLines.add(ln);
+              nearCandidates.push({
+                lineName: ln,
+                stationId: entry ? String(entry.id) : '',
+                stationName: entry ? entry.name : rawName,
+                distText
+              });
             }
           }
-          if (!switched) {
+
+          if (nearCandidates.length > 0) {
+            AppState.nearLineCandidates = nearCandidates;
+            renderNearCandidatesBar();
+            applyNearLineCandidate(nearCandidates[0]);
+          } else {
             alert('現在地付近に収録路線が見つかりませんでした');
           }
         } catch (e) {
-          alert('最寄り路線の取得に失敗しました: ' + (e.message || e));
+          alert('現在地付近の路線取得に失敗しました: ' + (e.message || e));
         } finally {
           if (btn) {
             btn.disabled = false;
@@ -3599,6 +5670,60 @@ export function renderAppHtml(): string {
       renderSplitPinnedSummary();
     }
 
+    function syncRouteMapZoneSelectPinnedMarks() {
+      const sel = document.getElementById('sel-routemap-zone');
+      if (!sel) return;
+      const pinnedSet = new Set((AppState.pinnedFares || []).map((f) => Number(f)));
+      for (const opt of Array.from(sel.options)) {
+        const fn = Number(opt.value);
+        if (!Number.isFinite(fn) || fn <= 0) continue;
+        const base = opt.getAttribute('data-base-label');
+        if (!base) continue;
+        const isZeroLine = opt.getAttribute('data-zero-line') === '1';
+        const isPin = pinnedSet.has(fn);
+        const prefix = isZeroLine ? (isPin ? '🎯⊘ ' : '⊘ ') : (isPin ? '🎯 ' : '');
+        opt.textContent = prefix + base;
+      }
+    }
+
+    function addPinnedFare(fareVal) {
+      const n = Number(fareVal);
+      if (!Number.isInteger(n) || n <= 0) return;
+      if (AppState.pinnedFares.includes(n)) return;
+      AppState.pinnedFares = Array.from(new Set(AppState.pinnedFares.concat([n]))).sort((a, b) => a - b);
+      if (typeof setPinMsg === 'function') setPinMsg(n + '円を狙い目に固定しました', true);
+      if (typeof savePinnedFares === 'function') savePinnedFares();
+      if (typeof syncPinnedFaresAcrossViews === 'function') {
+        syncPinnedFaresAcrossViews();
+      } else {
+        if (typeof updateFareToolbarUI === 'function') updateFareToolbarUI();
+        if (typeof renderReachableFareChips === 'function') renderReachableFareChips();
+      }
+      syncRouteMapZoneSelectPinnedMarks();
+      if (AppState.lastPinSuggestUnknowns && AppState.lastPinSuggestUnknowns.length > 0 && typeof renderPinSuggestions === 'function') {
+        renderPinSuggestions(AppState.lastPinSuggestUnknowns);
+      }
+    }
+
+    function removePinnedFare(fareVal) {
+      const n = Number(fareVal);
+      if (!Number.isInteger(n) || n <= 0) return;
+      if (!AppState.pinnedFares.includes(n)) return;
+      AppState.pinnedFares = AppState.pinnedFares.filter((f) => f !== n);
+      if (typeof setPinMsg === 'function') setPinMsg(n + '円を狙い目から解除しました', true);
+      if (typeof savePinnedFares === 'function') savePinnedFares();
+      if (typeof syncPinnedFaresAcrossViews === 'function') {
+        syncPinnedFaresAcrossViews();
+      } else {
+        if (typeof updateFareToolbarUI === 'function') updateFareToolbarUI();
+        if (typeof renderReachableFareChips === 'function') renderReachableFareChips();
+      }
+      syncRouteMapZoneSelectPinnedMarks();
+      if (AppState.lastPinSuggestUnknowns && AppState.lastPinSuggestUnknowns.length > 0 && typeof renderPinSuggestions === 'function') {
+        renderPinSuggestions(AppState.lastPinSuggestUnknowns);
+      }
+    }
+
     function togglePinnedFareFromList(fareVal) {
       const n = Number(fareVal);
       if (!Number.isInteger(n) || n <= 0) return;
@@ -3617,40 +5742,126 @@ export function renderAppHtml(): string {
       }
     }
 
-    function makeReachableFareChip(fareVal, count, isPinned) {
+    function makeReachableFareChip(fareVal, count, isPinned, laneRole) {
       const isEmpty = count <= 0;
-      const isPinEdit = Boolean(AppState.pinEditorOpen);
+      const isPinnedLane = laneRole === 'pinned';
       const chip = document.createElement('span');
       let cls = 'chip';
-      if (isPinned) cls += ' chip-pinned';
+      if (isPinnedLane && isPinned) cls += ' chip-pinned chip-pinned-removable';
+      else if (isPinned) cls += ' chip-catalog-pinned';
       if (isEmpty) cls += ' chip-empty';
-      if (!isPinEdit && !isEmpty && fareVal === AppState.selectedReachableFare) cls += ' active';
+      if (isPinnedLane && isPinned && isEmpty) cls += ' chip-empty-pin';
+      if (!isEmpty && fareVal === AppState.selectedReachableFare) cls += ' active';
       chip.className = cls;
       chip.dataset.fare = String(fareVal);
 
-      if (isPinEdit) {
-        const countLabel = isEmpty ? ' <small>(0)</small>' : ' <small>(' + count + '駅)</small>';
-        chip.title = isPinned ? fareVal + '円を狙い目から解除' : fareVal + '円を狙い目に固定';
-        chip.innerHTML = (isPinned ? '🎯 ' : '＋ ') + fareVal + '円' + countLabel + (isPinned ? ' <small>✕</small>' : '');
-        chip.addEventListener('click', () => {
-          togglePinnedFareFromList(fareVal);
+      const bindTapIfNotDragged = (el, handler, stopProp) => {
+        let startX = 0, startY = 0, moved = false;
+        el.addEventListener('pointerdown', (ev) => {
+          if (stopProp) ev.stopPropagation();
+          startX = ev.clientX;
+          startY = ev.clientY;
+          moved = false;
+        }, { passive: true });
+        el.addEventListener('pointermove', (ev) => {
+          if (Math.abs(ev.clientX - startX) > 8 || Math.abs(ev.clientY - startY) > 8) moved = true;
+        }, { passive: true });
+        el.addEventListener('click', (ev) => {
+          if (stopProp) ev.stopPropagation();
+          if (moved) { moved = false; return; }
+          handler(ev);
         });
+      };
+
+      // コックピット内「狙い目」レーン：本体タップ＝検索（0駅非発火）、右端×＝解除
+      if (isPinnedLane && isPinned) {
+        if (isEmpty) {
+          chip.setAttribute('aria-disabled', 'true');
+          chip.title = fareVal + '円は現在の出発駅から0駅（検索なし）。右の×で解除できます';
+          chip.innerHTML = '🎯 ' + fareVal + '円 <small>(0)</small>';
+        } else {
+          chip.title = fareVal + '円（' + count + '駅）を検索／右の×で狙い目解除';
+          chip.innerHTML = '🎯 ' + fareVal + '円 <small>(' + count + '駅)</small>';
+          bindTapIfNotDragged(chip, () => {
+            AppState.cockpitDraftFare = null;
+            selectAndSearchReachableFare(fareVal);
+          }, false);
+        }
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'chip-pin-remove';
+        rmBtn.setAttribute('aria-label', fareVal + '円を狙い目から解除');
+        rmBtn.title = fareVal + '円を狙い目から解除';
+        rmBtn.textContent = '×';
+        bindTapIfNotDragged(rmBtn, () => {
+          removePinnedFare(fareVal);
+        }, true);
+        chip.appendChild(rmBtn);
         return chip;
       }
 
+      // 下部「JR運賃一覧」パネル：2段タイルボタン（狙い目も並び順維持・🎯マーク識別・タップで検索＆自動クローズ）
+      const prefix = isPinned ? '🎯' : '';
+      const yenHtml = '<span class="fare-tile-yen">' + prefix + fareVal + '円</span>';
       if (isEmpty) {
         chip.setAttribute('aria-disabled', 'true');
-        chip.title = '現在の収録路線（DB）内に該当駅がありません';
-        chip.innerHTML = (isPinned ? '🎯 ' : '') + fareVal + '円 <small>(収録内0)</small>';
+        chip.title = fareVal + '円はこの発駅から収録路線内に該当駅なし（0駅）。上のプルダウンから狙い目固定は可能です';
+        chip.innerHTML = yenHtml + '<span class="fare-tile-cnt">0駅</span>';
       } else {
-        chip.innerHTML = (isPinned ? '🎯 ' : '') + fareVal + '円 <small>(' + count + '駅)</small>';
-        chip.addEventListener('click', () => {
-          AppState.selectedReachableFare = fareVal;
-          highlightReachableChip();
-          runReachableSearch(fareVal);
-        });
+        chip.title = fareVal + '円（' + count + '駅）を検索' + (isPinned ? '（狙い目固定中）' : '');
+        chip.innerHTML = yenHtml + '<span class="fare-tile-cnt">' + count + '駅</span>';
+        bindTapIfNotDragged(chip, () => {
+          AppState.cockpitDraftFare = null;
+          selectAndSearchReachableFare(fareVal);
+        }, false);
       }
       return chip;
+    }
+
+    function updatePinSelectedButton() {
+      const btn = document.getElementById('r-pin-selected-btn');
+      if (!btn) return;
+      const targetFare = Number(AppState.cockpitDraftFare || AppState.selectedReachableFare);
+      const pinnedSet = new Set((AppState.pinnedFares || []).map((f) => Number(f)));
+      btn.classList.remove('is-pinned');
+      if (!Number.isInteger(targetFare) || targetFare <= 0) {
+        btn.disabled = true;
+        btn.textContent = '🎯 固定';
+        btn.title = 'プルダウンや運賃一覧で金額を選ぶと狙い目に固定できます';
+      } else if (pinnedSet.has(targetFare)) {
+        btn.disabled = true;
+        btn.classList.add('is-pinned');
+        btn.textContent = '✓ ' + targetFare + '円 固定済';
+        btn.title = targetFare + '円はすでに狙い目に固定されています（下の×で解除できます）';
+      } else {
+        btn.disabled = false;
+        btn.textContent = '🎯 ' + targetFare + '円を固定';
+        btn.title = targetFare + '円を狙い目に固定します';
+      }
+      if (typeof syncRouteMapZoneSelectPinnedMarks === 'function') {
+        syncRouteMapZoneSelectPinnedMarks();
+      }
+    }
+
+    function isFareCatalogOpen() {
+      if (typeof AppState.fareCatalogOpen === 'boolean') return AppState.fareCatalogOpen;
+      try {
+        const saved = localStorage.getItem('trp_fare_catalog_open_v1');
+        if (saved === '1' || saved === '0') {
+          AppState.fareCatalogOpen = saved === '1';
+          return AppState.fareCatalogOpen;
+        }
+      } catch (_) {}
+      AppState.fareCatalogOpen = !(Array.isArray(AppState.pinnedFares) && AppState.pinnedFares.length > 0);
+      return AppState.fareCatalogOpen;
+    }
+
+    function setFareCatalogOpen(open) {
+      AppState.fareCatalogOpen = Boolean(open);
+      try {
+        localStorage.setItem('trp_fare_catalog_open_v1', AppState.fareCatalogOpen ? '1' : '0');
+      } catch (_) {}
+      renderReachableFareChips();
     }
 
     function renderReachableFareChips() {
@@ -3658,78 +5869,337 @@ export function renderAppHtml(): string {
       const container = document.getElementById('r-fare-chips');
       if (!hint || !container) return;
 
+      ensureReachableToolbarMounted();
+
       if (!AppState.loadedReachableStationId || AppState.loadedReachableFares.length === 0) {
+        hint.classList.remove('hidden');
+        updateSelectedFareBanner();
         return;
+      }
+
+      if (AppState.cockpitDraftOriginId !== AppState.loadedReachableStationId) {
+        AppState.cockpitDraftOriginId = AppState.loadedReachableStationId;
+        AppState.cockpitDraftFare = null;
+      }
+
+      if (!FareCatalog.loaded && !FareCatalog.loadPromise && !FareCatalog.loadError && typeof ensureFareCatalogLoaded === 'function') {
+        ensureFareCatalogLoaded().then(() => {
+          if (FareCatalog.loaded) renderReachableFareChips();
+        });
       }
 
       const countMap = new Map();
       for (const row of AppState.loadedReachableFares) {
-        countMap.set(row.ic_fare, row.station_count);
+        countMap.set(Number(row.ic_fare), Number(row.station_count) || 0);
       }
 
-      const pinnedSet = new Set(AppState.pinnedFares);
-      const pinnedFares = AppState.pinnedFares.slice().sort((a, b) => a - b);
+      const pinnedSet = new Set((AppState.pinnedFares || []).map((f) => Number(f)));
+      const pinnedFares = Array.from(pinnedSet).sort((a, b) => a - b);
 
-      let otherFares = [];
-      if (AppState.showZeroFares && FareCatalog.loaded && FareCatalog.allFares.length > 0) {
+      const catalogSet = new Set();
+      if (FareCatalog.loaded && Array.isArray(FareCatalog.allFares) && FareCatalog.allFares.length > 0) {
         const cap = FareCatalog.tokyoMaxFare > 0 ? Math.min(FareCatalog.tokyoMaxFare, SHORT_DISTANCE_MAX_FARE) : SHORT_DISTANCE_MAX_FARE;
-        const merged = new Set();
         for (const f of FareCatalog.allFares) {
-          if (f <= cap) merged.add(f);
+          if (Number(f) <= cap) catalogSet.add(Number(f));
         }
-        for (const row of AppState.loadedReachableFares) {
-          if (isShortDistanceFare(row.ic_fare)) merged.add(row.ic_fare);
-        }
-        otherFares = Array.from(merged).filter((f) => !pinnedSet.has(f)).sort((a, b) => a - b);
-      } else {
-        otherFares = AppState.loadedReachableFares
-          .map((r) => r.ic_fare)
-          .filter((f) => isShortDistanceFare(f) && !pinnedSet.has(f))
-          .sort((a, b) => a - b);
       }
+      for (const row of AppState.loadedReachableFares) {
+        if (isShortDistanceFare(row.ic_fare)) catalogSet.add(Number(row.ic_fare));
+      }
+
+      const fullCatalogFares = Array.from(new Set([...catalogSet, ...pinnedSet])).sort((a, b) => a - b);
+      const reachableShortFares = AppState.loadedReachableFares
+        .map((r) => Number(r.ic_fare))
+        .filter((f) => isShortDistanceFare(f))
+        .sort((a, b) => a - b);
+
+      // 狙い目運賃も含め、JRの設定運賃を抜け漏れなく階段順で並べる（0駅を隠すON時のみ到達駅ありへ絞る）
+      const catalogFares = AppState.showZeroFares
+        ? fullCatalogFares
+        : reachableShortFares;
+
+      const stationDisplay = AppState.loadedReachableStationDisplay || '選択駅';
+      const catalogOpen = isFareCatalogOpen();
 
       container.innerHTML = '';
-      for (const pf of pinnedFares) {
-        container.appendChild(makeReachableFareChip(pf, countMap.get(pf) || 0, true));
-      }
-      if (pinnedFares.length > 0 && otherFares.length > 0) {
-        const divider = document.createElement('span');
-        divider.className = 'fare-chip-divider';
-        divider.setAttribute('aria-hidden', 'true');
-        container.appendChild(divider);
-      }
-      for (const ofare of otherFares) {
-        container.appendChild(makeReachableFareChip(ofare, countMap.get(ofare) || 0, false));
+      hint.classList.add('hidden');
+
+      // 1. コックピット枠（上段: 発駅＋運賃指定プルダウン＋固定ボタン / 下段: 狙い目横スクロール1行）
+      const cockpit = document.createElement('div');
+      cockpit.className = 'fare-cockpit';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'fare-cockpit-top';
+
+      const originEl = document.createElement('span');
+      originEl.className = 'fare-cockpit-origin';
+      originEl.innerHTML = escapeHtml(stationDisplay) + '発<span class="fare-cockpit-origin-arrow" aria-hidden="true">→</span>';
+      topRow.appendChild(originEl);
+
+      const controls = document.createElement('div');
+      controls.className = 'fare-cockpit-controls';
+
+      const jumpSelect = document.createElement('select');
+      jumpSelect.id = 'r-fare-jump-select';
+      jumpSelect.className = 'fare-cockpit-select';
+      jumpSelect.setAttribute('aria-label', '検索または固定するIC運賃を選択');
+
+      const ph = document.createElement('option');
+      ph.value = '';
+      ph.textContent = 'IC運賃を選択...';
+      jumpSelect.appendChild(ph);
+
+      for (const f of fullCatalogFares) {
+        const opt = document.createElement('option');
+        opt.value = String(f);
+        const cnt = countMap.get(f) || 0;
+        const isPin = pinnedSet.has(f);
+        if (cnt > 0) {
+          opt.textContent = (isPin ? '🎯 ' : '') + 'IC ' + f + '円（' + cnt + '駅）';
+        } else {
+          opt.textContent = (isPin ? '🎯⊘ ' : '⊘ ') + 'IC ' + f + '円（0駅' + (isPin ? '' : '・固定可') + '）';
+        }
+        jumpSelect.appendChild(opt);
       }
 
-      container.classList.toggle('pin-edit-mode', Boolean(AppState.pinEditorOpen));
+      const activeSelectVal = AppState.cockpitDraftFare || AppState.selectedReachableFare;
+      if (activeSelectVal != null && fullCatalogFares.includes(Number(activeSelectVal))) {
+        jumpSelect.value = String(activeSelectVal);
+      }
 
-      const displayTotal = pinnedFares.length + otherFares.length;
-      const stationDisplay = AppState.loadedReachableStationDisplay || '選択駅';
-      hint.className = 'chips-hint';
-      if (AppState.pinEditorOpen) {
-        hint.textContent = '【狙い目編集モード】下の運賃チップをタップして固定／解除できます（完了したら上の「閉じる」を押してください）';
-      } else if (AppState.showZeroFares && FareCatalog.loaded && FareCatalog.allFares.length > 0) {
-        const capLabel = FareCatalog.tokyoMaxFare > 0 ? ' / 東京駅圏 〜' + FareCatalog.tokyoMaxFare + '円' : '';
-        hint.textContent = stationDisplay + 'のIC運賃（到達' + AppState.loadedReachableFares.length + ' / 表示' + displayTotal + '段階・※収録路線内の設定運賃基準' + capLabel + '）';
-      } else if (AppState.showZeroFares && FareCatalog.loadError) {
-        hint.textContent = stationDisplay + '駅から行けるIC運賃（全' + AppState.loadedReachableFares.length + '段階・※設定運賃一覧の取得に失敗したため到達可能分のみ表示）';
+      jumpSelect.addEventListener('change', () => {
+        const val = Number(jumpSelect.value);
+        if (!Number.isFinite(val) || val <= 0) {
+          AppState.cockpitDraftFare = null;
+          updateSelectedFareBanner();
+          return;
+        }
+        const cnt = countMap.get(val) || 0;
+        if (cnt > 0) {
+          AppState.cockpitDraftFare = null;
+          selectAndSearchReachableFare(val);
+        } else {
+          AppState.cockpitDraftFare = val;
+          updateSelectedFareBanner();
+        }
+      });
+      controls.appendChild(jumpSelect);
+
+      const pinSelBtn = document.createElement('button');
+      pinSelBtn.type = 'button';
+      pinSelBtn.id = 'r-pin-selected-btn';
+      pinSelBtn.className = 'fare-pin-selected-btn';
+      pinSelBtn.addEventListener('click', () => {
+        const targetFare = Number(AppState.cockpitDraftFare || AppState.selectedReachableFare);
+        if (!Number.isInteger(targetFare) || targetFare <= 0) return;
+        AppState.cockpitDraftFare = null;
+        addPinnedFare(targetFare);
+      });
+      controls.appendChild(pinSelBtn);
+
+      topRow.appendChild(controls);
+      cockpit.appendChild(topRow);
+
+      // 0駅運賃をプルダウンで仮選択したときだけ出すガイド
+      const draftNote = document.createElement('div');
+      draftNote.id = 'r-cockpit-draft-note';
+      draftNote.className = 'fare-cockpit-draft-note hidden';
+      cockpit.appendChild(draftNote);
+
+      // 狙い目1行レーン
+      const pinnedRow = document.createElement('div');
+      pinnedRow.className = 'fare-cockpit-pinned';
+
+      const tagPinned = document.createElement('span');
+      tagPinned.className = 'fare-lane-tag';
+      tagPinned.textContent = pinnedFares.length > 0 ? ('🎯 狙い目 (' + pinnedFares.length + ')') : '🎯 狙い目';
+      pinnedRow.appendChild(tagPinned);
+
+      if (pinnedFares.length > 0) {
+        const scrollPinned = document.createElement('div');
+        scrollPinned.className = 'fare-lane-scroll';
+        for (const f of pinnedFares) {
+          scrollPinned.appendChild(makeReachableFareChip(f, countMap.get(f) || 0, true, 'pinned'));
+        }
+        pinnedRow.appendChild(scrollPinned);
       } else {
-        hint.textContent = stationDisplay + '駅から行けるIC運賃（全' + AppState.loadedReachableFares.length + '段階・タップで即検索）';
+        const emptyMsg = document.createElement('span');
+        emptyMsg.className = 'fare-pinned-empty';
+        emptyMsg.textContent = '運賃を選んで上の「🎯 固定」を押すと、ここに並びます';
+        pinnedRow.appendChild(emptyMsg);
       }
-      if (AppState.lastPinSuggestUnknowns.length > 0) {
-        renderPinSuggestions(AppState.lastPinSuggestUnknowns);
+      cockpit.appendChild(pinnedRow);
+      container.appendChild(cockpit);
+
+      // 2. 折りたたみ式「JR運賃一覧」（デフォルトで0駅も通覧・候補駅0を隠すトグル付き）
+      const accordion = document.createElement('div');
+      accordion.className = 'fare-catalog-accordion';
+
+      const accHead = document.createElement('div');
+      accHead.className = 'fare-catalog-head';
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'fare-catalog-toggle-btn';
+      toggleBtn.setAttribute('aria-expanded', catalogOpen ? 'true' : 'false');
+      toggleBtn.innerHTML =
+        '<span class="fare-catalog-chevron" aria-hidden="true">' + (catalogOpen ? '▾' : '▸') + '</span>' +
+        '<span class="fare-lane-tag catalog">JR運賃一覧</span>' +
+        '<span class="fare-lane-meta">到達' + reachableShortFares.length + ' / 全' + fullCatalogFares.length + '段階</span>';
+      toggleBtn.addEventListener('click', () => setFareCatalogOpen(!catalogOpen));
+      accHead.appendChild(toggleBtn);
+
+      const headRight = document.createElement('div');
+      headRight.className = 'fare-catalog-head-right';
+
+      const hideZeroLbl = document.createElement('label');
+      hideZeroLbl.className = 'fare-zero-inline';
+      hideZeroLbl.title = 'チェックすると、この発駅から到達駅がない（0駅）運賃を一覧から隠します';
+      const hideZeroCb = document.createElement('input');
+      hideZeroCb.type = 'checkbox';
+      hideZeroCb.checked = !AppState.showZeroFares;
+      hideZeroCb.addEventListener('change', () => {
+        AppState.showZeroFares = !hideZeroCb.checked;
+        if (!isFareCatalogOpen()) {
+          AppState.fareCatalogOpen = true;
+          try { localStorage.setItem('trp_fare_catalog_open_v1', '1'); } catch (_) {}
+        }
+        if (AppState.showZeroFares && !FareCatalog.loaded && typeof ensureFareCatalogLoaded === 'function') {
+          ensureFareCatalogLoaded().then(() => renderReachableFareChips());
+        } else {
+          renderReachableFareChips();
+        }
+      });
+      hideZeroLbl.appendChild(hideZeroCb);
+      hideZeroLbl.appendChild(document.createTextNode('候補駅0を隠す'));
+      headRight.appendChild(hideZeroLbl);
+
+      const openPill = document.createElement('button');
+      openPill.type = 'button';
+      openPill.className = 'fare-catalog-open-pill';
+      openPill.setAttribute('aria-expanded', catalogOpen ? 'true' : 'false');
+      openPill.textContent = catalogOpen ? '閉じる ▴' : '開く ▾';
+      openPill.addEventListener('click', () => setFareCatalogOpen(!catalogOpen));
+      headRight.appendChild(openPill);
+
+      accHead.appendChild(headRight);
+      accordion.appendChild(accHead);
+
+      const accBody = document.createElement('div');
+      accBody.className = 'fare-catalog-body' + (catalogOpen ? '' : ' hidden');
+      if (catalogFares.length > 0) {
+        const gridCatalog = document.createElement('div');
+        gridCatalog.className = 'fare-catalog-grid';
+        for (const f of catalogFares) {
+          gridCatalog.appendChild(makeReachableFareChip(f, countMap.get(f) || 0, pinnedSet.has(f), 'catalog'));
+        }
+        accBody.appendChild(gridCatalog);
       }
+      accordion.appendChild(accBody);
+      container.appendChild(accordion);
+
+      updateSelectedFareBanner();
+      renderPinnedQuickBar();
+    }
+
+    function renderPinnedQuickBar() {
+      const bar = document.getElementById('r-pinned-quick-bar');
+      if (!bar) return;
+      bar.classList.add('hidden');
+      bar.innerHTML = '';
+    }
+
+    function updateSelectedFareBanner() {
+      const legacyBanner = document.getElementById('r-selected-fare-banner');
+      if (legacyBanner) {
+        legacyBanner.classList.add('hidden');
+        legacyBanner.innerHTML = '';
+      }
+
+      const statusEl = document.getElementById('r-fare-status');
+      const fare = AppState.selectedReachableFare;
+      const hasValidFare = fare != null && Number.isFinite(Number(fare)) && Number(fare) > 0;
+      if (statusEl) {
+        if (!hasValidFare) {
+          statusEl.classList.add('hidden');
+          statusEl.textContent = '';
+        } else {
+          const fareNum = Number(fare);
+          const foundRow = (AppState.loadedReachableFares || []).find((r) => Number(r.ic_fare) === fareNum);
+          const countNum = foundRow
+            ? Number(foundRow.station_count)
+            : (AppState.lastReachableFare === fareNum && Array.isArray(AppState.lastReachableStations) ? AppState.lastReachableStations.length : null);
+          statusEl.classList.remove('hidden');
+          statusEl.textContent = (countNum != null ? ('到達 ' + countNum + '駅 · ') : '') + '路線図連動中';
+        }
+      }
+
+      const jumpSelect = document.getElementById('r-fare-jump-select');
+      if (jumpSelect) {
+        const targetVal = AppState.cockpitDraftFare || (hasValidFare ? Number(fare) : null);
+        const valStr = targetVal ? String(targetVal) : '';
+        if (Array.from(jumpSelect.options).some((o) => o.value === valStr)) {
+          jumpSelect.value = valStr;
+        } else {
+          jumpSelect.value = '';
+        }
+      }
+
+      const draftNote = document.getElementById('r-cockpit-draft-note');
+      if (draftNote) {
+        const draftVal = Number(AppState.cockpitDraftFare);
+        if (Number.isInteger(draftVal) && draftVal > 0) {
+          draftNote.classList.remove('hidden');
+          draftNote.innerHTML =
+            '<span>' + draftVal + '円はこの駅から0駅のため検索せず、固定登録のみ行えます</span>' +
+            '<button type="button" class="fare-cockpit-draft-clear" id="r-cockpit-draft-clear">戻す</button>';
+          const clr = document.getElementById('r-cockpit-draft-clear');
+          if (clr) {
+            clr.addEventListener('click', () => {
+              AppState.cockpitDraftFare = null;
+              updateSelectedFareBanner();
+            });
+          }
+        } else {
+          draftNote.classList.add('hidden');
+          draftNote.innerHTML = '';
+        }
+      }
+
+      updatePinSelectedButton();
+    }
+
+    function selectAndSearchReachableFare(fareVal) {
+      const num = Number(fareVal);
+      if (!Number.isFinite(num) || num <= 0) return;
+      AppState.selectedReachableFare = num;
+      AppState.routeFareOverlayEnabled = true;
+      AppState.routeFareOverlayFare = num;
+      highlightReachableChip();
+      renderRouteMap(true);
+      runReachableSearch(num);
     }
 
     function highlightReachableChip() {
+      AppState.cockpitDraftFare = null;
       document.querySelectorAll('#r-fare-chips .chip').forEach((el) => {
         if (el.classList.contains('chip-empty')) {
           el.classList.remove('active');
           return;
         }
-        el.classList.toggle('active', Number(el.dataset.fare) === AppState.selectedReachableFare);
+        const isAct = Number(el.dataset.fare) === Number(AppState.selectedReachableFare);
+        el.classList.toggle('active', isAct);
       });
+      document.querySelectorAll('#r-fare-chips .fare-lane-scroll').forEach((scroller) => {
+        const act = scroller.querySelector('.chip.active');
+        if (!act || scroller.scrollWidth <= scroller.clientWidth + 4) return;
+        const sRect = scroller.getBoundingClientRect();
+        const aRect = act.getBoundingClientRect();
+        const targetLeft = scroller.scrollLeft + (aRect.left - sRect.left) - (scroller.clientWidth - aRect.width) / 2;
+        scroller.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      });
+      updateSelectedFareBanner();
+      if (typeof renderPinnedQuickBar === 'function') renderPinnedQuickBar();
     }
 
     async function syncReachableFares(forceReload) {
@@ -3744,6 +6214,7 @@ export function renderAppHtml(): string {
         container.innerHTML = '';
         hint.className = 'chips-hint';
         hint.textContent = '※出発駅を選ぶと、その駅から実際に行ける全IC運賃の一覧が表示されます';
+        if (typeof renderPinnedQuickBar === 'function') renderPinnedQuickBar();
         return;
       }
 
@@ -3798,8 +6269,11 @@ export function renderAppHtml(): string {
         const firstPinnedHit = AppState.pinnedFares.find((f) => (countMap.get(f) || 0) > 0);
         const initialFare = firstPinnedHit != null ? firstPinnedHit : faresList[0].ic_fare;
         AppState.selectedReachableFare = initialFare;
+        AppState.routeFareOverlayEnabled = true;
+        AppState.routeFareOverlayFare = initialFare;
 
         renderReachableFareChips();
+        renderRouteMap(true);
         await runReachableSearch(initialFare);
       } catch (err) {
         if (seq !== AppState.reachableSeq) return;
@@ -4115,6 +6589,7 @@ export function renderAppHtml(): string {
       }
 
       const fromId = AppState.lastReachableFromId || '';
+      const fromNameShort = cleanDisplayStation(AppState.lastReachableFromName || '');
       const hopMap = computeLineTransferHops(fromId);
 
       const suicaOkTotal = AppState.lastReachableStations.filter((s) => !s.suica || s.suica.ok).length;
@@ -4164,13 +6639,13 @@ export function renderAppHtml(): string {
         noticeHtml = '<div class="caution-banner">理論値（未検定）の区間が ' + unverifiedTotal + ' 駅あります。必要に応じて「今すぐ検定」から公式運賃を照合・記録できます。</div>';
       }
       if (nonSuicaTotal > 0 && !AppState.reachableSuicaOnly) {
-        noticeHtml += '<div class="caution-banner danger">✕ Suica利用不可（非対応駅・区間／200km超など）の駅が ' + nonSuicaTotal + ' 駅含まれます。下の「Suica可のみ」で絞り込めます。</div>';
+        noticeHtml += '<div class="caution-banner danger">✕ Suica利用不可（非対応駅・区間／200km超など）の駅が ' + nonSuicaTotal + ' 駅含まれます。「Suica可のみ」で絞り込めます。</div>';
       }
 
       const suicaFilterHtml =
-        '<div class="chips" id="result-suica-chips" style="margin-bottom:8px">' +
-        '<span class="chip' + (!AppState.reachableSuicaOnly ? ' active' : '') + '" data-suica-only="0">すべて (' + AppState.lastReachableStations.length + ')</span>' +
-        '<span class="chip' + (AppState.reachableSuicaOnly ? ' active' : '') + '" data-suica-only="1">Suica可のみ (' + suicaOkTotal + ')</span>' +
+        '<div class="suica-seg-group" id="result-suica-chips" role="group" aria-label="Suica利用可否フィルタ">' +
+        '<button type="button" class="suica-seg-btn' + (!AppState.reachableSuicaOnly ? ' active' : '') + '" data-suica-only="0" aria-pressed="' + String(!AppState.reachableSuicaOnly) + '">すべて (' + AppState.lastReachableStations.length + ')</button>' +
+        '<button type="button" class="suica-seg-btn' + (AppState.reachableSuicaOnly ? ' active' : '') + '" data-suica-only="1" aria-pressed="' + String(Boolean(AppState.reachableSuicaOnly)) + '">Suica可のみ (' + suicaOkTotal + ')</button>' +
         '</div>';
 
       let filterHtml = '';
@@ -4197,21 +6672,84 @@ export function renderAppHtml(): string {
         filterHtml = '<div class="chips" id="result-line-chips" style="margin-bottom:10px">' + chips.join('') + '</div>';
       }
 
-      const renderStationItem = (s) => {
+      const renderStationItem = (s, groupLineName, groupLineColor, orderMap, fromOrd) => {
         const stName = cleanDisplayStation(s.station_name || '');
-        const lineText = formatLinesLabel({ station_id: s.station_id }, 3);
-        const color = getPrimaryLineColor({ station_id: s.station_id });
-        const lineBadge = lineText
-          ? '<span class="line-tag"><span class="line-dot" style="background:' + color + '"></span>' + escapeHtml(lineText) + '</span>'
+        const disc = Number(s.discrepancy_reports || 0) > 0;
+        const ver = Number(s.is_verified) === 1;
+        const suicaNg = Boolean(s.suica && s.suica.ok === false);
+        const verCls = disc ? 'ng' : (ver ? 'ok' : 'warn');
+        const verIcon = disc ? '⚠' : (ver ? '✓' : '△');
+        const verLabel = disc ? '差異報告あり' : (ver ? '実運賃 確認済' : '理論値（未検定）');
+        const kmText = s.suica && typeof s.suica.operating_km === 'number' ? s.suica.operating_km + 'km' : '';
+        const suicaNgHtml = suicaNg
+          ? '<span class="ekimei-suica-ng" title="' + escapeHtml(s.suica.reason || 'Suica利用不可') + '">Suica不可</span>'
           : '';
+        const xferLines = getStationLines({ station_id: s.station_id }).filter((ln) => ln !== groupLineName);
+        const dotsHtml = xferLines.slice(0, 4).map((ln) =>
+          '<span class="ekimei-dot" style="background:' + getLineColor(ln) + '" title="乗換: ' + escapeHtml(ln) + '"></span>'
+        ).join('');
         const verifyBtn = fromId
           ? renderVerifyTriggerButton(fromId, s.station_id, s.is_verified, s.discrepancy_reports)
           : '';
-        const opKmMeta = s.suica && typeof s.suica.operating_km === 'number' ? ' / 営業キロ: ' + s.suica.operating_km + 'km' : '';
-        const verifiedDateMeta = s.verified_at ? ' / 確認日: ' + escapeHtml(String(s.verified_at).slice(0, 10)) : '';
-        return '<div class="result-item"><strong>' + escapeHtml(stName) + '</strong>' + lineBadge + ' ' +
-          suicaBadge(s.suica) + verifyBadge(s.is_verified, s.discrepancy_reports) + verifyBtn +
-          '<div class="meta">区分: ' + escapeHtml(formatCategoryLabel(s.fare_category)) + opKmMeta + verifiedDateMeta + '</div></div>';
+        const catText = formatCategoryLabel(s.fare_category);
+        const verifiedDateNote = s.verified_at ? ' / 確認日: ' + String(s.verified_at).slice(0, 10) : '';
+
+        const destOrd = orderMap && orderMap.has(String(s.station_id)) ? orderMap.get(String(s.station_id)) : null;
+        let dir = 'transfer';
+        if (fromOrd !== null && destOrd !== null && destOrd !== fromOrd) {
+          dir = destOrd < fromOrd ? 'left' : 'right';
+        }
+
+        let originHtml = '';
+        let dirNote = '';
+        if (fromNameShort) {
+          if (dir === 'left') {
+            dirNote = ' / ' + fromNameShort + 'より左方面';
+            originHtml = '<span class="ekimei-origin" title="' + escapeHtml(fromNameShort) + 'から左方面（起点側）">' +
+              '<span class="ekimei-origin-name">' + escapeHtml(fromNameShort) + '</span>' +
+            '</span>';
+          } else if (dir === 'right') {
+            dirNote = ' / ' + fromNameShort + 'より右方面';
+            originHtml = '<span class="ekimei-origin" title="' + escapeHtml(fromNameShort) + 'から右方面（終点側）">' +
+              '<span class="ekimei-origin-name">' + escapeHtml(fromNameShort) + '</span>' +
+            '</span>';
+          } else {
+            dirNote = ' / ' + fromNameShort + 'から乗換';
+            originHtml = '<span class="ekimei-origin is-xfer" title="' + escapeHtml(fromNameShort) + 'から乗換経由">' +
+              '<span class="ekimei-origin-name">⇄ ' + escapeHtml(fromNameShort) + '</span>' +
+            '</span>';
+          }
+        }
+
+        const titleText = stName + '（' + groupLineName + dirNote + (kmText ? ' / ' + kmText : '') + ' / ' + verLabel + verifiedDateNote + '）';
+        return '<div class="ekimei-board' + (disc ? ' is-discrepancy' : '') + (suicaNg ? ' is-suica-ng' : '') +
+          '" style="--line-color:' + groupLineColor + ';" role="button" tabindex="0"' +
+          ' data-station-id="' + escapeHtml(s.station_id) + '"' +
+          ' data-station-name="' + escapeHtml(stName) + '"' +
+          ' data-line-name="' + escapeHtml(groupLineName) + '"' +
+          ' title="' + escapeHtml(titleText) + '">' +
+          '<div class="ekimei-top">' +
+            '<span class="ekimei-top-icons">' +
+              (dotsHtml ? '<span class="ekimei-dots">' + dotsHtml + '</span>' : '') +
+              suicaNgHtml +
+              '<span class="ekimei-verify-icon ' + verCls + '" title="' + escapeHtml(verLabel) + '" aria-label="' + escapeHtml(verLabel) + '">' + verIcon + '</span>' +
+            '</span>' +
+          '</div>' +
+          '<div class="ekimei-name">' + escapeHtml(stName) + '</div>' +
+          '<div class="ekimei-stripe-wrap">' +
+            '<div class="ekimei-stripe dir-' + dir + '">' +
+              '<span class="ekimei-stripe-mark" aria-hidden="true"></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ekimei-foot dir-' + dir + '">' +
+            originHtml +
+            '<span class="ekimei-meta-side">' +
+              (kmText ? '<span class="ekimei-km">' + escapeHtml(kmText) + '</span>' : '') +
+              (catText ? '<span class="ekimei-cat" title="' + escapeHtml(catText) + '">' + escapeHtml(catText) + '</span>' : '') +
+              verifyBtn +
+            '</span>' +
+          '</div>' +
+        '</div>';
       };
 
       const pickBestLine = (stLines) => {
@@ -4237,13 +6775,26 @@ export function renderAppHtml(): string {
       if (filtered.length === 0) {
         listHtml = '<p class="meta">条件に一致する駅がありません（「すべて」に切り替えると非対応駅も含めて表示されます）。</p>';
       } else {
+        const activeRouteLine = AppState.activeRouteLine || '';
+        const shouldPinActiveLine = AppState.selectedLineFilter === 'ALL' && Boolean(activeRouteLine);
+        const activeLineStations = shouldPinActiveLine
+          ? filtered.filter((s) => getStationLines({ station_id: s.station_id }).includes(activeRouteLine))
+          : [];
+        const hasPinnedActive = activeLineStations.length > 0;
+        const pinnedStationIds = new Set(hasPinnedActive ? activeLineStations.map((s) => String(s.station_id)) : []);
+        const otherStationsCount = hasPinnedActive ? (filtered.length - activeLineStations.length) : 0;
+        const activeOnlyMode = hasPinnedActive && otherStationsCount > 0 && Boolean(AppState.reachableActiveLineOnly);
+
         const groups = new Map();
-        for (const s of filtered) {
-          const stLines = getStationLines({ station_id: s.station_id });
-          const primaryLine = pickBestLine(stLines);
-          let bucket = groups.get(primaryLine);
-          if (!bucket) { bucket = []; groups.set(primaryLine, bucket); }
-          bucket.push(s);
+        if (!activeOnlyMode) {
+          for (const s of filtered) {
+            if (pinnedStationIds.has(String(s.station_id))) continue;
+            const stLines = getStationLines({ station_id: s.station_id });
+            const primaryLine = pickBestLine(stLines);
+            let bucket = groups.get(primaryLine);
+            if (!bucket) { bucket = []; groups.set(primaryLine, bucket); }
+            bucket.push(s);
+          }
         }
 
         const sortedGroups = Array.from(groups.entries()).sort((a, b) => {
@@ -4258,10 +6809,14 @@ export function renderAppHtml(): string {
           return b[1].length - a[1].length || a[0].localeCompare(b[0], 'ja');
         });
 
-        listHtml = '<div class="reachable-line-groups">' + sortedGroups.map(([lineName, stationsInGroup]) => {
+        const orderedGroups = (hasPinnedActive ? [[activeRouteLine, activeLineStations, true]] : [])
+          .concat(sortedGroups.map(([ln, sts]) => [ln, sts, false]));
+
+        listHtml = '<div class="reachable-line-groups">' + orderedGroups.map(([lineName, stationsInGroup, isPinnedRouteMap]) => {
           const hop = hopMap.has(lineName) ? hopMap.get(lineName) : 99;
           const dotColor = getLineColor(lineName);
           const orderMap = getLineStationOrderMap(lineName);
+          const fromOrd = orderMap && fromId && orderMap.has(String(fromId)) ? orderMap.get(String(fromId)) : null;
           const sortedStations = stationsInGroup.slice().sort((a, b) => {
             const ordA = orderMap && orderMap.has(String(a.station_id)) ? orderMap.get(String(a.station_id)) : 99999;
             const ordB = orderMap && orderMap.has(String(b.station_id)) ? orderMap.get(String(b.station_id)) : 99999;
@@ -4275,23 +6830,51 @@ export function renderAppHtml(): string {
             const keyB = (regB && regB.kana) || cleanDisplayStation(b.station_name || '');
             return keyA.localeCompare(keyB, 'ja');
           });
-          return '<section class="reachable-line-group">' +
+          const rmBadgeHtml = isPinnedRouteMap ? '<span class="reachable-rm-badge">🗺 路線図で表示中</span>' : '';
+          const onlyToggleHtml = (isPinnedRouteMap && otherStationsCount > 0)
+            ? '<button type="button" class="btn-active-line-only' + (activeOnlyMode ? ' active' : '') + '" id="btn-reachable-active-line-only">' +
+                (activeOnlyMode ? ('全路線を表示（他' + otherStationsCount + '駅）') : 'この路線のみ表示') +
+              '</button>'
+            : '';
+          return '<section class="reachable-line-group' + (isPinnedRouteMap ? ' is-active-routemap' : '') + '">' +
             '<div class="reachable-line-head">' +
-              '<span><span class="line-dot" style="background:' + dotColor + ';margin-right:5px;"></span>' + escapeHtml(lineName) + '</span>' +
-              '<span class="reachable-line-meta">' + formatHopBadge(hop) + '<span>' + sortedStations.length + '駅</span></span>' +
+              '<span>' + rmBadgeHtml + '<span class="line-dot" style="background:' + dotColor + ';margin-right:5px;"></span>' + escapeHtml(lineName) + '</span>' +
+              '<span class="reachable-line-meta">' + formatHopBadge(hop) + '<span>' + sortedStations.length + '駅</span>' + onlyToggleHtml + '</span>' +
             '</div>' +
-            sortedStations.map(renderStationItem).join('') +
+            '<div class="ekimei-grid">' +
+              sortedStations.map((st) => renderStationItem(st, lineName, dotColor, orderMap, fromOrd)).join('') +
+            '</div>' +
           '</section>';
         }).join('') + '</div>';
       }
 
-      box.innerHTML = '<h3>' + escapeHtml(AppState.lastReachableHeader) + '</h3>' +
+      const rawHeaderEsc = escapeHtml(AppState.lastReachableHeader);
+      const headerHtml = AppState.lastReachableFare != null
+        ? rawHeaderEsc.replace(
+            'IC ' + escapeHtml(String(AppState.lastReachableFare)) + '円',
+            '<span class="result-fare-pill">IC ' + escapeHtml(String(AppState.lastReachableFare)) + '円</span>'
+          )
+        : rawHeaderEsc;
+
+      box.innerHTML = '<div class="reachable-results-head">' +
+          '<h3>' + headerHtml + '</h3>' +
+          suicaFilterHtml +
+        '</div>' +
         noticeHtml +
-        suicaFilterHtml +
         filterHtml +
         listHtml;
 
-      document.querySelectorAll('#result-suica-chips .chip').forEach((el) => {
+      updateSelectedFareBanner();
+
+      const onlyBtn = document.getElementById('btn-reachable-active-line-only');
+      if (onlyBtn) {
+        onlyBtn.addEventListener('click', () => {
+          AppState.reachableActiveLineOnly = !AppState.reachableActiveLineOnly;
+          renderReachableResults();
+        });
+      }
+
+      document.querySelectorAll('#result-suica-chips [data-suica-only]').forEach((el) => {
         el.addEventListener('click', () => {
           AppState.reachableSuicaOnly = el.dataset.suicaOnly === '1';
           renderReachableResults();
@@ -4300,8 +6883,42 @@ export function renderAppHtml(): string {
 
       document.querySelectorAll('#result-line-chips .chip').forEach((el) => {
         el.addEventListener('click', () => {
+          AppState.reachableActiveLineOnly = false;
           AppState.selectedLineFilter = el.dataset.line || 'ALL';
           renderReachableResults();
+        });
+      });
+
+      const activateEkimeiBoard = (el) => {
+        const stId = el.dataset.stationId || '';
+        const stName = el.dataset.stationName || '';
+        const ln = el.dataset.lineName || '';
+        if (!stName) return;
+        if (ln && StationRegistry.lines.some((l) => l.line_name === ln)) {
+          AppState.activeRouteLine = ln;
+        }
+        AppState.routeMapPendingStation = {
+          id: stId,
+          name: stName,
+          fare: AppState.lastReachableFare,
+          lineName: AppState.activeRouteLine
+        };
+        if (AppState.routeMapCollapsed) {
+          setRouteMapCollapsed(false, false);
+        }
+        renderRouteMap(false);
+      };
+
+      box.querySelectorAll('.ekimei-board').forEach((el) => {
+        el.addEventListener('click', (ev) => {
+          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify')) return;
+          activateEkimeiBoard(el);
+        });
+        el.addEventListener('keydown', (ev) => {
+          if (ev.key !== 'Enter' && ev.key !== ' ') return;
+          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify')) return;
+          ev.preventDefault();
+          activateEkimeiBoard(el);
         });
       });
     }
@@ -4337,6 +6954,7 @@ export function renderAppHtml(): string {
 
         const fromLine = formatLinesLabel({ station_id: station.id }, 2);
         const fromLabel = fromLine ? station.name + '（' + fromLine + '）' : station.name;
+        AppState.reachableActiveLineOnly = false;
         AppState.lastReachableHeader = fromLabel + '駅から IC ' + fareVal + '円 で到達できる駅（' + list.length + '駅）';
         renderReachableResults();
       } catch (err) {
@@ -4874,12 +7492,58 @@ export function renderAppHtml(): string {
     const nearLineBtn = document.getElementById('btn-routemap-near-line');
     if (nearLineBtn) nearLineBtn.addEventListener('click', switchToNearestRouteLine);
     renderFrequentOriginsChips();
+    syncNearLineHeaderSelect();
+    renderSavedNearLinesBar();
+    ensureStationsLoaded().then(() => {
+      if (!AppState.activeRouteLine && Array.isArray(AppState.savedNearLines) && AppState.savedNearLines.length > 0) {
+        const firstSaved = AppState.savedNearLines.find((ln) => StationRegistry.lines.some((l) => l.line_name === ln));
+        if (firstSaved) AppState.activeRouteLine = firstSaved;
+      }
+      renderRouteMap(false);
+    }).catch(() => {});
     ensureReachableToolbarMounted();
     renderSourceChips();
     renderRouteMap(false);
     ensureStationsLoaded();
     preloadFareCatalogAndCleanPins();
-  </script>
+  
+    (function initIosFontScaleToggle() {
+      const btn = document.getElementById('ios-font-toggle');
+      if (!btn) return;
+      const ua = navigator.userAgent || '';
+      const isIOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+      if (!isIOS) return;
+
+      const STORAGE_KEY = 'trp_ios_font_scale_v1';
+      const LEVELS = [
+        { pct: 100, label: '文字 標準' },
+        { pct: 125, label: '文字 大' },
+        { pct: 150, label: '文字 特大' },
+      ];
+      let idx = 0;
+      try {
+        const saved = Number(localStorage.getItem(STORAGE_KEY));
+        const found = LEVELS.findIndex((lv) => lv.pct === saved);
+        if (found >= 0) idx = found;
+      } catch (_) {}
+
+      const applyLevel = () => {
+        const lv = LEVELS[idx] || LEVELS[0];
+        document.documentElement.style.fontSize = lv.pct === 100 ? '' : (lv.pct + '%');
+        btn.textContent = lv.label;
+        btn.classList.toggle('is-scaled', lv.pct > 100);
+        btn.setAttribute('aria-pressed', lv.pct > 100 ? 'true' : 'false');
+      };
+
+      btn.classList.remove('hidden');
+      applyLevel();
+      btn.addEventListener('click', () => {
+        idx = (idx + 1) % LEVELS.length;
+        try { localStorage.setItem(STORAGE_KEY, String(LEVELS[idx].pct)); } catch (_) {}
+        applyLevel();
+      });
+    })();
+</script>
 
   <div id="verify-modal" class="verify-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="verify-modal-title">
     <div class="verify-modal">
