@@ -1605,6 +1605,35 @@ export function renderAppHtml(): string {
       border-top: 1px solid #cce6da;
       min-width: 0;
     }
+    .fare-cockpit-pinned .fare-lane-tag.is-stacked {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 1px;
+      flex: 0 0 auto;
+      padding: 2px 7px 2px 1px;
+      background: transparent;
+      border: none;
+      border-right: 1px solid #cce6da;
+      border-radius: 0;
+      user-select: none;
+    }
+    .fare-lane-tag-main {
+      font-size: 0.68rem;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #1b5e43;
+      white-space: nowrap;
+    }
+    .fare-lane-tag-sub {
+      font-size: 0.62rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
     .fare-cockpit-pinned .fare-lane-scroll {
       padding: 3px 4px 5px;
       gap: 6px;
@@ -6081,8 +6110,15 @@ export function renderAppHtml(): string {
       pinnedRow.className = 'fare-cockpit-pinned';
 
       const tagPinned = document.createElement('span');
-      tagPinned.className = 'fare-lane-tag';
-      tagPinned.textContent = pinnedFares.length > 0 ? ('🎯 狙い目 (' + pinnedFares.length + ')') : '🎯 狙い目';
+      if (pinnedFares.length > 0) {
+        tagPinned.className = 'fare-lane-tag is-stacked';
+        tagPinned.innerHTML =
+          '<span class="fare-lane-tag-main">🎯狙い目</span>' +
+          '<span class="fare-lane-tag-sub">' + pinnedFares.length + '件</span>';
+      } else {
+        tagPinned.className = 'fare-lane-tag';
+        tagPinned.textContent = '🎯 狙い目';
+      }
       pinnedRow.appendChild(tagPinned);
 
       if (pinnedFares.length > 0) {
