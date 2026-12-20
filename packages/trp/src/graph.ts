@@ -597,6 +597,7 @@ export function getHubStationIdsSortedByDegree(limit = 50): string[] {
 export interface BundledStationSummary {
   station_id: string;
   station_name: string;
+  station_kana: string;
   lat: number;
   lng: number;
   fare_category: string;
@@ -617,6 +618,7 @@ export function getAllStations(): BundledStationSummary[] {
     .map((s) => ({
       station_id: s.station_id,
       station_name: s.station_name,
+      station_kana: s.station_kana ?? '',
       lat: s.lat,
       lng: s.lng,
       fare_category: s.fare_category ?? 'KANSEN',
