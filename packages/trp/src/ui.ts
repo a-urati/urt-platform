@@ -1606,7 +1606,70 @@ export function renderAppHtml(): string {
       min-width: 0;
     }
     .fare-cockpit-pinned .fare-lane-scroll {
-      padding: 4px 4px 6px;
+      padding: 3px 4px 5px;
+      gap: 6px;
+    }
+    #r-fare-chips .fare-cockpit-pinned .chip.chip-pinned-tile {
+      display: inline-flex;
+      align-items: stretch;
+      gap: 0;
+      padding: 0;
+      border-radius: 9px;
+      overflow: hidden;
+      line-height: 1.15;
+      white-space: nowrap;
+      min-height: 2.35rem;
+    }
+    #r-fare-chips .fare-cockpit-pinned .chip.chip-pinned-tile.active::before {
+      content: none;
+    }
+    .fare-pinned-tile-main {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 3px 7px 3px 8px;
+      min-width: 3.7em;
+    }
+    .fare-pinned-tile-yen {
+      font-size: 0.8rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+    .fare-pinned-tile-cnt {
+      font-size: 0.64rem;
+      font-weight: 700;
+      opacity: 0.84;
+      font-variant-numeric: tabular-nums;
+    }
+    #r-fare-chips .fare-cockpit-pinned .chip.chip-pinned-tile.active .fare-pinned-tile-cnt {
+      opacity: 0.96;
+    }
+    #r-fare-chips .fare-cockpit-pinned .chip.chip-pinned-tile .chip-pin-remove {
+      align-self: stretch;
+      min-width: 1.65em;
+      min-height: 0;
+      margin: 0;
+      padding: 0 0.35em;
+      border-radius: 0;
+      border-left: 1px solid rgba(15, 23, 42, 0.12);
+      background: rgba(15, 23, 42, 0.04);
+      font-size: 0.82rem;
+    }
+    #r-fare-chips .fare-cockpit-pinned .chip.chip-pinned-tile .chip-pin-remove:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    #r-fare-chips .fare-cockpit-pinned .chip.chip-pinned-tile.active .chip-pin-remove {
+      border-left-color: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+    #r-fare-chips .fare-cockpit-pinned .chip.chip-pinned-tile.active .chip-pin-remove:hover {
+      background: rgba(220, 38, 38, 0.88);
+      color: #fff;
     }
     .fare-pinned-empty {
       font-size: 0.72rem;
@@ -5747,7 +5810,7 @@ export function renderAppHtml(): string {
       const isPinnedLane = laneRole === 'pinned';
       const chip = document.createElement('span');
       let cls = 'chip';
-      if (isPinnedLane && isPinned) cls += ' chip-pinned chip-pinned-removable';
+      if (isPinnedLane && isPinned) cls += ' chip-pinned chip-pinned-removable chip-pinned-tile';
       else if (isPinned) cls += ' chip-catalog-pinned';
       if (isEmpty) cls += ' chip-empty';
       if (isPinnedLane && isPinned && isEmpty) cls += ' chip-empty-pin';
@@ -5773,20 +5836,27 @@ export function renderAppHtml(): string {
         });
       };
 
-      // コックピット内「狙い目」レーン：本体タップ＝検索（0駅非発火）、右端×＝解除
+      // コックピット内「狙い目」レーン：左2段タイル（本体タップ＝検索、0駅非発火）＋右端縦中央×＝解除
       if (isPinnedLane && isPinned) {
+        const mainSpan = document.createElement('span');
+        mainSpan.className = 'fare-pinned-tile-main';
         if (isEmpty) {
           chip.setAttribute('aria-disabled', 'true');
           chip.title = fareVal + '円は現在の出発駅から0駅（検索なし）。右の×で解除できます';
-          chip.innerHTML = '🎯 ' + fareVal + '円 <small>(0)</small>';
+          mainSpan.innerHTML =
+            '<span class="fare-pinned-tile-yen">🎯' + fareVal + '円</span>' +
+            '<span class="fare-pinned-tile-cnt">0駅</span>';
         } else {
           chip.title = fareVal + '円（' + count + '駅）を検索／右の×で狙い目解除';
-          chip.innerHTML = '🎯 ' + fareVal + '円 <small>(' + count + '駅)</small>';
+          mainSpan.innerHTML =
+            '<span class="fare-pinned-tile-yen">🎯' + fareVal + '円</span>' +
+            '<span class="fare-pinned-tile-cnt">' + count + '駅</span>';
           bindTapIfNotDragged(chip, () => {
             AppState.cockpitDraftFare = null;
             selectAndSearchReachableFare(fareVal);
           }, false);
         }
+        chip.appendChild(mainSpan);
         const rmBtn = document.createElement('button');
         rmBtn.type = 'button';
         rmBtn.className = 'chip-pin-remove';
