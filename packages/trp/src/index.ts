@@ -264,6 +264,39 @@ app.get('/api/fares', async (c) => {
   return c.json({ from, fares: results });
 });
 
+// 路線図の同額ゾーン可視化用（運賃別件数＋駅ID→IC運賃マップを一括返却）
+app.get('/api/fares/zone-map', async (c) => {
+  const from = (c.req.query('from') || '').trim();
+  if (!from) {
+    return c.json({ error: 'from is required' }, 400);
+  }
+  const srcIdx = getStationIndex(from);
+  const sssp = getSssp(from);
+  if (!sssp || srcIdx === undefined) {
+    return c.json({ from, fares: [], station_fares: {} });
+  }
+
+  const verifs = await getVerificationsForStation(c.env.DB, from);
+  const counts = new Map<number, number>();
+  const stationFares: Record<string, number> = {};
+  const totalStations = getStationCount();
+
+  for (let i = 0; i < totalStations; i++) {
+    if (i === srcIdx) continue;
+    const base = getPairBaseFromSssp(sssp, i, false);
+    if (!base) continue;
+    const resolved = overlayVerification(base, verifs.get(pairKey(from, base.to_station_id)));
+    stationFares[base.to_station_id] = resolved.ic_fare;
+    counts.set(resolved.ic_fare, (counts.get(resolved.ic_fare) || 0) + 1);
+  }
+
+  const fares = Array.from(counts.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([ic_fare, station_count]) => ({ ic_fare, station_count }));
+
+  return c.json({ from, fares, station_fares: stationFares });
+});
+
 // 指定駅から特定のIC運賃で到達できる駅一覧
 app.get('/api/reachable', async (c) => {
   const from = (c.req.query('from') || '').trim();
