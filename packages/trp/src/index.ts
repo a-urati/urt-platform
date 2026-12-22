@@ -21,6 +21,7 @@ import {
   type FareDetail,
   type SsspResult,
 } from './graph.ts';
+import { computeSplitTransferTiming, fetchHeadwayLookup } from './headway.ts';
 import { renderAppHtml } from './ui';
 import {
   buildOfficialLookupUrls,
@@ -32,65 +33,54 @@ import {
   getVerificationsForStations,
   isAdminAuthorized,
   submitFareVerification,
-  type VerifierEnv,
 } from './verifier';
 
-import type { NtfRpcStub, SuicaEligibility } from './types.ts';
+import type { Env, LegDetail, ReachableStation, SplitCandidate } from './types.ts';
 
-export interface Env extends VerifierEnv {
-  DB: D1Database;
-  NTF?: NtfRpcStub;
-  PREVIEW_USER?: string;
-  PREVIEW_PASS?: string;
-}
-
-interface StationRow {
-  station_id: string;
-  station_name: string;
-  lat: number | null;
-  lng: number | null;
-  fare_category: string;
-  reentry_minutes: number;
-}
-
-interface LegDetail {
-  from_station_id: string;
-  from_station_name: string;
-  to_station_id: string;
-  to_station_name: string;
-  fare: number;
-  fare_category: string;
-  is_verified: number;
-  verified_at: string | null;
-  verification_source: string | null;
-  discrepancy_reports: number;
-  is_target_hit: boolean;
-  suica: SuicaEligibility;
-}
-
-interface SplitCandidate {
-  legs: LegDetail[];
-  stop_count: number;
-  target_hits: number;
-  same_fare_pairs: number;
-  dominant_same_fare: number | null;
-  dominant_same_count: number;
-  total_split_fare: number;
-  diff_from_direct: number;
-  repeat_bonus_equivalent: number;
-  effective_net_fare: number;
-  effective_net_diff: number;
-  all_verified: boolean;
-  unverified_count: number;
-  has_discrepancy: boolean;
-  all_suica_ok: boolean;
-  non_suica_leg_count: number;
-  suica_area_cross_leg_count: number;
-  total_reentry_minutes: number;
-  score: number;
-}
+export type { Env };
 
 const app = new Hono<{ Bindings: Env }>();
+
+function isTruthyQuery(val: string | undefined): boolean {
+  return val === '1' || val === 'true';
+}
+
+async function computeStationFareDistribution(
+  db: D1Database,
+  from: string,
+  includeStationMap: boolean
+): Promise<{
+  fares: Array<{ ic_fare: number; station_count: number }>;
+  stationFares: Record<string, number>;
+}> {
+  const srcIdx = getStationIndex(from);
+  const sssp = getSssp(from);
+  if (!sssp || srcIdx === undefined) {
+    return { fares: [], stationFares: {} };
+  }
+
+  const verifs = await getVerificationsForStation(db, from);
+  const counts = new Map<number, number>();
+  const stationFares: Record<string, number> = {};
+  const totalStations = getStationCount();
+
+  for (let i = 0; i < totalStations; i++) {
+    if (i === srcIdx) continue;
+    const base = getPairBaseFromSssp(sssp, i, false);
+    if (!base) continue;
+    const resolved = overlayVerification(base, verifs.get(pairKey(from, base.to_station_id)));
+    if (includeStationMap) {
+      stationFares[base.to_station_id] = resolved.ic_fare;
+    }
+    counts.set(resolved.ic_fare, (counts.get(resolved.ic_fare) || 0) + 1);
+  }
+
+  const fares = Array.from(counts.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([ic_fare, station_count]) => ({ ic_fare, station_count }));
+
+  return { fares, stationFares };
+}
 
 function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
@@ -239,29 +229,8 @@ app.get('/api/fares', async (c) => {
   if (!from) {
     return c.json({ error: 'from is required' }, 400);
   }
-  const srcIdx = getStationIndex(from);
-  const sssp = getSssp(from);
-  if (!sssp || srcIdx === undefined) {
-    return c.json({ from, fares: [] });
-  }
-
-  const verifs = await getVerificationsForStation(c.env.DB, from);
-  const counts = new Map<number, number>();
-  const totalStations = getStationCount();
-
-  for (let i = 0; i < totalStations; i++) {
-    if (i === srcIdx) continue;
-    const base = getPairBaseFromSssp(sssp, i, false);
-    if (!base) continue;
-    const resolved = overlayVerification(base, verifs.get(pairKey(from, base.to_station_id)));
-    counts.set(resolved.ic_fare, (counts.get(resolved.ic_fare) || 0) + 1);
-  }
-
-  const results = Array.from(counts.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([ic_fare, station_count]) => ({ ic_fare, station_count }));
-
-  return c.json({ from, fares: results });
+  const { fares } = await computeStationFareDistribution(c.env.DB, from, false);
+  return c.json({ from, fares });
 });
 
 // 路線図の同額ゾーン可視化用（運賃別件数＋駅ID→IC運賃マップを一括返却）
@@ -270,30 +239,7 @@ app.get('/api/fares/zone-map', async (c) => {
   if (!from) {
     return c.json({ error: 'from is required' }, 400);
   }
-  const srcIdx = getStationIndex(from);
-  const sssp = getSssp(from);
-  if (!sssp || srcIdx === undefined) {
-    return c.json({ from, fares: [], station_fares: {} });
-  }
-
-  const verifs = await getVerificationsForStation(c.env.DB, from);
-  const counts = new Map<number, number>();
-  const stationFares: Record<string, number> = {};
-  const totalStations = getStationCount();
-
-  for (let i = 0; i < totalStations; i++) {
-    if (i === srcIdx) continue;
-    const base = getPairBaseFromSssp(sssp, i, false);
-    if (!base) continue;
-    const resolved = overlayVerification(base, verifs.get(pairKey(from, base.to_station_id)));
-    stationFares[base.to_station_id] = resolved.ic_fare;
-    counts.set(resolved.ic_fare, (counts.get(resolved.ic_fare) || 0) + 1);
-  }
-
-  const fares = Array.from(counts.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([ic_fare, station_count]) => ({ ic_fare, station_count }));
-
+  const { fares, stationFares } = await computeStationFareDistribution(c.env.DB, from, true);
   return c.json({ from, fares, station_fares: stationFares });
 });
 
@@ -301,7 +247,7 @@ app.get('/api/fares/zone-map', async (c) => {
 app.get('/api/reachable', async (c) => {
   const from = (c.req.query('from') || '').trim();
   const fare = Number(c.req.query('fare'));
-  const suicaOnly = c.req.query('suicaOnly') === '1' || c.req.query('suicaOnly') === 'true';
+  const suicaOnly = isTruthyQuery(c.req.query('suicaOnly'));
   if (!from || !Number.isFinite(fare)) {
     return c.json({ error: 'from and fare are required' }, 400);
   }
@@ -312,18 +258,7 @@ app.get('/api/reachable', async (c) => {
   }
 
   const verifs = await getVerificationsForStation(c.env.DB, from);
-  const stations: Array<{
-    station_id: string;
-    station_name: string;
-    fare_category: string;
-    ic_fare: number;
-    is_verified: number;
-    verified_at: string | null;
-    verification_source: string | null;
-    fare_revision: string;
-    discrepancy_reports: number;
-    suica: SuicaEligibility;
-  }> = [];
+  const stations: ReachableStation[] = [];
 
   const totalStations = getStationCount();
   for (let i = 0; i < totalStations; i++) {
@@ -390,6 +325,10 @@ app.get('/api/fares/check', async (c) => {
 });
 
 // 手動検定・差異報告の送信（管理者認証ありなら即時確定、一般ユーザーは差異警告・一致ログ）
+// 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:VERIFY_EVENT_SOURCE]
+// 一般ユーザーの CONFIRM / DISCREPANCY 送信は D1 `trp_fare_reports` に履歴が蓄積される設計。
+// 将来、ユーザー識別子（匿名ID/ログインID）カラムを追加して承認済み検定件数を集計すれば、
+// 「実運賃検定ランキング」や「貢献数に応じた機能開放」の直接のイベント供給源として再利用できる。
 app.post('/api/fares/verify', async (c) => {
   let body: {
     from_station_id?: string;
@@ -438,6 +377,10 @@ app.post('/api/fares/verify', async (c) => {
 });
 
 // 検定進捗・差異報告・未検定ハブ区間の監査サマリー
+// 【将来のランキング／機能開放構想メモ（現在はフロント未接続の休眠API）】[FUTURE_RANKING_HOOK:AUDIT_MISSION_BOARD]
+// 全ペア検定率・差異報告上位30件・未検定の主要ハブ駅ペア上位25件（priority_unverified_hub_pairs）を返す。
+// 将来「未検定の主要区間を埋めるミッション一覧」や「コミュニティ検定進捗ダッシュボード」を作る際、
+// このAPIをフロントから呼ぶだけでタスク供給と進捗表示の土台としてそのまま活用できる。
 app.get('/api/fares/audit', async (c) => {
   const totalStations = getStationCount();
   const totalPairs = totalStations * (totalStations - 1);
@@ -559,10 +502,15 @@ app.get('/api/split', async (c) => {
     .filter((n) => Number.isFinite(n) && n > 0);
   const targetSet = new Set<number>(rawTargets);
 
+  // 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:SPLIT_EXTRA_AND_STOPS]
+  // APIは最大3回途中下車・許容上乗せ+500円まで対応済（UI上限は RankingUnlockPolicy で管理）。
   const maxStops = Math.min(3, Math.max(1, Number(c.req.query('maxStops') || 2)));
   const maxExtra = Math.min(500, Math.max(0, Number(c.req.query('maxExtra') ?? 100)));
+  // 【休眠パラメータメモ】[FUTURE_RANKING_HOOK:SPLIT_MODE_SWITCH] バックエンドは 'recovery'（狙い目・ゾロ目優先）と 'saving'（実質節約額優先）の
+  // 2モードに対応済みだが、現行UIからは 'recovery' 固定送信＋フロント側ソートで並び替えている。
+  // 将来、探索スコア自体を切り替える詳細モード（またはランキング解放機能）として復活可能。
   const mode = (c.req.query('mode') || 'recovery').trim();
-  const suicaOnly = c.req.query('suicaOnly') === '1' || c.req.query('suicaOnly') === 'true';
+  const suicaOnly = isTruthyQuery(c.req.query('suicaOnly'));
 
   if (!hasStation(from) || !hasStation(to)) {
     return c.json({ error: 'station not found' }, 404);
@@ -622,6 +570,13 @@ app.get('/api/split', async (c) => {
     maxStops >= 2 && prunedVia.length > 1
       ? await getVerificationsAmongStations(c.env.DB, prunedVia.map((v) => v.id))
       : new Map();
+
+  // 途中下車候補駅の運行間隔を一括取得（Phase 2: NTF RPC 実時刻表 / Phase 1: 路線別推定フォールバック）
+  const headwayLookup = await fetchHeadwayLookup({
+    ntf: c.env.NTF,
+    stationIds: prunedVia.map((v) => v.id),
+    lines: getBundledLines(),
+  });
 
   const localSsspMemo = new Map<string, SsspResult>();
   const legMemo = new Map<string, FareDetail | null>();
@@ -691,6 +646,7 @@ app.get('/api/split', async (c) => {
       if (edge.suica.crosses_area) suicaAreaCrossLegCount += 1;
 
       if (i > 0) {
+        // 【将来のランキング構想の名残】[FUTURE_RANKING_HOOK:REENTRY_COMMUNITY] 駅ごとの改札往復時間（reentry_minutes、未登録時は一律4分）
         totalReentryMinutes += getStationMeta(a)?.reentry_minutes ?? 4;
       }
 
@@ -769,6 +725,11 @@ app.get('/api/split', async (c) => {
       non_suica_leg_count: nonSuicaLegCount,
       suica_area_cross_leg_count: suicaAreaCrossLegCount,
       total_reentry_minutes: totalReentryMinutes,
+      transfer_timing: computeSplitTransferTiming({
+        pathIds,
+        lookup: headwayLookup,
+        getStationMeta,
+      }),
       score,
     });
   }
@@ -810,7 +771,7 @@ app.get('/api/split', async (c) => {
     targetFares: Array.from(targetSet),
     maxStops,
     maxExtra,
-    candidates: candidates.slice(0, 30),
+    candidates: candidates.slice(0, 60),
   });
 });
 

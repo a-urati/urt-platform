@@ -1,0 +1,758 @@
+export const CORE_SCRIPT = `
+    const LINE_STYLE_RULES = [
+      { match: '総武快速', color: '#0070b9' },
+      { match: '横須賀', color: '#0070b9' },
+      { match: '中央・総武', color: '#ffd400' },
+      { match: '総武', color: '#ffd400' },
+      { match: '南武', color: '#ffd400' },
+      { match: '山手', color: '#80c241' },
+      { match: '横浜', color: '#7fc342' },
+      { match: '京浜東北', color: '#00b2e5' },
+      { match: '埼京', color: '#00ac9a' },
+      { match: '常磐', color: '#00b261' },
+      { match: '東海道', color: '#f68b1e' },
+      { match: '宇都宮', color: '#f68b1e' },
+      { match: '高崎', color: '#f68b1e' },
+      { match: '中央', color: '#f15a22' },
+      { match: '武蔵野', color: '#f15a22' },
+      { match: '青梅', color: '#f15a22' },
+      { match: '川越', color: '#a8a39d' },
+      { match: '八高', color: '#a8a39d' }
+    ];
+
+    const EVIDENCE_SOURCES = [
+      { key: 'ic_gate', label: '実改札・IC履歴' },
+      { key: 'jre_official', label: 'JR東日本公式' },
+      { key: 'transit_app', label: '乗換案内（Yahoo・ジョルダン等）' },
+      { key: 'station_board', label: '駅の運賃表' },
+      { key: 'other', label: 'その他' }
+    ];
+
+    function getLineColor(lineName) {
+      const s = String(lineName || '');
+      for (const r of LINE_STYLE_RULES) {
+        if (s.includes(r.match)) return r.color;
+      }
+      return '#0b6e4f';
+    }
+
+    function getContrastTextColor(hex) {
+      const h = String(hex || '#0b6e4f').replace('#', '');
+      if (h.length !== 6) return '#ffffff';
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      return lum > 175 ? '#1b2420' : '#ffffff';
+    }
+
+    function shortLineName(lineName) {
+      const s = String(lineName || '');
+      const idx = s.indexOf('（');
+      return idx > 0 ? s.slice(0, idx) : s;
+    }
+
+    const PINNED_FARES_STORAGE_KEY = 'trp_pinned_fares_v1';
+    const STATION_USAGE_STORAGE_KEY = 'trp_station_usage_v1';
+    const PINNED_ORIGINS_STORAGE_KEY = 'trp_pinned_origins_v1';
+    const SHOW_ZERO_FARES_STORAGE_KEY = 'trp_show_zero_fares_v1';
+    const PICKER_GROUP_BY_LINE_STORAGE_KEY = 'trp_picker_group_by_line_v1';
+    const AC_SECTIONS_STORAGE_KEY = 'trp_ac_sections_v1';
+    const QUICK_CHIP_STYLE_STORAGE_KEY = 'trp_quick_chip_style_v1';
+    const FARE_CATALOG_OPEN_STORAGE_KEY = 'trp_fare_catalog_open_v1';
+    const HISTORY_ENABLED_STORAGE_KEY = 'trp_history_enabled_v1';
+    const FOLD_DEFAULT_STORAGE_KEY = 'trp_routemap_fold_default_v1';
+
+    const CAPITAL_LINE_ORDER = [
+      '山手線',
+      '中央線（東京〜高尾）',
+      '京浜東北線（大宮〜横浜）',
+      '東海道線（東京〜大船）',
+      '東海道線（大船〜熱海）',
+      '横須賀線（東京〜久里浜）',
+      '総武快速線（東京〜錦糸町）',
+      '総武線（御茶ノ水〜千葉）',
+      '埼京線（大崎〜大宮）',
+      '宇都宮線・尾久支線（日暮里〜尾久〜赤羽）',
+      '宇都宮線（大宮〜黒磯）',
+      '高崎線（大宮〜高崎）',
+      '常磐線（上野〜取手）',
+      '京葉線（東京〜蘇我）',
+      '武蔵野線（府中本町〜西船橋）',
+      '南武線（川崎〜立川）',
+      '横浜線（東神奈川〜八王子）',
+      '根岸線（横浜〜大船）'
+    ];
+
+
+
+    function readStorage(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val === null ? fallback : val;
+      } catch (_) {
+        return fallback;
+      }
+    }
+    function writeStorage(key, value) {
+      try { localStorage.setItem(key, value); } catch (_) {}
+    }
+    function removeStorage(key) {
+      try { localStorage.removeItem(key); } catch (_) {}
+    }
+    function readStorageBool(key, defaultTrue) {
+      const raw = readStorage(key, defaultTrue ? '1' : '0');
+      return !(raw === '0' || raw === 'false');
+    }
+    function writeStorageBool(key, enabled) {
+      writeStorage(key, enabled ? '1' : '0');
+    }
+    function readStorageJson(key, fallback) {
+      const raw = readStorage(key, null);
+      if (!raw) return fallback;
+      try { return JSON.parse(raw); } catch (_) { return fallback; }
+    }
+    function writeStorageJson(key, value) {
+      writeStorage(key, JSON.stringify(value));
+    }
+
+    // 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:POLICY_REGISTRY]
+    // ランキング／貢献ポイントによる枠拡張・機能開放の差し替え窓口。
+    // 現状は全員に初期値を返す。各UIは上限・解放可否を必ずこの窓口経由で参照し、
+    // 機能整理で上限チェックや拡張スロットを削除しないこと。
+    const RankingUnlockPolicy = {
+      getMaxPinnedOrigins: () => 8,       // 固定始点駅の上限（将来: ランクに応じて 8 → 12 → 20）
+      getMaxSavedLines: () => 0,          // お気に入り路線の上限（0=無制限。将来: 基本枠＋拡張枠）
+      getMaxPinnedFares: () => 0,         // 狙い目運賃の上限（0=無制限。将来: 基本枠＋拡張枠）
+      getMaxSplitStops: () => 3,          // 分割途中下車の最大回数（将来: 3回/4分割の開放枠候補）
+      getMaxSplitExtra: () => 250,        // UI上の許容上乗せ上限（APIは500円まで対応済）
+      canUseSplitModeSwitch: () => false, // バックエンド休眠パラメータ mode='saving'|'recovery' 切替
+      canUseAuditMissionBoard: () => false // 休眠API /api/fares/audit 接続用
+    };
+
+    function loadShowZeroFares() {
+      return readStorageBool(SHOW_ZERO_FARES_STORAGE_KEY, true);
+    }
+    function saveShowZeroFares(show) {
+      writeStorageBool(SHOW_ZERO_FARES_STORAGE_KEY, show);
+    }
+    function loadPickerGroupByLine() {
+      return readStorageBool(PICKER_GROUP_BY_LINE_STORAGE_KEY, true);
+    }
+    function savePickerGroupByLine(enabled) {
+      writeStorageBool(PICKER_GROUP_BY_LINE_STORAGE_KEY, enabled);
+    }
+    function loadAcSectionStates() {
+      const defaults = { pinned: true, history: true, quick: false };
+      const parsed = readStorageJson(AC_SECTIONS_STORAGE_KEY, null);
+      if (!parsed || typeof parsed !== 'object') return defaults;
+      return {
+        pinned: typeof parsed.pinned === 'boolean' ? parsed.pinned : defaults.pinned,
+        history: typeof parsed.history === 'boolean' ? parsed.history : defaults.history,
+        quick: typeof parsed.quick === 'boolean' ? parsed.quick : defaults.quick
+      };
+    }
+    function saveAcSectionStates(states) {
+      writeStorageJson(AC_SECTIONS_STORAGE_KEY, {
+        pinned: Boolean(states && states.pinned),
+        history: Boolean(states && states.history),
+        quick: Boolean(states && states.quick)
+      });
+    }
+    function loadQuickChipStyle() {
+      const raw = readStorage(QUICK_CHIP_STYLE_STORAGE_KEY, 'dots');
+      return raw === 'count' ? 'count' : 'dots';
+    }
+    function saveQuickChipStyle(style) {
+      writeStorage(QUICK_CHIP_STYLE_STORAGE_KEY, style === 'count' ? 'count' : 'dots');
+    }
+    function loadRouteMapFoldDefault() {
+      return readStorageBool(FOLD_DEFAULT_STORAGE_KEY, true);
+    }
+    function saveRouteMapFoldDefault(enabled) {
+      writeStorageBool(FOLD_DEFAULT_STORAGE_KEY, enabled);
+    }
+    function isHistoryEnabled() {
+      return readStorageBool(HISTORY_ENABLED_STORAGE_KEY, true);
+    }
+    function setHistoryEnabled(enabled) {
+      writeStorageBool(HISTORY_ENABLED_STORAGE_KEY, enabled);
+      renderFrequentOriginsChips();
+    }
+
+    const StationRegistry = {
+      allStations: [],
+      byId: new Map(),
+      byNormName: new Map(),
+      byKana: new Map(),
+      lines: [],
+      linesByStationId: new Map(),
+      linesByNormName: new Map(),
+      loaded: false,
+      loadError: '',
+      loadPromise: null
+    };
+
+    const AppState = {
+      currentTab: 'reachable',
+      splitPickTarget: 'from',
+      activeRouteLine: '',
+      reachableSeq: 0,
+      splitFaresSeq: 0,
+      searchSeq: 0,
+      loadedReachableStationId: '',
+      loadedSplitStationId: '',
+      selectedReachableFare: null,
+      lastSearchMode: '',
+      lastReachableFromId: '',
+      lastReachableFromName: '',
+      lastReachableFare: null,
+      lastReachableStations: [],
+      lastReachableHeader: '',
+      selectedLineFilter: 'ALL',
+      reachableSuicaOnly: false,
+      splitSuicaOnly: false,
+      selectedTargetFares: new Set(),
+      maxStops: 2,
+      maxExtra: 100,
+      pinnedFares: [],
+      savedNearLines: [],
+      showZeroFares: loadShowZeroFares(),
+      fareCatalogOpen: null,
+      cockpitDraftFare: null,
+      cockpitDraftOriginId: null,
+      loadedReachableFares: [],
+      loadedReachableStationDisplay: '',
+      routeFareOverlayEnabled: true,
+      routeFareOverlayFare: null,
+      routeFareMapByStationId: null,
+      routeFareStationId: '',
+      routeFareSeq: 0,
+      openRouteAreas: new Set(),
+      openZeroRouteAreas: new Set(),
+      lastSplitData: null,
+      lastSplitFromStation: null,
+      lastSplitToStation: null,
+      lastSplitQuery: null,
+      lastSplitAltSwapMap: new Map(),
+      acGroupByLine: loadPickerGroupByLine(),
+      acSectionStates: loadAcSectionStates(),
+      quickChipStyle: loadQuickChipStyle(),
+      routeMapCollapseIntermediate: loadRouteMapFoldDefault(),
+      toggledFoldKeys: new Set(),
+      expandedFoldContextKey: '',
+      routeMapPendingStation: null,
+      previousReachableOrigin: null,
+      routeMapBrowseDir: null,
+      routeMapDirLineName: '',
+      routeMapAutoScrollUntil: 0,
+      routeMapWatchersBound: false,
+      routeLineHitCache: null,
+      reachableActiveLineOnly: false,
+      nearLineCandidates: []
+    };
+    function loadStationUsage() {
+      const parsed = readStorageJson(STATION_USAGE_STORAGE_KEY, {});
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    }
+    function clearStationUsage() {
+      removeStorage(STATION_USAGE_STORAGE_KEY);
+      renderFrequentOriginsChips();
+    }
+    function recordStationUsage(stationId, stationName, isOrigin) {
+      if (!isHistoryEnabled()) return;
+      if (!stationId || !stationName) return;
+      const countAsOrigin = isOrigin !== false;
+      try {
+        const usage = loadStationUsage();
+        const prev = usage[stationId] || { name: stationName, count: 0, originCount: 0, lastUsed: 0 };
+        const prevOrigin = prev.originCount != null ? Number(prev.originCount || 0) : Number(prev.count || 0);
+        usage[stationId] = {
+          name: cleanDisplayStation(stationName),
+          count: Number(prev.count || 0) + 1,
+          originCount: prevOrigin + (countAsOrigin ? 1 : 0),
+          lastUsed: Date.now()
+        };
+        writeStorageJson(STATION_USAGE_STORAGE_KEY, usage);
+        renderFrequentOriginsChips();
+      } catch (e) {}
+    }
+    function getFrequentOrigins(limit) {
+      const usage = loadStationUsage();
+      return Object.entries(usage)
+        .map(([id, v]) => {
+          const cnt = v && v.originCount != null ? Number(v.originCount || 0) : Number(v && v.count || 0);
+          return { id, name: v && v.name ? String(v.name) : '', count: cnt, lastUsed: Number(v && v.lastUsed || 0) };
+        })
+        .filter((x) => x.name && x.count > 0)
+        .sort((a, b) => (b.count - a.count) || (b.lastUsed - a.lastUsed))
+        .slice(0, limit || 5);
+    }
+    function getRecentStationHistory(limit) {
+      const usage = loadStationUsage();
+      return Object.entries(usage)
+        .map(([id, v]) => ({
+          id,
+          name: v && v.name ? String(v.name) : '',
+          count: Number(v && v.count || 0),
+          lastUsed: Number(v && v.lastUsed || 0)
+        }))
+        .filter((x) => x.name && x.count > 0)
+        .sort((a, b) => (b.lastUsed - a.lastUsed) || (b.count - a.count))
+        .slice(0, limit || 10);
+    }
+    const SHORT_DISTANCE_MAX_FARE = 1500;
+    function isShortDistanceFare(fareVal) {
+      const n = Number(fareVal);
+      return Number.isFinite(n) && n > 0 && n <= SHORT_DISTANCE_MAX_FARE;
+    }
+    const FareCatalog = {
+      loaded: false,
+      tokyoMaxFare: 0,
+      tokyoFares: [],
+      allFares: [],
+      loadError: '',
+      loadPromise: null
+    };
+
+
+    function getSavedNearLinesSafe() {
+      if (typeof loadSavedNearLines === 'function') return loadSavedNearLines();
+      return Array.isArray(AppState.savedNearLines) ? AppState.savedNearLines : [];
+    }
+
+    function getPriorityRouteContext() {
+      const activeLine = AppState.activeRouteLine || '';
+      const rawFavs = getSavedNearLinesSafe();
+      const favLines = rawFavs.filter((ln) => ln && ln !== activeLine);
+      const favSet = new Set(favLines);
+      const favOrder = new Map();
+      favLines.forEach((ln, idx) => favOrder.set(ln, idx));
+      return { activeLine, favLines, favSet, favOrder };
+    }
+
+    function getOrderedStationLines(stationNameOrObj, opts) {
+      const lines = getStationLines(stationNameOrObj);
+      if (!lines || lines.length <= 1) return lines ? lines.slice() : [];
+      const prio = (opts && opts.prioritizeActiveAndFav) ? getPriorityRouteContext() : null;
+      const tierOf = (ln) => {
+        if (!prio) return 2;
+        if (prio.activeLine && ln === prio.activeLine) return 0;
+        if (prio.favSet.has(ln)) return 1;
+        return 2;
+      };
+      return lines.slice().sort((a, b) => {
+        if (prio) {
+          const ta = tierOf(a);
+          const tb = tierOf(b);
+          if (ta !== tb) return ta - tb;
+          if (ta === 1) return (prio.favOrder.get(a) ?? 999) - (prio.favOrder.get(b) ?? 999);
+        }
+        const ra = capitalLineRank(a);
+        const rb = capitalLineRank(b);
+        if (ra !== rb) return ra - rb;
+        return a.localeCompare(b, 'ja');
+      });
+    }
+
+    function getStationPreferredLine(stationId, opts) {
+      const ordered = getOrderedStationLines({ station_id: stationId }, opts);
+      return ordered.length > 0 ? ordered[0] : 'その他路線';
+    }
+
+    function groupStationsByPreferredLine(stations, opts) {
+      const prio = (opts && opts.prioritizeActiveAndFav) ? getPriorityRouteContext() : null;
+      const groups = new Map();
+      for (const st of stations) {
+        const sid = st.id || st.station_id;
+        const lineName = getStationPreferredLine(sid, opts);
+        let bucket = groups.get(lineName);
+        if (!bucket) { bucket = []; groups.set(lineName, bucket); }
+        bucket.push(st);
+      }
+      const areaOrder = { CAPITAL: 0, KANTO_SUB: 1, KOSHIN_NORTH: 2, TOHOKU: 3 };
+      const getPriorityTier = (ln) => {
+        if (!prio) return 2;
+        if (prio.activeLine && ln === prio.activeLine) return 0;
+        if (prio.favSet.has(ln)) return 1;
+        return 2;
+      };
+      return Array.from(groups.entries()).sort((a, b) => {
+        if (prio) {
+          const pa = getPriorityTier(a[0]);
+          const pb = getPriorityTier(b[0]);
+          if (pa !== pb) return pa - pb;
+          if (pa === 1 && pb === 1) {
+            return (prio.favOrder.get(a[0]) ?? 999) - (prio.favOrder.get(b[0]) ?? 999);
+          }
+        }
+        const ra = capitalLineRank(a[0]);
+        const rb = capitalLineRank(b[0]);
+        if (ra !== rb) return ra - rb;
+        const aa = areaOrder[classifyRouteArea(a[0])] ?? 9;
+        const ab = areaOrder[classifyRouteArea(b[0])] ?? 9;
+        if (aa !== ab) return aa - ab;
+        return a[0].localeCompare(b[0], 'ja');
+      });
+    }
+
+    function getComplementaryAccent(hexColor) {
+      const raw = String(hexColor || '').trim().replace('#', '');
+      let r = 11, g = 110, b = 79;
+      if (/^[0-9a-fA-F]{6}$/.test(raw)) {
+        r = parseInt(raw.slice(0, 2), 16);
+        g = parseInt(raw.slice(2, 4), 16);
+        b = parseInt(raw.slice(4, 6), 16);
+      } else if (/^[0-9a-fA-F]{3}$/.test(raw)) {
+        r = parseInt(raw[0] + raw[0], 16);
+        g = parseInt(raw[1] + raw[1], 16);
+        b = parseInt(raw[2] + raw[2], 16);
+      }
+      const rn = r / 255, gn = g / 255, bn = b / 255;
+      const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+      const d = max - min;
+      let h = 0;
+      const l = (max + min) / 2;
+      const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+      if (d !== 0) {
+        if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60;
+        else if (max === gn) h = ((bn - rn) / d + 2) * 60;
+        else h = ((rn - gn) / d + 4) * 60;
+      }
+      let compH = s < 0.14 ? 22 : (h + 180) % 360;
+      if (compH >= 42 && compH <= 72) compH = compH < 57 ? 28 : 225;
+      const compS = 82;
+      const compL = (compH >= 185 && compH <= 255) ? 42 : 44;
+      const hr = Math.round(compH);
+      return {
+        border: 'hsl(' + hr + ', ' + compS + '%, ' + compL + '%)',
+        bg: 'hsla(' + hr + ', ' + compS + '%, 52%, 0.11)',
+        shadow: 'hsla(' + hr + ', ' + compS + '%, 45%, 0.24)'
+      };
+    }
+
+    function escapeHtml(raw) {
+      return String(raw == null ? '' : raw)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function cleanDisplayStation(raw) {
+      let s = String(raw || '').trim();
+      const p1 = s.indexOf('（');
+      if (p1 > 0) s = s.slice(0, p1).trim();
+      const p2 = s.indexOf('(');
+      if (p2 > 0) s = s.slice(0, p2).trim();
+      if (s.length > 1 && s.endsWith('駅')) s = s.slice(0, -1);
+      return s;
+    }
+
+    function normalizeStationKey(raw) {
+      return cleanDisplayStation(raw).replaceAll('ヶ', 'ケ');
+    }
+
+    function getStationLines(stationNameOrObj) {
+      if (stationNameOrObj && typeof stationNameOrObj === 'object' && stationNameOrObj.station_id) {
+        return StationRegistry.linesByStationId.get(stationNameOrObj.station_id) || [];
+      }
+      const key = normalizeStationKey(stationNameOrObj);
+      return StationRegistry.linesByNormName.get(key) || [];
+    }
+
+    function getPrimaryLineColor(stationNameOrObj) {
+      const lines = getOrderedStationLines(stationNameOrObj);
+      return lines.length > 0 ? getLineColor(lines[0]) : '#0b6e4f';
+    }
+
+    function formatLinesLabel(stationNameOrObj, maxCount) {
+      const limit = maxCount || 2;
+      const lines = getOrderedStationLines(stationNameOrObj).map(shortLineName);
+      if (lines.length === 0) return '';
+      const uniqueShort = [];
+      for (const ln of lines) {
+        if (!uniqueShort.includes(ln)) uniqueShort.push(ln);
+      }
+      const shown = uniqueShort.slice(0, limit).join('・');
+      const extra = uniqueShort.length > limit ? '+' + (uniqueShort.length - limit) : '';
+      return shown + extra;
+    }
+
+    function formatDistanceKm(stationObj) {
+      if (!stationObj) return '';
+      if (stationObj.distance_km != null && stationObj.distance_km !== '') {
+        const km = Number(stationObj.distance_km);
+        if (Number.isFinite(km) && km >= 0) return km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(1) + 'km';
+      }
+      if (stationObj.distance_m != null && stationObj.distance_m !== '') {
+        const m = Number(stationObj.distance_m);
+        if (Number.isFinite(m) && m >= 0) return m < 1000 ? Math.round(m) + 'm' : (m / 1000).toFixed(1) + 'km';
+      }
+      return '';
+    }
+
+    function normalizeNearestStation(s) {
+      const id = String((s && (s.station_id || s.trp_station_id)) || '');
+      const name = cleanDisplayStation((s && (s.station_name || s.name)) || '');
+      return { id, name, distText: formatDistanceKm(s) };
+    }
+
+    const API_BASE = (window.location.pathname === '/trp' || window.location.pathname.startsWith('/trp/')) ? '/trp' : '';
+    function apiUrl(path) {
+      const p = String(path || '');
+      return API_BASE + (p.startsWith('/') ? p : '/' + p);
+    }
+
+    async function apiJson(path, options) {
+      const res = await fetch(apiUrl(path), options);
+      const text = await res.text();
+      let data = {};
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          if (!res.ok) throw new Error('HTTPエラー ' + res.status);
+          throw new Error('API応答の解析に失敗しました (HTTP ' + res.status + ')');
+        }
+      }
+      if (!res.ok) {
+        const msg = (data && (data.error || data.message)) || ('HTTPエラー ' + res.status);
+        throw new Error(msg);
+      }
+      if (data && typeof data === 'object' && data.error) {
+        throw new Error(String(data.error));
+      }
+      return data;
+    }
+
+    function apiGet(path) {
+      return apiJson(path);
+    }
+
+    async function ensureStationsLoaded() {
+      if (StationRegistry.loaded) return;
+      if (StationRegistry.loadPromise) return StationRegistry.loadPromise;
+
+      StationRegistry.loadPromise = (async () => {
+        StationRegistry.loadError = '';
+        try {
+          const results = await Promise.all([
+            apiGet('/api/stations'),
+            apiGet('/api/lines')
+          ]);
+          const stations = Array.isArray(results[0]) ? results[0] : [];
+          const linesPayload = results[1] && Array.isArray(results[1].lines) ? results[1].lines : [];
+
+          StationRegistry.allStations = [];
+          StationRegistry.byId.clear();
+          StationRegistry.byNormName.clear();
+          StationRegistry.byKana.clear();
+          StationRegistry.linesByStationId.clear();
+          StationRegistry.linesByNormName.clear();
+
+          for (const s of stations) {
+            if (!s || !s.station_id || !s.station_name) continue;
+            const display = cleanDisplayStation(s.station_name);
+            const normKey = normalizeStationKey(display);
+            const kana = toHiragana(s.station_kana || s.kana || s.reading || s.yomi || '');
+            const entry = { id: String(s.station_id), name: display, kana: kana };
+            StationRegistry.allStations.push(entry);
+            StationRegistry.byId.set(entry.id, entry);
+            StationRegistry.byNormName.set(normKey, entry);
+            if (kana) {
+              const arr = StationRegistry.byKana.get(kana) || [];
+              arr.push(entry);
+              StationRegistry.byKana.set(kana, arr);
+            }
+          }
+
+          StationRegistry.lines = linesPayload;
+          for (const line of linesPayload) {
+            const lineName = String(line.line_name || '');
+            const lineStations = Array.isArray(line.stations) ? line.stations : [];
+            for (const st of lineStations) {
+              const sid = String(st.station_id || '');
+              const norm = normalizeStationKey(st.station_name || '');
+              if (sid) {
+                const arr = StationRegistry.linesByStationId.get(sid) || [];
+                if (!arr.includes(lineName)) arr.push(lineName);
+                StationRegistry.linesByStationId.set(sid, arr);
+              }
+              if (norm) {
+                const arr2 = StationRegistry.linesByNormName.get(norm) || [];
+                if (!arr2.includes(lineName)) arr2.push(lineName);
+                StationRegistry.linesByNormName.set(norm, arr2);
+              }
+            }
+          }
+
+          if (!AppState.activeRouteLine || !linesPayload.some((l) => l.line_name === AppState.activeRouteLine)) {
+            const savedLine = (Array.isArray(AppState.savedNearLines) ? AppState.savedNearLines : [])
+              .find((ln) => linesPayload.some((l) => l.line_name === ln));
+            const yamanote = linesPayload.find((l) => l.line_name === '山手線');
+            const preferredCapital = CAPITAL_LINE_ORDER.map((name) => linesPayload.find((l) => l.line_name === name)).find(Boolean);
+            AppState.activeRouteLine = savedLine
+              || (yamanote ? yamanote.line_name : '')
+              || (preferredCapital ? preferredCapital.line_name : '')
+              || (linesPayload.length > 0 ? linesPayload[0].line_name : '');
+          }
+          StationRegistry.loaded = true;
+        } catch (e) {
+          StationRegistry.loadError = e.message || String(e);
+          StationRegistry.loadPromise = null;
+          console.error('ensureStationsLoaded error:', e);
+        }
+        renderRouteMap(false);
+      })();
+
+      return StationRegistry.loadPromise;
+    }
+
+    function findStationByInputValue(val) {
+      const norm = normalizeStationKey(val);
+      if (!norm) return null;
+      const byName = StationRegistry.byNormName.get(norm);
+      if (byName) return byName;
+      const kanaKey = toHiragana(norm);
+      const kanaMatches = kanaKey ? StationRegistry.byKana.get(kanaKey) : null;
+      return (kanaMatches && kanaMatches.length === 1) ? kanaMatches[0] : null;
+    }
+
+    async function resolveStation(inputVal) {
+      await ensureStationsLoaded();
+      return findStationByInputValue(inputVal);
+    }
+
+    function isKnownStationInput(inputVal) {
+      return Boolean(findStationByInputValue(inputVal));
+    }
+
+    function getActiveFromStation() {
+      const el = document.getElementById(AppState.currentTab === 'split' ? 's-from' : 'r-from');
+      return el ? findStationByInputValue(el.value) : null;
+    }
+
+    function resolveStoredStation(item) {
+      if (!item) return null;
+      if (item.id && StationRegistry.byId.has(String(item.id))) {
+        return StationRegistry.byId.get(String(item.id));
+      }
+      return findStationByInputValue(item.name || '');
+    }
+
+    function syncRouteMapToStation(stationEntry, focusSelector) {
+      if (!stationEntry) return;
+      const ordered = getOrderedStationLines({ station_id: stationEntry.id }, { prioritizeActiveAndFav: true });
+      const lines = ordered.length > 0 ? ordered : getOrderedStationLines(stationEntry.name, { prioritizeActiveAndFav: true });
+      if (lines.length > 0 && !lines.includes(AppState.activeRouteLine)) {
+        AppState.activeRouteLine = lines[0];
+      }
+      renderRouteMap(true, focusSelector || '.st-stop.selected-from');
+    }
+
+    function normalizeFareInputText(rawText) {
+      const s = String(rawText || '');
+      let out = '';
+      for (let i = 0; i < s.length; i++) {
+        const code = s.charCodeAt(i);
+        if (code >= 0xff10 && code <= 0xff19) {
+          out += String.fromCharCode(code - 0xfee0);
+        } else {
+          const ch = s[i];
+          if (ch === '円' || ch === '¥' || ch === '￥') continue;
+          if (ch === '．' || ch === '。') out += '.';
+          else if (ch === 'ー' || ch === '−' || ch === '―' || ch === '‐' || ch === '－') out += '-';
+          else if (ch === '、' || ch === '，' || ch === '・' || ch === ',' || ch.trim() === '') out += ',';
+          else out += ch;
+        }
+      }
+      return out.replace(/,+/g, ',').replace(/^,+|,+$/g, '');
+    }
+
+    function parseFareEntries(rawText) {
+      const normalized = normalizeFareInputText(rawText);
+      const nums = [];
+      const invalid = [];
+      if (!normalized) return { nums, invalid };
+      for (const part of normalized.split(',')) {
+        const t = part.trim();
+        if (!t) continue;
+        if (!/^[0-9]+$/.test(t)) {
+          invalid.push(t);
+          continue;
+        }
+        const n = Number(t);
+        if (Number.isSafeInteger(n) && n > 0) nums.push(n);
+        else invalid.push(t);
+      }
+      return { nums, invalid };
+    }
+
+    function toHiragana(raw) {
+      const s = String(raw || '').trim();
+      let out = '';
+      for (let i = 0; i < s.length; i++) {
+        const code = s.charCodeAt(i);
+        if (code >= 0x30a1 && code <= 0x30f6) {
+          out += String.fromCharCode(code - 0x60);
+        } else {
+          out += s[i];
+        }
+      }
+      return out;
+    }
+
+
+    function capitalLineRank(lineName) {
+      const idx = CAPITAL_LINE_ORDER.indexOf(lineName);
+      return idx === -1 ? 999 : idx;
+    }
+
+    function compareByCapitalLineOrder(a, b) {
+      return capitalLineRank(a) - capitalLineRank(b);
+    }
+
+    function activateRouteLine(lineName, shouldScroll, focusSelector) {
+      if (!lineName) return;
+      AppState.activeRouteLine = lineName;
+      const area = classifyRouteArea(lineName);
+      if (area !== 'CAPITAL') AppState.openRouteAreas.add(area);
+      renderRouteMap(shouldScroll, focusSelector);
+      if (AppState.currentTab === 'reachable' && AppState.lastReachableStations && AppState.lastReachableStations.length > 0) {
+        if (AppState.selectedLineFilter !== 'ALL') AppState.selectedLineFilter = 'ALL';
+        renderReachableResults();
+      }
+    }
+
+    function classifyRouteArea(lineName) {
+      const s = String(lineName || '');
+      if (CAPITAL_LINE_ORDER.includes(s)) return 'CAPITAL';
+      if (
+        s.startsWith('中央本線') || s.startsWith('五日市線') || s.startsWith('青梅線') ||
+        s.startsWith('八高線') || s.startsWith('川越線') || s.startsWith('相模線') ||
+        s.startsWith('伊東線') || s.startsWith('内房線') || s.startsWith('外房線') ||
+        s.startsWith('成田線') || s.startsWith('総武本線') || s.startsWith('東金線') ||
+        s.startsWith('久留里線') || s.startsWith('鹿島線') || s.startsWith('京葉線・') ||
+        s.startsWith('南武線・') || s.startsWith('鶴見線')
+      ) return 'KANTO_SUB';
+      if (
+        s.startsWith('両毛線') || s.startsWith('上越線') || s.startsWith('吾妻線') ||
+        s.startsWith('水戸線') || s.startsWith('水郡線') || s.startsWith('烏山線') ||
+        s.startsWith('日光線') || s.startsWith('信越本線') || s.startsWith('篠ノ井線') ||
+        s.startsWith('大糸線') || s.startsWith('小海線') || s.startsWith('飯山線') ||
+        s.startsWith('越後線') || s.startsWith('弥彦線') || s.startsWith('白新線') ||
+        s.startsWith('羽越本線') || s.startsWith('常磐線（取手') || s.startsWith('常磐線（大津港') ||
+        s.startsWith('東北本線（黒磯')
+      ) return 'KOSHIN_NORTH';
+      return 'TOHOKU';
+    }
+
+    const ROUTE_AREA_META = [
+      { key: 'KANTO_SUB', label: '首都圏近郊・房総・支線' },
+      { key: 'KOSHIN_NORTH', label: '北関東・甲信越・常磐北' },
+      { key: 'TOHOKU', label: '東北・南東北' }
+    ];
+
+`;

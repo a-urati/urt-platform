@@ -1,0 +1,960 @@
+export const SEARCH_RESULTS_SCRIPT = `
+    function formatCategoryLabel(cat) {
+      const map = {
+        KANSEN: '幹線',
+        CHIHOU: '地方交通線',
+        OVERRIDE: '実運賃・継続特定区間',
+        SPECIFIC: '特定区間',
+        YAMANOTE: '幹線（旧山手線内）',
+        DENSHA: '幹線（旧電車特定区間）'
+      };
+      return map[cat] || cat || 'IC運賃';
+    }
+
+    function verifyBadge(v, discrepancyReports) {
+      const reports = Number(discrepancyReports || 0);
+      if (reports > 0) {
+        return '<span class="badge badge-danger">⚠ 差異報告あり(' + reports + '件・改札注意)</span>';
+      }
+      return Number(v) === 1
+        ? '<span class="badge badge-ok">✓ 実運賃確認済</span>'
+        : '<span class="badge badge-warn">理論値（未検定）</span>';
+    }
+
+    const SUICA_AREA_LABELS = {
+      CAPITAL: '首都圏',
+      SENDAI: '仙台',
+      NIIGATA: '新潟',
+      MORIOKA: '盛岡',
+      AKITA: '秋田',
+      AOMORI: '青森'
+    };
+
+    const SUICA_REASON_LABELS = {
+      SRC_NON_SUICA: '発駅非対応',
+      DST_NON_SUICA: '着駅非対応',
+      PATH_NON_SUICA: '非対応区間あり',
+      CROSSES_AREA: 'エリア跨ぎ',
+      EXCEEDS_200KM: '200km超'
+    };
+
+    function formatSuicaAreas(areas) {
+      if (!Array.isArray(areas) || areas.length === 0) return '';
+      return areas.map((a) => SUICA_AREA_LABELS[a] || a).join('・');
+    }
+
+    function formatSuicaReasons(suica) {
+      if (!suica) return '';
+      const reasons = Array.isArray(suica.reasons) ? suica.reasons : [];
+      if (reasons.length > 0) {
+        return reasons.map((r) => SUICA_REASON_LABELS[r] || r).join('・');
+      }
+      if (suica.exceeds_200km) return '200km超';
+      if (suica.crosses_area) return 'エリア跨ぎ';
+      if (suica.has_non_suica) return '非対応区間あり';
+      return 'IC対象外';
+    }
+
+    function suicaBadge(suica) {
+      if (!suica) return '';
+      if (suica.ok) {
+        const areaLabel = formatSuicaAreas(suica.suica_areas);
+        return '<span class="badge badge-suica-ok">Suica可' + (areaLabel ? '・' + escapeHtml(areaLabel) : '') + '</span>';
+      }
+      return '<span class="badge badge-suica-ng">✕ Suica不可（' + escapeHtml(formatSuicaReasons(suica)) + '）</span>';
+    }
+
+    function renderVerifyTriggerButton(fromId, toId, isVerified, discrepancyReports, customLabel) {
+      const reports = Number(discrepancyReports || 0);
+      const cls = reports > 0 ? ' danger' : (Number(isVerified) === 1 ? '' : ' warn');
+      const label = customLabel || (reports > 0 ? '差異を確認・検定' : (Number(isVerified) === 1 ? '検定詳細' : '今すぐ検定'));
+      return '<button type="button" class="verify-inline-btn' + cls + ' js-open-verify" data-from-id="' +
+        escapeHtml(fromId) + '" data-to-id="' + escapeHtml(toId) + '">' + escapeHtml(label) + '</button>';
+    }
+
+    // 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:REPEAT_STAMP_TRACKER]
+    // 同一運賃10回達成の進捗イメージ描画。将来は実乗車ログ・バッジ／称号トラッカーへ発展可能。
+    function renderStampCard(filledCount) {
+      const count = Math.min(10, Math.max(1, filledCount));
+      let dots = '';
+      for (let i = 1; i <= 10; i++) {
+        const cls = i <= count ? 'stamp-dot filled' : (i === 10 ? 'stamp-dot goal' : 'stamp-dot');
+        dots += '<span class="' + cls + '"></span>';
+      }
+      return '<div class="stamp-bar">リピート進捗イメージ: ' + dots + ' <span>(+' + count + '/10回)</span></div>';
+    }
+
+    let cachedLineAdjKey = '';
+    let cachedLineAdj = null;
+    let cachedLineOrderMaps = null;
+
+    function ensureLineGraphCaches() {
+      const lines = StationRegistry.lines || [];
+      const key = String(lines.length) + ':' + (lines[0] ? lines[0].line_name : '');
+      if (cachedLineAdj && cachedLineAdjKey === key) return;
+
+      const stationToLines = new Map();
+      const orderMaps = new Map();
+      for (const line of lines) {
+        const ln = String(line.line_name || '');
+        const idxMap = new Map();
+        const sts = Array.isArray(line.stations) ? line.stations : [];
+        sts.forEach((st, idx) => {
+          if (!st || !st.station_id) return;
+          const sid = String(st.station_id);
+          if (!idxMap.has(sid)) idxMap.set(sid, idx);
+          let arr = stationToLines.get(sid);
+          if (!arr) { arr = []; stationToLines.set(sid, arr); }
+          if (!arr.includes(ln)) arr.push(ln);
+        });
+        orderMaps.set(ln, idxMap);
+      }
+
+      const adj = new Map();
+      stationToLines.forEach((lns) => {
+        if (lns.length < 2) return;
+        for (let i = 0; i < lns.length; i++) {
+          let aSet = adj.get(lns[i]);
+          if (!aSet) { aSet = new Set(); adj.set(lns[i], aSet); }
+          for (let j = 0; j < lns.length; j++) {
+            if (i !== j) aSet.add(lns[j]);
+          }
+        }
+      });
+
+      cachedLineAdjKey = key;
+      cachedLineAdj = adj;
+      cachedLineOrderMaps = orderMaps;
+    }
+
+    function computeLineTransferHops(originStationId) {
+      const hops = new Map();
+      if (!originStationId) return hops;
+      const originLines = new Set(getStationLines({ station_id: originStationId }));
+      if (originLines.size === 0) return hops;
+
+      ensureLineGraphCaches();
+      const adj = cachedLineAdj || new Map();
+
+      const queue = [];
+      originLines.forEach((ln) => {
+        hops.set(ln, 0);
+        queue.push(ln);
+      });
+
+      let head = 0;
+      while (head < queue.length) {
+        const cur = queue[head++];
+        const curHop = hops.get(cur) ?? 0;
+        const neighbors = adj.get(cur);
+        if (!neighbors) continue;
+        neighbors.forEach((nxt) => {
+          if (!hops.has(nxt)) {
+            hops.set(nxt, curHop + 1);
+            queue.push(nxt);
+          }
+        });
+      }
+      return hops;
+    }
+
+    function getLineStationOrderMap(lineName) {
+      ensureLineGraphCaches();
+      return (cachedLineOrderMaps && cachedLineOrderMaps.get(lineName)) || null;
+    }
+
+    function formatHopBadge(hop) {
+      if (hop === 0) return '<span class="xfer-hop-badge hop-0">同路線・直通目安</span>';
+      if (hop === 1) return '<span class="xfer-hop-badge hop-1">乗換1回目安</span>';
+      if (hop < 99) return '<span class="xfer-hop-badge">乗換' + hop + '回目安</span>';
+      return '<span class="xfer-hop-badge">乗換回数未算出</span>';
+    }
+
+
+    function renderReachableResults() {
+      const box = document.getElementById('results');
+      box.classList.remove('hidden');
+
+      if (!AppState.lastReachableStations || AppState.lastReachableStations.length === 0) {
+        box.innerHTML = '<h3>' + escapeHtml(AppState.lastReachableHeader) + '</h3><p>該当する駅が見つかりませんでした。</p>';
+        return;
+      }
+
+      const fromId = AppState.lastReachableFromId || '';
+      const fromNameShort = cleanDisplayStation(AppState.lastReachableFromName || '');
+      const hopMap = computeLineTransferHops(fromId);
+
+      const suicaOkTotal = AppState.lastReachableStations.filter((s) => !s.suica || s.suica.ok).length;
+      const nonSuicaTotal = AppState.lastReachableStations.length - suicaOkTotal;
+      const baseStations = AppState.reachableSuicaOnly
+        ? AppState.lastReachableStations.filter((s) => !s.suica || s.suica.ok)
+        : AppState.lastReachableStations;
+
+      const lineCounts = new Map();
+      const shortLineMinHop = new Map();
+      const shortLineCapital = new Map();
+      // 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:UNVERIFIED_HUNT_FILTER]
+      // 未検定数・差異報告数の集計。将来の「未検定区間ハンター」抽出・実績カウントに流用可能。
+      let unverifiedTotal = 0;
+      let flaggedTotal = 0;
+      for (const s of baseStations) {
+        if (Number(s.is_verified) !== 1) unverifiedTotal++;
+        if (Number(s.discrepancy_reports || 0) > 0) flaggedTotal++;
+        const seenShort = new Set();
+        for (const ln of getStationLines({ station_id: s.station_id })) {
+          const shortLn = shortLineName(ln);
+          if (!seenShort.has(shortLn)) {
+            seenShort.add(shortLn);
+            lineCounts.set(shortLn, (lineCounts.get(shortLn) || 0) + 1);
+          }
+          const hop = hopMap.has(ln) ? hopMap.get(ln) : 99;
+          if (!shortLineMinHop.has(shortLn) || hop < shortLineMinHop.get(shortLn)) {
+            shortLineMinHop.set(shortLn, hop);
+          }
+          if (CAPITAL_LINE_ORDER.includes(ln)) {
+            shortLineCapital.set(shortLn, true);
+          }
+        }
+      }
+      if (AppState.selectedLineFilter !== 'ALL' && !lineCounts.has(AppState.selectedLineFilter)) {
+        AppState.selectedLineFilter = 'ALL';
+      }
+
+      const filtered = AppState.selectedLineFilter === 'ALL'
+        ? baseStations
+        : baseStations.filter((s) =>
+            getStationLines({ station_id: s.station_id }).map(shortLineName).includes(AppState.selectedLineFilter)
+          );
+
+      let noticeHtml = '';
+      if (flaggedTotal > 0) {
+        noticeHtml = '<div class="caution-banner danger">⚠ 差異報告がある区間が含まれます（' + flaggedTotal + '駅）。改札通過前に各駅の「差異を確認・検定」から実運賃をご確認ください。</div>';
+      } else if (unverifiedTotal > 0) {
+        noticeHtml = '<div class="caution-banner">理論値（未検定）の区間が ' + unverifiedTotal + ' 駅あります。必要に応じて「今すぐ検定」から公式運賃を照合・記録できます。</div>';
+      }
+      if (nonSuicaTotal > 0 && !AppState.reachableSuicaOnly) {
+        noticeHtml += '<div class="caution-banner danger">✕ Suica利用不可（非対応駅・区間／200km超など）の駅が ' + nonSuicaTotal + ' 駅含まれます。「Suica可のみ」で絞り込めます。</div>';
+      }
+
+      const suicaFilterHtml =
+        '<div class="suica-seg-group" id="result-suica-chips" role="group" aria-label="Suica利用可否フィルタ">' +
+        '<button type="button" class="suica-seg-btn' + (!AppState.reachableSuicaOnly ? ' active' : '') + '" data-suica-only="0" aria-pressed="' + String(!AppState.reachableSuicaOnly) + '">すべて (' + AppState.lastReachableStations.length + ')</button>' +
+        '<button type="button" class="suica-seg-btn' + (AppState.reachableSuicaOnly ? ' active' : '') + '" data-suica-only="1" aria-pressed="' + String(Boolean(AppState.reachableSuicaOnly)) + '">Suica可のみ (' + suicaOkTotal + ')</button>' +
+        '</div>';
+
+      let filterHtml = '';
+      if (lineCounts.size > 1) {
+        const sortedLineChips = Array.from(lineCounts.entries()).sort((a, b) => {
+          const hopA = shortLineMinHop.has(a[0]) ? shortLineMinHop.get(a[0]) : 99;
+          const hopB = shortLineMinHop.has(b[0]) ? shortLineMinHop.get(b[0]) : 99;
+          if (hopA !== hopB) return hopA - hopB;
+          const capA = shortLineCapital.get(a[0]) ? 0 : 1;
+          const capB = shortLineCapital.get(b[0]) ? 0 : 1;
+          if (capA !== capB) return capA - capB;
+          return b[1] - a[1] || a[0].localeCompare(b[0], 'ja');
+        });
+        const chips = [
+          '<span class="chip chip-line' + (AppState.selectedLineFilter === 'ALL' ? ' active' : '') + '" data-line="ALL">全路線 (' + baseStations.length + ')</span>'
+        ];
+        for (const [ln, cnt] of sortedLineChips) {
+          const dotColor = getLineColor(ln);
+          chips.push(
+            '<span class="chip chip-line' + (AppState.selectedLineFilter === ln ? ' active' : '') + '" data-line="' + escapeHtml(ln) + '">' +
+            '<span class="line-dot" style="background:' + dotColor + '"></span>' + escapeHtml(ln) + ' (' + cnt + ')</span>'
+          );
+        }
+        filterHtml = '<div class="chips" id="result-line-chips" style="margin-bottom:10px">' + chips.join('') + '</div>';
+      }
+
+      const renderStationItem = (s, groupLineName, groupLineColor, orderMap, fromOrd) => {
+        const stName = cleanDisplayStation(s.station_name || '');
+        const disc = Number(s.discrepancy_reports || 0) > 0;
+        const ver = Number(s.is_verified) === 1;
+        const suicaNg = Boolean(s.suica && s.suica.ok === false);
+        const verCls = disc ? 'ng' : (ver ? 'ok' : 'warn');
+        const verIcon = disc ? '⚠' : (ver ? '✓' : '△');
+        const verLabel = disc ? '差異報告あり' : (ver ? '実運賃 確認済' : '理論値（未検定）');
+        const kmText = s.suica && typeof s.suica.operating_km === 'number' ? s.suica.operating_km + 'km' : '';
+        const suicaNgHtml = suicaNg
+          ? '<span class="ekimei-suica-ng" title="' + escapeHtml(formatSuicaReasons(s.suica) || 'Suica利用不可') + '">Suica不可</span>'
+          : '';
+        const xferLines = getStationLines({ station_id: s.station_id }).filter((ln) => ln !== groupLineName);
+        const dotsHtml = xferLines.slice(0, 4).map((ln) =>
+          '<span class="ekimei-dot" style="background:' + getLineColor(ln) + '" title="乗換: ' + escapeHtml(ln) + '"></span>'
+        ).join('');
+        const verifyBtn = fromId
+          ? renderVerifyTriggerButton(fromId, s.station_id, s.is_verified, s.discrepancy_reports)
+          : '';
+        const catText = formatCategoryLabel(s.fare_category);
+        const verifiedDateNote = s.verified_at ? ' / 確認日: ' + String(s.verified_at).slice(0, 10) : '';
+
+        const destOrd = orderMap && orderMap.has(String(s.station_id)) ? orderMap.get(String(s.station_id)) : null;
+        let dir = 'transfer';
+        let sharedLineForDir = '';
+        if (fromOrd !== null && destOrd !== null && destOrd !== fromOrd) {
+          dir = destOrd < fromOrd ? 'left' : 'right';
+        } else if (fromId && fromOrd === null) {
+          const fromLines = getStationLines({ station_id: fromId });
+          const destLines = getStationLines({ station_id: s.station_id });
+          const commonLine = fromLines.find((ln) => destLines.includes(ln));
+          if (commonLine) {
+            const cMap = getLineStationOrderMap(commonLine);
+            const cFrom = cMap && cMap.has(String(fromId)) ? cMap.get(String(fromId)) : null;
+            const cDest = cMap && cMap.has(String(s.station_id)) ? cMap.get(String(s.station_id)) : null;
+            if (cFrom !== null && cDest !== null && cFrom !== cDest) {
+              dir = cDest < cFrom ? 'left' : 'right';
+              sharedLineForDir = shortLineName(commonLine);
+            }
+          }
+        }
+
+        let originHtml = '';
+        let dirNote = '';
+        if (fromNameShort) {
+          const baseSuffix = sharedLineForDir ? '（' + sharedLineForDir + '基準）' : '';
+          if (dir === 'left') {
+            dirNote = ' / ' + fromNameShort + 'より左方面' + baseSuffix;
+            originHtml = '<span class="ekimei-origin" title="' + escapeHtml(fromNameShort + 'から左方面（起点側）' + baseSuffix) + '">' +
+              '<span class="ekimei-origin-name">' + escapeHtml(fromNameShort) + '</span>' +
+            '</span>';
+          } else if (dir === 'right') {
+            dirNote = ' / ' + fromNameShort + 'より右方面' + baseSuffix;
+            originHtml = '<span class="ekimei-origin" title="' + escapeHtml(fromNameShort + 'から右方面（終点側）' + baseSuffix) + '">' +
+              '<span class="ekimei-origin-name">' + escapeHtml(fromNameShort) + '</span>' +
+            '</span>';
+          } else {
+            dirNote = ' / ' + fromNameShort + 'から乗換';
+            originHtml = '<span class="ekimei-origin is-xfer" title="' + escapeHtml(fromNameShort) + 'から乗換経由">' +
+              '<span class="ekimei-origin-name">⇄ ' + escapeHtml(fromNameShort) + '</span>' +
+            '</span>';
+          }
+        }
+
+        const titleText = stName + '（' + groupLineName + dirNote + (kmText ? ' / ' + kmText : '') + ' / ' + verLabel + verifiedDateNote + '）';
+        return '<div class="ekimei-board' + (disc ? ' is-discrepancy' : '') + (suicaNg ? ' is-suica-ng' : '') +
+          '" style="--line-color:' + groupLineColor + ';" role="button" tabindex="0"' +
+          ' data-station-id="' + escapeHtml(s.station_id) + '"' +
+          ' data-station-name="' + escapeHtml(stName) + '"' +
+          ' data-line-name="' + escapeHtml(groupLineName) + '"' +
+          ' title="' + escapeHtml(titleText) + '">' +
+          '<div class="ekimei-top">' +
+            '<span class="ekimei-top-icons">' +
+              (dotsHtml ? '<span class="ekimei-dots">' + dotsHtml + '</span>' : '') +
+              suicaNgHtml +
+              '<span class="ekimei-verify-icon ' + verCls + '" title="' + escapeHtml(verLabel) + '" aria-label="' + escapeHtml(verLabel) + '">' + verIcon + '</span>' +
+            '</span>' +
+          '</div>' +
+          '<div class="ekimei-name">' + escapeHtml(stName) + '</div>' +
+          '<div class="ekimei-stripe-wrap">' +
+            '<div class="ekimei-stripe dir-' + dir + '">' +
+              '<span class="ekimei-stripe-mark" aria-hidden="true"></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ekimei-foot dir-' + dir + '">' +
+            originHtml +
+            '<span class="ekimei-meta-side">' +
+              (kmText ? '<span class="ekimei-km">' + escapeHtml(kmText) + '</span>' : '') +
+              (catText ? '<span class="ekimei-cat" title="' + escapeHtml(catText) + '">' + escapeHtml(catText) + '</span>' : '') +
+              verifyBtn +
+            '</span>' +
+          '</div>' +
+        '</div>';
+      };
+
+      const pickBestLine = (stLines) => {
+        if (!stLines || stLines.length === 0) return 'その他路線';
+        const pool = AppState.selectedLineFilter !== 'ALL'
+          ? stLines.filter((ln) => shortLineName(ln) === AppState.selectedLineFilter)
+          : stLines;
+        const candidates = pool.length > 0 ? pool : stLines;
+        return candidates.slice().sort((a, b) => {
+          const hopA = hopMap.has(a) ? hopMap.get(a) : 99;
+          const hopB = hopMap.has(b) ? hopMap.get(b) : 99;
+          if (hopA !== hopB) return hopA - hopB;
+          const rankA = capitalLineRank(a);
+          const rankB = capitalLineRank(b);
+          if (rankA !== rankB) return rankA - rankB;
+          return a.localeCompare(b, 'ja');
+        })[0];
+      };
+
+      let listHtml = '';
+      if (filtered.length === 0) {
+        listHtml = '<p class="meta">条件に一致する駅がありません（「すべて」に切り替えると非対応駅も含めて表示されます）。</p>';
+      } else {
+        const activeRouteLine = AppState.activeRouteLine || '';
+        const shouldPinActiveLine = AppState.selectedLineFilter === 'ALL' && Boolean(activeRouteLine);
+        const activeLineStations = shouldPinActiveLine
+          ? filtered.filter((s) => getStationLines({ station_id: s.station_id }).includes(activeRouteLine))
+          : [];
+        const hasPinnedActive = activeLineStations.length > 0;
+        const pinnedStationIds = new Set(hasPinnedActive ? activeLineStations.map((s) => String(s.station_id)) : []);
+        const otherStationsCount = hasPinnedActive ? (filtered.length - activeLineStations.length) : 0;
+        const activeOnlyMode = hasPinnedActive && otherStationsCount > 0 && Boolean(AppState.reachableActiveLineOnly);
+
+        const groups = new Map();
+        if (!activeOnlyMode) {
+          for (const s of filtered) {
+            if (pinnedStationIds.has(String(s.station_id))) continue;
+            const stLines = getStationLines({ station_id: s.station_id });
+            const primaryLine = pickBestLine(stLines);
+            let bucket = groups.get(primaryLine);
+            if (!bucket) { bucket = []; groups.set(primaryLine, bucket); }
+            bucket.push(s);
+          }
+        }
+
+        const sortedGroups = Array.from(groups.entries()).sort((a, b) => {
+          const hopA = hopMap.has(a[0]) ? hopMap.get(a[0]) : 99;
+          const hopB = hopMap.has(b[0]) ? hopMap.get(b[0]) : 99;
+          if (hopA !== hopB) return hopA - hopB;
+          const rankA = capitalLineRank(a[0]);
+          const rankB = capitalLineRank(b[0]);
+          if (rankA !== rankB) return rankA - rankB;
+          return b[1].length - a[1].length || a[0].localeCompare(b[0], 'ja');
+        });
+
+        const otherLineSet = new Set(sortedGroups.map(([ln]) => ln));
+        const hasPulledCrossLineStations = hasPinnedActive && sortedGroups.length > 0 && activeLineStations.some((s) =>
+          getStationLines({ station_id: s.station_id }).some((ln) => ln !== activeRouteLine && otherLineSet.has(ln))
+        );
+        const pullNoteHtml = hasPulledCrossLineStations
+          ? '<div class="reachable-pull-note">※表示中路線の乗換駅は先頭に集約</div>'
+          : '';
+
+        const orderedGroups = (hasPinnedActive ? [[activeRouteLine, activeLineStations, true]] : [])
+          .concat(sortedGroups.map(([ln, sts]) => [ln, sts, false]));
+
+        listHtml = '<div class="reachable-line-groups">' + orderedGroups.map(([lineName, stationsInGroup, isPinnedRouteMap], grpIdx) => {
+          const hop = hopMap.has(lineName) ? hopMap.get(lineName) : 99;
+          const dotColor = getLineColor(lineName);
+          const orderMap = getLineStationOrderMap(lineName);
+          const fromOrd = orderMap && fromId && orderMap.has(String(fromId)) ? orderMap.get(String(fromId)) : null;
+          const sortedStations = ReachableResultsSort.sortArray(stationsInGroup, { orderMap });
+          const rmBadgeHtml = isPinnedRouteMap ? '<span class="reachable-rm-badge">🗺 路線図で表示中</span>' : '';
+          const onlyToggleHtml = (isPinnedRouteMap && otherStationsCount > 0)
+            ? '<button type="button" class="btn-active-line-only' + (activeOnlyMode ? ' active' : '') + '" id="btn-reachable-active-line-only">' +
+                (activeOnlyMode ? ('全路線を表示（他' + otherStationsCount + '駅）') : 'この路線のみ表示') +
+              '</button>'
+            : '';
+          const afterActiveNote = (isPinnedRouteMap && grpIdx === 0) ? pullNoteHtml : '';
+          return '<section class="reachable-line-group' + (isPinnedRouteMap ? ' is-active-routemap' : '') + '">' +
+            '<div class="reachable-line-head">' +
+              '<span>' + rmBadgeHtml + '<span class="line-dot" style="background:' + dotColor + ';margin-right:5px;"></span>' + escapeHtml(lineName) + '</span>' +
+              '<span class="reachable-line-meta">' + formatHopBadge(hop) + '<span>' + sortedStations.length + '駅</span>' + onlyToggleHtml + '</span>' +
+            '</div>' +
+            '<div class="ekimei-grid">' +
+              sortedStations.map((st) => renderStationItem(st, lineName, dotColor, orderMap, fromOrd)).join('') +
+            '</div>' +
+          '</section>' + afterActiveNote;
+        }).join('') + '</div>';
+      }
+
+      const rawHeaderEsc = escapeHtml(AppState.lastReachableHeader);
+      const headerHtml = AppState.lastReachableFare != null
+        ? rawHeaderEsc.replace(
+            'IC ' + escapeHtml(String(AppState.lastReachableFare)) + '円',
+            '<span class="result-fare-pill">IC ' + escapeHtml(String(AppState.lastReachableFare)) + '円</span>'
+          )
+        : rawHeaderEsc;
+
+      const reachSortHtml = SortableUI.renderSortSelectHtml(ReachableResultsSort, { ariaLabel: '到達駅の並び順' });
+      box.innerHTML = '<div class="reachable-results-head">' +
+          '<h3>' + headerHtml + '</h3>' +
+          '<div class="reachable-head-controls">' + reachSortHtml + suicaFilterHtml + '</div>' +
+        '</div>' +
+        noticeHtml +
+        filterHtml +
+        listHtml;
+
+      SortableUI.bindSortSelect(box, ReachableResultsSort);
+      updateSelectedFareBanner();
+
+      const onlyBtn = document.getElementById('btn-reachable-active-line-only');
+      if (onlyBtn) {
+        onlyBtn.addEventListener('click', () => {
+          AppState.reachableActiveLineOnly = !AppState.reachableActiveLineOnly;
+          renderReachableResults();
+        });
+      }
+
+      document.querySelectorAll('#result-suica-chips [data-suica-only]').forEach((el) => {
+        el.addEventListener('click', () => {
+          AppState.reachableSuicaOnly = el.dataset.suicaOnly === '1';
+          renderReachableResults();
+        });
+      });
+
+      document.querySelectorAll('#result-line-chips .chip').forEach((el) => {
+        el.addEventListener('click', () => {
+          AppState.reachableActiveLineOnly = false;
+          AppState.selectedLineFilter = el.dataset.line || 'ALL';
+          renderReachableResults();
+        });
+      });
+
+      const activateEkimeiBoard = (el) => {
+        const stId = el.dataset.stationId || '';
+        const stName = el.dataset.stationName || '';
+        const ln = el.dataset.lineName || '';
+        if (!stName) return;
+        if (ln && StationRegistry.lines.some((l) => l.line_name === ln)) {
+          AppState.activeRouteLine = ln;
+        }
+        AppState.routeMapPendingStation = {
+          id: stId,
+          name: stName,
+          fare: AppState.lastReachableFare,
+          lineName: AppState.activeRouteLine
+        };
+        if (AppState.routeMapCollapsed) {
+          setRouteMapCollapsed(false, false);
+        }
+        renderRouteMap(false);
+      };
+
+      box.querySelectorAll('.ekimei-board').forEach((el) => {
+        el.addEventListener('click', (ev) => {
+          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify')) return;
+          activateEkimeiBoard(el);
+        });
+        el.addEventListener('keydown', (ev) => {
+          if (ev.key !== 'Enter' && ev.key !== ' ') return;
+          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify')) return;
+          ev.preventDefault();
+          activateEkimeiBoard(el);
+        });
+      });
+    }
+
+    async function runReachableSearch(fareVal) {
+      const rawInput = document.getElementById('r-from').value;
+      if (!rawInput.trim() || !fareVal) return;
+
+      const seq = ++AppState.searchSeq;
+      const box = document.getElementById('results');
+      box.classList.remove('hidden');
+      box.innerHTML = '<p class="meta">到達可能駅を検索中...</p>';
+
+      try {
+        const station = await resolveStation(rawInput);
+        if (seq !== AppState.searchSeq) return;
+        if (!station) {
+          box.innerHTML = '<div class="error-banner">「' + escapeHtml(cleanDisplayStation(rawInput)) + '」は収録駅マスタに含まれていません。</div>';
+          return;
+        }
+
+        const data = await apiGet('/api/reachable?from=' + encodeURIComponent(station.id) + '&fare=' + encodeURIComponent(fareVal));
+        if (seq !== AppState.searchSeq) return;
+
+        const list = Array.isArray(data.stations) ? data.stations : [];
+        const originChanged = station.id !== AppState.lastReachableFromId;
+        AppState.lastSearchMode = 'reachable';
+        recordStationUsage(station.id, station.name);
+        AppState.lastReachableFromId = station.id;
+        AppState.lastReachableFromName = station.name;
+        AppState.lastReachableFare = fareVal;
+        AppState.lastReachableStations = list;
+        if (originChanged) {
+          AppState.selectedLineFilter = 'ALL';
+          AppState.reachableActiveLineOnly = false;
+        }
+
+        const fromLine = formatLinesLabel({ station_id: station.id }, 2);
+        const fromLabel = fromLine ? station.name + '（' + fromLine + '）' : station.name;
+        AppState.lastReachableHeader = fromLabel + '駅から IC ' + fareVal + '円 で到達できる駅（' + list.length + '駅）';
+        renderReachableResults();
+      } catch (err) {
+        if (seq !== AppState.searchSeq) return;
+        box.innerHTML = '<div class="error-banner">到達可能駅の検索中にエラーが発生しました: ' + escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    function formatTimingMinutes(v) {
+      if (typeof v !== 'number' || !Number.isFinite(v)) return '-';
+      const r = Math.round(v * 10) / 10;
+      return (Math.abs(r - Math.round(r)) < 0.05 ? String(Math.round(r)) : r.toFixed(1)) + '分';
+    }
+
+    function formatTimeSlotLabel(slot) {
+      if (slot === 'morning') return '朝';
+      if (slot === 'daytime') return '昼';
+      if (slot === 'night') return '夜';
+      return '深夜/早朝';
+    }
+
+    function isSplitQueryDirty() {
+      const q = AppState.lastSplitQuery;
+      if (!q || AppState.lastSearchMode !== 'split') return false;
+      return q.maxStops !== AppState.maxStops
+        || q.maxExtra !== AppState.maxExtra
+        || q.splitSuicaOnly !== Boolean(AppState.splitSuicaOnly);
+    }
+
+    function markSplitConditionsDirty() {
+      if (AppState.currentTab !== 'split' || AppState.lastSearchMode !== 'split' || !AppState.lastSplitQuery) return;
+      const box = document.getElementById('results');
+      if (!box || box.classList.contains('hidden')) return;
+      const existing = box.querySelector('#split-dirty-banner');
+      if (isSplitQueryDirty()) {
+        if (existing) return;
+        const banner = document.createElement('div');
+        banner.id = 'split-dirty-banner';
+        banner.className = 'split-dirty-banner';
+        banner.setAttribute('role', 'status');
+        banner.innerHTML =
+          '<span>検索条件が変更されています</span>' +
+          '<button type="button" class="split-dirty-btn" id="btn-split-dirty-rerun">この条件で再検索</button>';
+        box.insertBefore(banner, box.firstChild);
+        const btn = banner.querySelector('#btn-split-dirty-rerun');
+        if (btn) btn.addEventListener('click', runSplitSearch);
+      } else if (existing) {
+        existing.remove();
+      }
+    }
+
+    function candidateLegSignature(cand) {
+      return (cand && Array.isArray(cand.legs) ? cand.legs : [])
+        .map((l) => String(l.from_station_id) + '>' + String(l.to_station_id))
+        .join('|');
+    }
+
+    function renderSplitResults() {
+      const box = document.getElementById('results');
+      const data = AppState.lastSplitData;
+      const fromSt = AppState.lastSplitFromStation;
+      const toSt = AppState.lastSplitToStation;
+      if (!box || !data || !fromSt || !toSt) return;
+
+      const q = AppState.lastSplitQuery || {
+        maxStops: AppState.maxStops,
+        maxExtra: AppState.maxExtra,
+        splitSuicaOnly: Boolean(AppState.splitSuicaOnly),
+        invalidCustom: []
+      };
+      const dirtyBannerHtml = isSplitQueryDirty()
+        ? '<div id="split-dirty-banner" class="split-dirty-banner" role="status">' +
+            '<span>検索条件が変更されています</span>' +
+            '<button type="button" class="split-dirty-btn" id="btn-split-dirty-rerun">この条件で再検索</button>' +
+          '</div>'
+        : '';
+      const invalidCustomHtml = (q.invalidCustom && q.invalidCustom.length > 0)
+        ? '<div class="caution-banner">認識できない運賃指定を除外しました: ' + escapeHtml(q.invalidCustom.join('、')) + '</div>'
+        : '';
+
+      box.classList.remove('hidden');
+
+      if (!data.candidates || data.candidates.length === 0) {
+        const extraHint = q.splitSuicaOnly
+          ? '許容上乗せ額を広げるか、Suicaフィルタを「すべて表示」に切り替えると候補が増えます。'
+          : '許容上乗せ額を広げると候補が増えます。';
+        box.innerHTML = dirtyBannerHtml + invalidCustomHtml +
+          '<p>条件に一致する分割ルートが見つかりませんでした（' + extraHint + '）。</p>';
+        const rerunBtn = box.querySelector('#btn-split-dirty-rerun');
+        if (rerunBtn) rerunBtn.addEventListener('click', runSplitSearch);
+        return;
+      }
+
+      const directBadge = verifyBadge(data.directVerified, data.directDiscrepancyReports);
+      const directSuicaHtml = suicaBadge(data.directSuica);
+      const directKm = data.directSuica && typeof data.directSuica.operating_km === 'number'
+        ? ' / 営業キロ ' + data.directSuica.operating_km + 'km'
+        : '';
+      const directBtn = renderVerifyTriggerButton(
+        fromSt.id,
+        toSt.id,
+        data.directVerified,
+        data.directDiscrepancyReports,
+        '通し運賃を検定'
+      );
+      const revLabel = data.fareRevision ? ' / 改定版: ' + escapeHtml(data.fareRevision) : '';
+      const suicaModeLabel = q.splitSuicaOnly ? ' / Suica可のみ' : '';
+      const header = data.directFare
+        ? '<p class="meta">通しIC運賃: <strong>' + data.directFare + '円</strong> ' + directSuicaHtml + directBadge + directBtn +
+          '<br>（最大' + q.maxStops + '回途中下車 / 上乗せ許容 +' + q.maxExtra + '円まで' + suicaModeLabel + directKm + revLabel + '）</p>'
+        : '';
+
+      // 選択中のソート条件で並べ替えてから同額ルートを集約（差異報告有無も分離）
+      const sortedCandidates = SplitResultsSort.sortArray(data.candidates);
+      const swapMap = AppState.lastSplitAltSwapMap instanceof Map ? AppState.lastSplitAltSwapMap : new Map();
+
+      const groupedMap = new Map();
+      for (const cand of sortedCandidates) {
+        const fareSeq = (cand.legs || []).map((l) => l.fare).join('-');
+        const candDisc = Boolean(cand.has_discrepancy || (cand.legs || []).some((l) => Number(l.discrepancy_reports || 0) > 0));
+        const key = [
+          cand.stop_count,
+          fareSeq,
+          cand.total_split_fare,
+          cand.target_hits,
+          cand.all_suica_ok ? 1 : 0,
+          cand.unverified_count || 0,
+          candDisc ? 1 : 0
+        ].join('|');
+        let g = groupedMap.get(key);
+        if (!g) {
+          g = { key, members: [cand] };
+          groupedMap.set(key, g);
+        } else {
+          g.members.push(cand);
+        }
+      }
+      const groupedList = Array.from(groupedMap.values()).map((g) => {
+        const preferredSig = swapMap.get(g.key);
+        let repIdx = 0;
+        if (preferredSig) {
+          const found = g.members.findIndex((m) => candidateLegSignature(m) === preferredSig);
+          if (found >= 0) repIdx = found;
+        }
+        const representative = g.members[repIdx];
+        const alternatives = g.members.filter((_, i) => i !== repIdx);
+        return { key: g.key, representative, alternatives };
+      });
+      const sortSelectHtml = SortableUI.renderSortSelectHtml(SplitResultsSort, { ariaLabel: '分割ルートの並び順' });
+
+      box.innerHTML =
+        dirtyBannerHtml +
+        invalidCustomHtml +
+        '<div class="split-results-head">' +
+          '<h3>途中下車・多段分割候補（' + groupedList.length + '案 / 元' + data.candidates.length + '件）</h3>' +
+          '<div class="trp-sort-toolbar"><span>並び順:</span>' + sortSelectHtml + '</div>' +
+        '</div>' +
+        header +
+        groupedList.map((grp) => {
+          const c = grp.representative;
+          const badges = [];
+          if (c.target_hits >= 2) {
+            badges.push('<span class="badge badge-hit">🎯 指定運賃 ×' + c.target_hits + '回回収</span>');
+          } else if (c.target_hits === 1) {
+            badges.push('<span class="badge badge-hit">🎯 指定運賃一致</span>');
+          }
+          if (c.dominant_same_count >= 2 && c.dominant_same_fare) {
+            badges.push('<span class="badge badge-combo">🔥 同一運賃 ' + c.dominant_same_fare + '円×' + c.dominant_same_count + '回</span>');
+          }
+          if (c.effective_net_diff < 0) {
+            badges.push('<span class="badge badge-save">実質 ' + Math.abs(c.effective_net_diff) + '円お得</span>');
+          }
+
+          const unverifiedCount = typeof c.unverified_count === 'number'
+            ? c.unverified_count
+            : c.legs.filter((l) => Number(l.is_verified) !== 1).length;
+          const hasDiscrepancy = Boolean(c.has_discrepancy || c.legs.some((l) => Number(l.discrepancy_reports || 0) > 0));
+
+          if (c.all_suica_ok === true) {
+            badges.push('<span class="badge badge-suica-ok">✓ 全区間Suica可</span>');
+          } else if (c.all_suica_ok === false) {
+            const ngParts = [];
+            if (Number(c.non_suica_leg_count || 0) > 0) ngParts.push('非対応 ' + c.non_suica_leg_count + '区間');
+            if (Number(c.suica_area_cross_leg_count || 0) > 0) ngParts.push('エリア跨ぎ ' + c.suica_area_cross_leg_count + '区間');
+            if (c.legs.some((l) => l.suica && l.suica.exceeds_200km)) ngParts.push('200km超あり');
+            badges.push('<span class="badge badge-suica-ng">✕ Suica不可区間あり' + (ngParts.length ? '（' + escapeHtml(ngParts.join('・')) + '）' : '') + '</span>');
+          }
+
+          if (hasDiscrepancy) {
+            badges.push('<span class="badge badge-danger">⚠ 差異報告区間あり</span>');
+          } else if (unverifiedCount === 0) {
+            badges.push('<span class="badge badge-ok">✓ 全区間 実運賃確認済</span>');
+          } else {
+            badges.push('<span class="badge badge-warn">未検定区間あり (' + unverifiedCount + '/' + c.legs.length + ')</span>');
+          }
+
+          const timelineParts = [];
+          c.legs.forEach((leg, idx) => {
+            if (idx === 0) {
+              timelineParts.push('<span class="st-node">' + escapeHtml(leg.from_station_name) + '</span>');
+            }
+            const hitMark = leg.is_target_hit ? ' 🎯' : '';
+            const legFlagged = Number(leg.discrepancy_reports || 0) > 0;
+            const legVerified = Number(leg.is_verified) === 1;
+            const legSuicaNg = Boolean(leg.suica && !leg.suica.ok);
+            const legMark = legFlagged ? ' ⚠' : (legVerified ? ' ✓' : ' ?');
+            const legSuicaMark = legSuicaNg ? ' ✕IC不可' : '';
+            const legStateCls = (legFlagged ? ' flagged' : (legVerified ? '' : ' unverified')) + (legSuicaNg ? ' non-suica' : '');
+            const legTitle = legSuicaNg
+              ? 'Suica不可（' + formatSuicaReasons(leg.suica) + '） / クリックして実運賃を検定'
+              : 'クリックしてこの区間の実運賃を検定';
+            timelineParts.push(
+              '<button type="button" class="leg-arrow leg-arrow-btn' + (leg.is_target_hit ? ' hit' : '') + legStateCls +
+              ' js-open-verify" data-from-id="' + escapeHtml(leg.from_station_id) + '" data-to-id="' + escapeHtml(leg.to_station_id) +
+              '" title="' + escapeHtml(legTitle) + '">─ ' + leg.fare + '円' + hitMark + legMark + legSuicaMark + ' →</button>'
+            );
+            const isLast = idx === c.legs.length - 1;
+            if (isLast) {
+              timelineParts.push('<span class="st-node">' + escapeHtml(leg.to_station_name) + '</span>');
+            } else {
+              const viaLine = formatLinesLabel({ station_id: leg.to_station_id }, 1);
+              const viaColor = getPrimaryLineColor({ station_id: leg.to_station_id });
+              timelineParts.push('<span class="st-via"><span class="line-dot" style="background:' + viaColor + '; margin-right:3px;"></span>' + escapeHtml(leg.to_station_name) + (viaLine ? ' <small>(' + escapeHtml(viaLine) + ')</small>' : '') + '</span>');
+            }
+          });
+
+          const diffStr = c.diff_from_direct === 0
+            ? '通し同額'
+            : (c.diff_from_direct > 0 ? '+' + c.diff_from_direct + '円' : c.diff_from_direct + '円');
+
+          const earnedCount = c.target_hits > 0 ? c.target_hits : (c.dominant_same_count >= 2 ? c.dominant_same_count : 1);
+          const reentryText = typeof c.total_reentry_minutes === 'number' && c.total_reentry_minutes > 0
+            ? ' / 改札タッチ目安 約' + c.total_reentry_minutes + '分'
+            : '';
+
+          let timingHtml = '';
+          if (c.transfer_timing) {
+            const tt = c.transfer_timing;
+            const slotLabel = formatTimeSlotLabel(tt.current_slot);
+            const dayLabel = tt.day_type === 'holiday' ? '土休日' : '平日';
+            const srcLabel = tt.source === 'ntf_timetable'
+              ? 'NTF時刻表'
+              : (tt.source === 'mixed' ? '時刻表+路線推定' : '路線間隔推定');
+            const srcCls = tt.source === 'ntf_timetable' ? ' is-timetable' : '';
+            timingHtml =
+              '<div class="split-timing-box">' +
+                '<span class="split-timing-now">⏱ 今(' + dayLabel + '・' + slotLabel + '): ロス約' +
+                  formatTimingMinutes(tt.total_overhead_minutes.current) +
+                  '（改札' + tt.reentry_minutes + '分＋待ち約' + formatTimingMinutes(tt.wait_minutes.current) + '）</span>' +
+                '<span class="split-timing-slots">朝 ' + formatTimingMinutes(tt.total_overhead_minutes.morning) +
+                  ' / 昼 ' + formatTimingMinutes(tt.total_overhead_minutes.daytime) +
+                  ' / 夜 ' + formatTimingMinutes(tt.total_overhead_minutes.night) +
+                  '（平均 ' + formatTimingMinutes(tt.total_overhead_minutes.avg_all_day) + '）</span>' +
+                '<span class="split-timing-src' + srcCls + '">' + srcLabel + '</span>' +
+              '</div>';
+          }
+
+          let routeNotice = '';
+          if (c.all_suica_ok === false) {
+            routeNotice += '<div class="caution-banner danger">✕ Suica利用不可の区間を含みます（きっぷ等の利用が必要です）。各運賃ボタンから理由を確認できます。</div>';
+          }
+          if (hasDiscrepancy) {
+            routeNotice += '<div class="caution-banner danger">⚠ 差異報告が出ている区間を含みます。上の「⚠」付き運賃をタップして実運賃を確認してください。</div>';
+          } else if (unverifiedCount > 0) {
+            routeNotice += '<div class="caution-banner">未検定区間（?）を含むため改札額と差が出る可能性があります。各運賃をタップすると公式照合・検定できます。</div>';
+          }
+
+          return '<div class="result-item">' +
+            '<div>' + badges.join('') + '</div>' +
+            '<div class="timeline">' + timelineParts.join('') + '</div>' +
+            timingHtml +
+            routeNotice +
+            '<div>分割合計: <strong>' + c.total_split_fare + '円</strong>（' + diffStr + ' / 途中下車' + c.stop_count + '回' + reentryText + '）</div>' +
+            renderStampCard(earnedCount) +
+            '<div class="meta">10回還元加味の実質負担目安: 約<strong>' + c.effective_net_fare + '円</strong>（還元相当 約' + c.repeat_bonus_equivalent + '円）</div>' +
+            (grp.alternatives.length > 0
+              ? '<details class="split-alt-details"><summary>他 ' + grp.alternatives.length + (c.stop_count >= 2 ? ' パターンの途中下車でも同額（タップで切替）' : ' 駅の途中下車でも同額（タップで切替）') + '</summary><div class="split-alt-list">' +
+                grp.alternatives.map((alt) => {
+                  const vias = (alt.legs || []).slice(0, -1).map((l) => l.to_station_name).join('・');
+                  const altMin = alt.transfer_timing ? (' 約' + formatTimingMinutes(alt.transfer_timing.total_overhead_minutes.current)) : '';
+                  const altSig = candidateLegSignature(alt);
+                  return '<button type="button" class="split-alt-chip" data-alt-swap-key="' + escapeHtml(grp.key) + '" data-alt-swap-sig="' + escapeHtml(altSig) + '">' + escapeHtml((vias || '別経路') + altMin) + '</button>';
+                }).join('') +
+                '</div></details>'
+              : '') +
+            '</div>';
+        }).join('');
+
+      const rerunBtn = box.querySelector('#btn-split-dirty-rerun');
+      if (rerunBtn) rerunBtn.addEventListener('click', runSplitSearch);
+      box.querySelectorAll('[data-alt-swap-key]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const gk = btn.getAttribute('data-alt-swap-key') || '';
+          const gs = btn.getAttribute('data-alt-swap-sig') || '';
+          if (!gk || !gs) return;
+          if (!(AppState.lastSplitAltSwapMap instanceof Map)) AppState.lastSplitAltSwapMap = new Map();
+          AppState.lastSplitAltSwapMap.set(gk, gs);
+          renderSplitResults();
+        });
+      });
+
+      SortableUI.bindSortSelect(box, SplitResultsSort);
+    }
+
+    async function runSplitSearch() {
+      const fromInput = document.getElementById('s-from').value;
+      const toInput = document.getElementById('s-to').value;
+      if (!fromInput.trim() || !toInput.trim()) {
+        const box = document.getElementById('results');
+        box.classList.remove('hidden');
+        box.innerHTML = '<div class="error-banner">出発駅と到着駅の両方を入力してください。</div>';
+        return;
+      }
+
+      const seq = ++AppState.searchSeq;
+      const box = document.getElementById('results');
+      box.classList.remove('hidden');
+      box.innerHTML = '<p class="meta">多段分割ルートを探索中...</p>';
+
+      try {
+        const fromSt = await resolveStation(fromInput);
+        const toSt = await resolveStation(toInput);
+        if (seq !== AppState.searchSeq) return;
+        if (!fromSt || !toSt) {
+          const missing = !fromSt ? fromInput : toInput;
+          box.innerHTML = '<div class="error-banner">「' + escapeHtml(cleanDisplayStation(missing)) + '」は現在の収録駅マスタに含まれていません。候補リストまたは下の路線図から選択してください。</div>';
+          return;
+        }
+        if (fromSt.id === toSt.id) {
+          box.innerHTML = '<div class="error-banner">出発駅と到着駅に異なる駅を選択してください。</div>';
+          return;
+        }
+
+        recordStationUsage(fromSt.id, fromSt.name, true);
+        recordStationUsage(toSt.id, toSt.name, false);
+        AppState.lastSearchMode = 'split';
+        syncRouteMapToStation(fromSt, '.st-stop.selected-from');
+
+        const combinedTargets = new Set(AppState.selectedTargetFares);
+        const customInputEl = document.getElementById('s-target-custom');
+        const customRaw = (customInputEl ? customInputEl.value : '').trim();
+        let invalidCustom = [];
+        if (customRaw) {
+          const customParsed = parseFareEntries(customRaw);
+          invalidCustom = customParsed.invalid || [];
+          for (const n of customParsed.nums) {
+            combinedTargets.add(n);
+          }
+          if (customParsed.nums.length === 0 && invalidCustom.length > 0 && combinedTargets.size === 0) {
+            box.innerHTML = '<div class="error-banner">回収運賃の指定を認識できませんでした: ' + escapeHtml(invalidCustom.join('、')) + '（半角数字とカンマ区切りで入力してください）</div>';
+            return;
+          }
+          if (customInputEl && invalidCustom.length === 0) {
+            customInputEl.value = customParsed.nums.join(', ');
+          }
+        }
+
+        const querySnapshot = {
+          fromId: fromSt.id,
+          toId: toSt.id,
+          maxStops: AppState.maxStops,
+          maxExtra: AppState.maxExtra,
+          splitSuicaOnly: Boolean(AppState.splitSuicaOnly),
+          targets: Array.from(combinedTargets),
+          invalidCustom
+        };
+
+        const qs = new URLSearchParams({
+          from: fromSt.id,
+          to: toSt.id,
+          maxStops: String(querySnapshot.maxStops),
+          maxExtra: String(querySnapshot.maxExtra),
+          mode: 'recovery'
+        });
+        if (querySnapshot.targets.length > 0) {
+          qs.set('targetFares', querySnapshot.targets.join(','));
+        }
+        if (querySnapshot.splitSuicaOnly) {
+          qs.set('suicaOnly', '1');
+        }
+
+        const data = await apiGet('/api/split?' + qs.toString());
+        if (seq !== AppState.searchSeq) return;
+
+        AppState.lastSplitData = data;
+        AppState.lastSplitFromStation = fromSt;
+        AppState.lastSplitToStation = toSt;
+        AppState.lastSplitQuery = querySnapshot;
+        AppState.lastSplitAltSwapMap = new Map();
+        renderSplitResults();
+      } catch (err) {
+        if (seq !== AppState.searchSeq) return;
+        box.innerHTML = '<div class="error-banner">分割ルートの探索中にエラーが発生しました: ' + escapeHtml(err.message) + '</div>';
+      }
+    }
+`;
