@@ -8,6 +8,7 @@ export const BOOTSTRAP_SCRIPT = `
       document.getElementById('panel-split').classList.toggle('hidden', mode !== 'split');
       document.getElementById('routemap-split-target').classList.toggle('hidden', mode !== 'split');
       closeAllKanaPickers();
+      if (typeof closeAllAutocompletes === 'function') closeAllAutocompletes();
 
       syncPinnedFaresAcrossViews();
       let originChangedOnSwitch = false;

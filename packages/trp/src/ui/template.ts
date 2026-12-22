@@ -84,7 +84,7 @@ export const APP_BODY_HTML = `
         <label>回収したいIC運賃（複数タップ可・未選択ならゾロ目/節約を自動探索）</label>
         <div class="chips-hint" id="s-target-hint">※出発駅を選ぶと、利用可能なIC運賃チップが表示されます（直接入力も可）</div>
         <div class="chips" id="s-target-chips"></div>
-        <input id="s-target-custom" type="text" placeholder="直接指定（カンマ区切り可 例: 155, 199, 209）" style="margin-top:6px; font-size:0.88rem; padding:8px 10px;" />
+        <input id="s-target-custom" type="text" placeholder="直接指定（カンマ区切り可 例: 155, 199, 209）" style="margin-top:6px; padding:9px 10px;" />
       </div>
       <div class="field">
         <label>途中下車の最大回数</label>

@@ -44,6 +44,11 @@ export const STATION_PICKER_SCRIPT = `
     }
 
     const KanaPickerControllers = new Map();
+    const AutocompleteControllers = new Map();
+
+    function isMobileSheetViewport() {
+      return Boolean(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+    }
 
     function closeAllKanaPickers(exceptInputId) {
       KanaPickerControllers.forEach((ctrl, key) => {
@@ -51,6 +56,76 @@ export const STATION_PICKER_SCRIPT = `
         ctrl.close();
       });
     }
+
+    function closeAllAutocompletes(exceptInputId) {
+      AutocompleteControllers.forEach((ctrl, key) => {
+        if (exceptInputId && key === exceptInputId) return;
+        ctrl.close();
+      });
+    }
+
+    function ensurePickerSheetBackdrop() {
+      let bd = document.getElementById('trp-picker-sheet-backdrop');
+      if (!bd) {
+        bd = document.createElement('div');
+        bd.id = 'trp-picker-sheet-backdrop';
+        bd.className = 'trp-picker-sheet-backdrop hidden';
+        bd.setAttribute('aria-hidden', 'true');
+        bd.addEventListener('click', () => {
+          closeAllAutocompletes();
+          closeAllKanaPickers();
+        });
+        document.body.appendChild(bd);
+      }
+      return bd;
+    }
+
+    function syncActiveSheetGeometry() {
+      const openSheets = document.querySelectorAll('.ac-dropdown.is-sheet-open:not(.hidden), .kana-picker.is-sheet-open:not(.hidden)');
+      if (!isMobileSheetViewport()) {
+        openSheets.forEach((el) => {
+          el.classList.remove('is-sheet-open');
+          el.style.top = '';
+          el.style.maxHeight = '';
+        });
+        const bd = document.getElementById('trp-picker-sheet-backdrop');
+        if (bd) bd.classList.add('hidden');
+        document.body.classList.remove('trp-sheet-open');
+        return;
+      }
+      if (openSheets.length === 0) return;
+      const vv = window.visualViewport;
+      const topOffset = vv ? Math.max(8, Math.round(vv.offsetTop + 8)) : 8;
+      const availH = vv ? Math.round(vv.height - 16) : Math.round((window.innerHeight || 640) - 16);
+      const maxH = Math.max(120, availH);
+      openSheets.forEach((el) => {
+        el.style.top = topOffset + 'px';
+        el.style.maxHeight = maxH + 'px';
+      });
+    }
+
+    function syncSheetBackdropState() {
+      const anyOpen = isMobileSheetViewport() && Boolean(
+        document.querySelector('.ac-dropdown.is-sheet-open:not(.hidden), .kana-picker.is-sheet-open:not(.hidden)')
+      );
+      const bd = anyOpen ? ensurePickerSheetBackdrop() : document.getElementById('trp-picker-sheet-backdrop');
+      if (bd) bd.classList.toggle('hidden', !anyOpen);
+      document.body.classList.toggle('trp-sheet-open', anyOpen);
+      if (anyOpen) syncActiveSheetGeometry();
+    }
+
+    window.addEventListener('resize', syncActiveSheetGeometry);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncActiveSheetGeometry);
+      window.visualViewport.addEventListener('scroll', syncActiveSheetGeometry);
+    }
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape') return;
+      if (document.querySelector('.ac-dropdown.is-sheet-open:not(.hidden), .kana-picker.is-sheet-open:not(.hidden)')) {
+        closeAllAutocompletes();
+        closeAllKanaPickers();
+      }
+    });
 
     function setupKanaPicker(inputId, btnId, panelId, onSelectCallback, focusSelector) {
       const inputEl = document.getElementById(inputId);
@@ -97,13 +172,19 @@ export const STATION_PICKER_SCRIPT = `
       function renderPicker() {
         if (!state.open) {
           panelEl.classList.add('hidden');
+          panelEl.classList.remove('is-sheet-open');
+          panelEl.style.top = '';
+          panelEl.style.maxHeight = '';
           btnEl.classList.remove('active');
           btnEl.setAttribute('aria-expanded', 'false');
+          syncSheetBackdropState();
           return;
         }
         panelEl.classList.remove('hidden');
+        panelEl.classList.toggle('is-sheet-open', isMobileSheetViewport());
         btnEl.classList.add('active');
         btnEl.setAttribute('aria-expanded', 'true');
+        syncSheetBackdropState();
 
         if (!StationRegistry.loaded) {
           panelEl.innerHTML = '<div class="meta">駅データを読み込み中...</div>';
@@ -250,8 +331,10 @@ export const STATION_PICKER_SCRIPT = `
 
       async function open(useInputKana) {
         closeAllKanaPickers(inputId);
-        const acEl = document.getElementById('ac-' + inputId);
-        if (acEl) acEl.classList.add('hidden');
+        closeAllAutocompletes();
+        if (isMobileSheetViewport() && document.activeElement && document.activeElement.blur) {
+          document.activeElement.blur();
+        }
         if (useInputKana) syncSelectionFromInput();
         state.open = true;
         renderPicker();
@@ -343,14 +426,30 @@ export const STATION_PICKER_SCRIPT = `
         comboBtn.setAttribute('aria-label', '候補・検索履歴を開く');
         comboBtn.title = '候補・検索履歴を開く';
         comboBtn.textContent = '▾';
-        comboBtn.addEventListener('mousedown', async (e) => {
+        comboBtn.addEventListener('mousedown', (e) => {
           e.preventDefault();
+        });
+        comboBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
           const isHidden = dropEl.classList.contains('hidden');
           if (!isHidden) {
-            dropEl.classList.add('hidden');
+            closeDropdown();
             return;
           }
           closeAllKanaPickers();
+          closeAllAutocompletes(inputId);
+          if (isMobileSheetViewport()) {
+            if (document.activeElement && document.activeElement.blur) {
+              document.activeElement.blur();
+            }
+            renderDropdown(true, { focusSearch: false });
+            if (!StationRegistry.loaded) {
+              await ensureStationsLoaded();
+              if (!dropEl.classList.contains('hidden')) renderDropdown(true, { focusSearch: false });
+            }
+            return;
+          }
           inputEl.focus();
           if (!StationRegistry.loaded) await ensureStationsLoaded();
           renderDropdown(true);
@@ -360,8 +459,34 @@ export const STATION_PICKER_SCRIPT = `
 
       let lastBrowseMode = false;
       let blurTimer = null;
+      let activeListTarget = dropEl;
+      let sheetSearchInput = null;
+      let sheetClearBtn = null;
+      let sheetGrpBtn = null;
+
+      function getScrollContainer() {
+        return dropEl;
+      }
+
+      function closeDropdown() {
+        if (sheetSearchInput && document.activeElement === sheetSearchInput) {
+          sheetSearchInput.blur();
+        }
+        dropEl.classList.add('hidden');
+        dropEl.classList.remove('is-sheet-open');
+        dropEl.style.top = '';
+        dropEl.style.maxHeight = '';
+        syncSheetBackdropState();
+      }
+
+      AutocompleteControllers.set(inputId, {
+        close: closeDropdown,
+        isOpen: () => !dropEl.classList.contains('hidden')
+      });
 
       dropEl.addEventListener('mousedown', (e) => {
+        if (dropEl.classList.contains('is-sheet-open')) return;
+        if (e.target && e.target.closest && e.target.closest('input')) return;
         e.preventDefault();
         if (blurTimer) {
           clearTimeout(blurTimer);
@@ -371,7 +496,8 @@ export const STATION_PICKER_SCRIPT = `
 
       function selectStationFromDropdown(st) {
         inputEl.value = st.name;
-        dropEl.classList.add('hidden');
+        if (sheetSearchInput) sheetSearchInput.value = st.name;
+        closeDropdown();
         closeAllKanaPickers();
         syncRouteMapToStation(st, focusSelector);
         renderFrequentOriginsChips();
@@ -379,9 +505,11 @@ export const STATION_PICKER_SCRIPT = `
       }
 
       function rerenderDropdownKeepScroll() {
-        const prevTop = dropEl.scrollTop;
+        const scroller = getScrollContainer();
+        const prevTop = scroller ? scroller.scrollTop : 0;
         renderDropdown(lastBrowseMode);
-        dropEl.scrollTop = prevTop;
+        const nextScroller = getScrollContainer();
+        if (nextScroller) nextScroller.scrollTop = prevTop;
       }
 
       function getAcSectionStates() {
@@ -424,7 +552,7 @@ export const STATION_PICKER_SCRIPT = `
             toggleAcSection(toggleOpts.sectionKey);
           });
         }
-        dropEl.appendChild(hd);
+        activeListTarget.appendChild(hd);
       }
 
       function makeInlinePinButton(st, extraClass) {
@@ -469,12 +597,12 @@ export const STATION_PICKER_SCRIPT = `
           '<span class="ac-lines">' + escapeHtml(lineLabel) + '</span>';
         row.appendChild(main);
         row.appendChild(makeInlinePinButton(st, 'ac-pin-btn'));
-        row.addEventListener('mousedown', (e) => {
+        row.addEventListener('click', (e) => {
           if (e.target && e.target.closest && e.target.closest('.ac-pin-btn')) return;
           e.preventDefault();
           selectStationFromDropdown(st);
         });
-        dropEl.appendChild(row);
+        activeListTarget.appendChild(row);
       }
 
       function getQuickChipStyle() {
@@ -568,42 +696,191 @@ export const STATION_PICKER_SCRIPT = `
           wrap.appendChild(chip);
         }
         panel.appendChild(wrap);
-        dropEl.appendChild(panel);
+        activeListTarget.appendChild(panel);
       }
 
-      function renderDropdown(browseMode) {
+      function ensureMobileSheetShell() {
+        let bodyEl = dropEl.querySelector('.ac-sheet-body');
+        if (bodyEl && sheetSearchInput) {
+          if (sheetGrpBtn) {
+            sheetGrpBtn.className = 'ac-group-toggle' + (AppState.acGroupByLine ? ' active' : '');
+            sheetGrpBtn.textContent = AppState.acGroupByLine ? '路線別: ON' : '路線別: OFF';
+          }
+          return bodyEl;
+        }
+        dropEl.innerHTML = '';
+
+        const headerEl = document.createElement('div');
+        headerEl.className = 'ac-sheet-header';
+        const titleEl = document.createElement('span');
+        titleEl.className = 'ac-sheet-title';
+        titleEl.textContent = inputId === 's-to' ? '到着駅を選択' : '出発駅を選択';
+
+        const actionsEl = document.createElement('span');
+        actionsEl.className = 'ac-sheet-head-actions';
+
+        sheetGrpBtn = document.createElement('button');
+        sheetGrpBtn.type = 'button';
+        sheetGrpBtn.className = 'ac-group-toggle' + (AppState.acGroupByLine ? ' active' : '');
+        sheetGrpBtn.textContent = AppState.acGroupByLine ? '路線別: ON' : '路線別: OFF';
+        sheetGrpBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          AppState.acGroupByLine = !AppState.acGroupByLine;
+          savePickerGroupByLine(AppState.acGroupByLine);
+          rerenderDropdownKeepScroll();
+        });
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'ac-sheet-close';
+        closeBtn.textContent = '✕ 閉じる';
+        closeBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          closeDropdown();
+        });
+
+        actionsEl.appendChild(sheetGrpBtn);
+        actionsEl.appendChild(closeBtn);
+        headerEl.appendChild(titleEl);
+        headerEl.appendChild(actionsEl);
+
+        const searchBar = document.createElement('div');
+        searchBar.className = 'ac-sheet-search-bar';
+
+        sheetSearchInput = document.createElement('input');
+        sheetSearchInput.type = 'text';
+        sheetSearchInput.className = 'ac-sheet-search-input';
+        sheetSearchInput.autocomplete = 'off';
+        sheetSearchInput.placeholder = inputEl.placeholder || '駅名または読み仮名を入力';
+        sheetSearchInput.setAttribute('aria-label', titleEl.textContent + '（検索）');
+
+        sheetClearBtn = document.createElement('button');
+        sheetClearBtn.type = 'button';
+        sheetClearBtn.className = 'ac-sheet-clear-btn hidden';
+        sheetClearBtn.setAttribute('aria-label', '入力をクリア');
+        sheetClearBtn.textContent = '×';
+
+        sheetSearchInput.addEventListener('input', () => {
+          inputEl.value = sheetSearchInput.value;
+          sheetClearBtn.classList.toggle('hidden', !sheetSearchInput.value);
+          renderDropdown(!sheetSearchInput.value.trim());
+          const exact = findStationByInputValue(inputEl.value);
+          if (exact) syncRouteMapToStation(exact, focusSelector);
+          else renderRouteMap(false);
+          renderFrequentOriginsChips();
+          if (onSelectCallback) onSelectCallback(false);
+        });
+        sheetSearchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeDropdown();
+            return;
+          }
+          if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+            const exact = findStationByInputValue(sheetSearchInput.value);
+            if (exact) {
+              e.preventDefault();
+              selectStationFromDropdown(exact);
+            }
+          }
+        });
+        sheetClearBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          sheetSearchInput.value = '';
+          inputEl.value = '';
+          sheetClearBtn.classList.add('hidden');
+          renderDropdown(true);
+          renderRouteMap(false);
+          renderFrequentOriginsChips();
+          if (onSelectCallback) onSelectCallback(false);
+          sheetSearchInput.focus();
+        });
+
+        searchBar.appendChild(sheetSearchInput);
+        searchBar.appendChild(sheetClearBtn);
+
+        bodyEl = document.createElement('div');
+        bodyEl.className = 'ac-sheet-body';
+
+        dropEl.appendChild(headerEl);
+        dropEl.appendChild(searchBar);
+        dropEl.appendChild(bodyEl);
+        return bodyEl;
+      }
+
+      function renderDropdown(browseMode, opts) {
         lastBrowseMode = Boolean(browseMode);
+        const useSheet = isMobileSheetViewport();
+        closeAllAutocompletes(inputId);
+
         const qNorm = normalizeStationKey(inputEl.value);
         const isExactInput = Boolean(qNorm && findStationByInputValue(inputEl.value));
         const showBrowseSections = !qNorm || (lastBrowseMode && isExactInput);
 
-        dropEl.innerHTML = '';
+        if (useSheet) {
+          dropEl.classList.add('is-sheet-open');
+          const bodyEl = ensureMobileSheetShell();
+          if (sheetSearchInput && document.activeElement !== sheetSearchInput) {
+            sheetSearchInput.value = inputEl.value;
+          }
+          if (sheetClearBtn) {
+            sheetClearBtn.classList.toggle('hidden', !(sheetSearchInput ? sheetSearchInput.value : inputEl.value));
+          }
+          bodyEl.innerHTML = '';
+          activeListTarget = bodyEl;
+        } else {
+          dropEl.classList.remove('is-sheet-open');
+          dropEl.style.top = '';
+          dropEl.style.maxHeight = '';
+          sheetSearchInput = null;
+          sheetClearBtn = null;
+          sheetGrpBtn = null;
+          dropEl.innerHTML = '';
+          activeListTarget = dropEl;
 
-        // Top sticky bar with line-grouping toggle
-        const headBar = document.createElement('div');
-        headBar.className = 'ac-head-bar';
-        const headLabel = document.createElement('span');
-        headLabel.textContent = showBrowseSections ? '固定駅・検索履歴・候補' : '駅名候補（📌で固定）';
-        const grpBtn = document.createElement('button');
-        grpBtn.type = 'button';
-        grpBtn.className = 'ac-group-toggle' + (AppState.acGroupByLine ? ' active' : '');
-        grpBtn.textContent = AppState.acGroupByLine ? '路線別: ON' : '路線別: OFF';
-        grpBtn.addEventListener('mousedown', (e) => {
-          e.preventDefault();
-          AppState.acGroupByLine = !AppState.acGroupByLine;
-          savePickerGroupByLine(AppState.acGroupByLine);
-          renderDropdown(lastBrowseMode);
-        });
-        headBar.appendChild(headLabel);
-        headBar.appendChild(grpBtn);
-        dropEl.appendChild(headBar);
+          // Top sticky bar with line-grouping toggle
+          const headBar = document.createElement('div');
+          headBar.className = 'ac-head-bar';
+          const headLabel = document.createElement('span');
+          headLabel.textContent = showBrowseSections ? '固定駅・検索履歴・候補' : '駅名候補（📌で固定）';
+          const grpBtn = document.createElement('button');
+          grpBtn.type = 'button';
+          grpBtn.className = 'ac-group-toggle' + (AppState.acGroupByLine ? ' active' : '');
+          grpBtn.textContent = AppState.acGroupByLine ? '路線別: ON' : '路線別: OFF';
+          grpBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            AppState.acGroupByLine = !AppState.acGroupByLine;
+            savePickerGroupByLine(AppState.acGroupByLine);
+            rerenderDropdownKeepScroll();
+          });
+          headBar.appendChild(headLabel);
+          headBar.appendChild(grpBtn);
+          activeListTarget.appendChild(headBar);
+        }
 
         if (pinnedOriginNoticeText) {
           const noticeBar = document.createElement('div');
           noticeBar.className = 'ac-notice-bar';
           noticeBar.setAttribute('role', 'status');
           noticeBar.textContent = pinnedOriginNoticeText;
-          dropEl.appendChild(noticeBar);
+          activeListTarget.appendChild(noticeBar);
+        }
+
+        if (!StationRegistry.loaded) {
+          const loadingEl = document.createElement('div');
+          loadingEl.className = 'ac-empty-hint';
+          loadingEl.textContent = '駅データを読み込み中...';
+          activeListTarget.appendChild(loadingEl);
+          dropEl.classList.remove('hidden');
+          syncSheetBackdropState();
+          if (useSheet && opts && opts.focusSearch && sheetSearchInput && document.activeElement !== sheetSearchInput) {
+            sheetSearchInput.focus();
+          }
+          return;
         }
 
         let allMatchedCount = 0;
@@ -678,7 +955,7 @@ export const STATION_PICKER_SCRIPT = `
             const hintEl = document.createElement('div');
             hintEl.className = 'ac-empty-hint';
             hintEl.textContent = '駅名を入力、または上の主要駅・下の50音一覧から選べます（📌で固定登録）';
-            dropEl.appendChild(hintEl);
+            activeListTarget.appendChild(hintEl);
           }
         } else {
           const qKana = toHiragana(qNorm);
@@ -712,7 +989,7 @@ export const STATION_PICKER_SCRIPT = `
             emptyEl.style.color = 'var(--muted)';
             emptyEl.style.cursor = 'default';
             emptyEl.textContent = '収録対象駅に一致がありません';
-            dropEl.appendChild(emptyEl);
+            activeListTarget.appendChild(emptyEl);
           } else if (AppState.acGroupByLine) {
             const exactIds = new Set(exactMatches.map((s) => s.id));
             if (exactMatches.length > 0) {
@@ -772,25 +1049,38 @@ export const STATION_PICKER_SCRIPT = `
 
         histBar.appendChild(toggleBtn);
         histBar.appendChild(clearBtn);
-        dropEl.appendChild(histBar);
+        activeListTarget.appendChild(histBar);
 
         if (KanaPickerControllers.has(inputId)) {
           const footer = document.createElement('div');
           footer.className = 'ac-footer';
           const moreText = allMatchedCount > shownMatchedCount ? '（他' + (allMatchedCount - shownMatchedCount) + '駅）' : '';
           footer.textContent = '50音一覧から駅を選ぶ' + moreText;
-          footer.addEventListener('mousedown', (e) => {
+          footer.addEventListener('click', (e) => {
             e.preventDefault();
-            dropEl.classList.add('hidden');
+            e.stopPropagation();
+            closeDropdown();
             const ctrl = KanaPickerControllers.get(inputId);
             if (ctrl) ctrl.open(true);
           });
-          dropEl.appendChild(footer);
+          activeListTarget.appendChild(footer);
         }
         dropEl.classList.remove('hidden');
+        syncSheetBackdropState();
+        if (useSheet && opts && opts.focusSearch && sheetSearchInput && document.activeElement !== sheetSearchInput) {
+          sheetSearchInput.focus();
+          try {
+            const len = sheetSearchInput.value.length;
+            sheetSearchInput.setSelectionRange(len, len);
+          } catch {}
+        }
       }
 
       inputEl.addEventListener('input', () => {
+        if (sheetSearchInput && document.activeElement !== sheetSearchInput) {
+          sheetSearchInput.value = inputEl.value;
+          if (sheetClearBtn) sheetClearBtn.classList.toggle('hidden', !inputEl.value);
+        }
         if (!inputEl.value.trim()) {
           renderDropdown(true);
         } else {
@@ -802,6 +1092,21 @@ export const STATION_PICKER_SCRIPT = `
         if (onSelectCallback) onSelectCallback(false);
       });
       inputEl.addEventListener('focus', async () => {
+        if (isMobileSheetViewport()) {
+          closeAllKanaPickers();
+          const curVal = inputEl.value.trim();
+          const curExact = curVal && Boolean(findStationByInputValue(curVal));
+          renderDropdown(!curVal || curExact, { focusSearch: true });
+          if (!StationRegistry.loaded) {
+            await ensureStationsLoaded();
+            if (!dropEl.classList.contains('hidden')) {
+              const latestVal = inputEl.value.trim();
+              const latestExact = latestVal && Boolean(findStationByInputValue(latestVal));
+              renderDropdown(!latestVal || latestExact);
+            }
+          }
+          return;
+        }
         if (!StationRegistry.loaded) await ensureStationsLoaded();
         if (inputEl.value.trim()) {
           renderDropdown(false);
@@ -810,9 +1115,12 @@ export const STATION_PICKER_SCRIPT = `
         }
       });
       inputEl.addEventListener('blur', () => {
+        if (dropEl.classList.contains('is-sheet-open')) return;
         if (blurTimer) clearTimeout(blurTimer);
         blurTimer = setTimeout(() => {
-          dropEl.classList.add('hidden');
+          if (!dropEl.classList.contains('is-sheet-open')) {
+            closeDropdown();
+          }
           blurTimer = null;
         }, 160);
       });

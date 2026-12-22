@@ -26,6 +26,13 @@ export const BASE_CSS = `
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    body.trp-sheet-open {
+      overflow: hidden;
+    }
+    button, .chip, .ac-item, .kana-st-btn {
+      touch-action: manipulation;
     }
     header {
       background: linear-gradient(135deg, #0b6e4f 0%, #08543c 100%);
@@ -143,7 +150,8 @@ export const BASE_CSS = `
     }
     .input-wrap {
       position: relative;
-      flex: 1;
+      flex: 1 1 10rem;
+      min-width: min(100%, 9.5rem);
       width: 100%;
     }
     input {
