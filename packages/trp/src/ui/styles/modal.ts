@@ -322,4 +322,82 @@ export const MODAL_CSS = `
       }
       .kana-picker.is-sheet-open .kana-st-btn { padding: 6px 11px; font-size: 0.84rem; }
     }
+
+    /* Kana picker swipe & step navigation */
+    .kana-swipe-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 7px;
+      margin-bottom: 7px;
+      border-radius: 9px;
+      background: #eef6f2;
+      border: 1px solid #d5e5dd;
+    }
+    .kana-step-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 32px;
+      padding: 4px 10px;
+      border: 1px solid #86c5a8;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--primary-dark);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .kana-step-btn:hover { background: #e8f5ee; border-color: var(--primary); }
+    .kana-swipe-status {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 3px 5px;
+      font-size: 0.78rem;
+      color: #1e293b;
+      text-align: center;
+      min-width: 0;
+    }
+    .kana-swipe-status strong { font-weight: 800; color: var(--primary-dark); }
+    .kana-swipe-status small { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+    .kana-swipe-hint {
+      display: none;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #475569;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 1px 6px;
+    }
+    @keyframes kanaSlideNext {
+      from { opacity: 0.35; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes kanaSlidePrev {
+      from { opacity: 0.35; transform: translateX(-18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .kana-stations.is-slide-next { animation: kanaSlideNext 0.16s ease-out; }
+    .kana-stations.is-slide-prev { animation: kanaSlidePrev 0.16s ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      .kana-stations.is-slide-next,
+      .kana-stations.is-slide-prev { animation: none; }
+    }
+    @media (max-width: 640px), (pointer: coarse) {
+      .kana-swipe-hint { display: inline-block; }
+      .kana-picker.is-sheet-open { touch-action: pan-y; }
+      .kana-picker.is-sheet-open .kana-step-btn {
+        min-height: 38px;
+        padding: 6px 12px;
+        font-size: 0.84rem;
+      }
+    }
 `;

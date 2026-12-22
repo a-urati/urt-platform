@@ -43,6 +43,38 @@ export const STATION_PICKER_SCRIPT = `
       return null;
     }
 
+    const KANA_FLAT_CHARS = KANA_ROWS.reduce((acc, row) => {
+      for (const ch of row.chars) acc.push({ rowKey: row.key, charKey: ch });
+      return acc;
+    }, []);
+
+    function buildKanaCharCountMap() {
+      const counts = new Map();
+      for (const st of StationRegistry.allStations) {
+        const base = getBaseKanaChar(st.kana || '');
+        if (!base) continue;
+        counts.set(base, (counts.get(base) || 0) + 1);
+      }
+      return counts;
+    }
+
+    function findStepKanaTarget(currentCharKey, delta, stationCountByChar) {
+      const len = KANA_FLAT_CHARS.length;
+      if (!len) return null;
+      const curIdx = KANA_FLAT_CHARS.findIndex((item) => item.charKey === currentCharKey);
+      const startIdx = curIdx >= 0 ? curIdx : 0;
+      const step = delta >= 0 ? 1 : -1;
+      for (let offset = 1; offset < len; offset++) {
+        const idx = (startIdx + step * offset + len) % len;
+        const cand = KANA_FLAT_CHARS[idx];
+        if (!stationCountByChar || (stationCountByChar.get(cand.charKey) || 0) > 0) {
+          return cand;
+        }
+      }
+      const fallbackIdx = (startIdx + step + len) % len;
+      return KANA_FLAT_CHARS[fallbackIdx] || null;
+    }
+
     const KanaPickerControllers = new Map();
     const AutocompleteControllers = new Map();
 
@@ -137,7 +169,8 @@ export const STATION_PICKER_SCRIPT = `
         open: false,
         rowKey: 'あ',
         charKey: 'あ',
-        priorityExpanded: false
+        priorityExpanded: false,
+        slideDir: 0
       };
 
       function syncSelectionFromInput() {
@@ -314,6 +347,26 @@ export const STATION_PICKER_SCRIPT = `
           stationsHtml = selectedList.map((st) => renderKanaStationBtn(st, '')).join('');
         }
 
+        const allCharCounts = buildKanaCharCountMap();
+        const prevTarget = findStepKanaTarget(state.charKey, -1, allCharCounts);
+        const nextTarget = findStepKanaTarget(state.charKey, 1, allCharCounts);
+        const prevChar = prevTarget ? prevTarget.charKey : '';
+        const nextChar = nextTarget ? nextTarget.charKey : '';
+        const prevAria = prevChar ? '前のかな（' + (KANA_CHAR_LABELS[prevChar] || prevChar) + '）へ' : '前のかなへ';
+        const nextAria = nextChar ? '次のかな（' + (KANA_CHAR_LABELS[nextChar] || nextChar) + '）へ' : '次のかなへ';
+        const swipeNavHtml =
+          '<div class="kana-swipe-nav" role="group" aria-label="前後のかなに切り替え">' +
+            '<button type="button" class="kana-step-btn" data-kana-step="-1" aria-label="' + escapeHtml(prevAria) + '">‹ ' + escapeHtml(prevChar || '前') + '</button>' +
+            '<span class="kana-swipe-status">' +
+              '<strong>' + escapeHtml(charLabel) + '</strong>' +
+              '<small>（' + selectedList.length + '駅）</small>' +
+              '<span class="kana-swipe-hint">⇄ 左右スワイプ</span>' +
+            '</span>' +
+            '<button type="button" class="kana-step-btn" data-kana-step="1" aria-label="' + escapeHtml(nextAria) + '">' + escapeHtml(nextChar || '次') + ' ›</button>' +
+          '</div>';
+        const slideCls = state.slideDir > 0 ? ' is-slide-next' : (state.slideDir < 0 ? ' is-slide-prev' : '');
+        state.slideDir = 0;
+
         panelEl.innerHTML =
           '<div class="kana-picker-head">' +
             '<span class="kana-picker-title">50音から駅を選択（' + escapeHtml(charLabel) + '：' + selectedList.length + '駅）</span>' +
@@ -326,7 +379,8 @@ export const STATION_PICKER_SCRIPT = `
           '</div>' +
           '<div class="kana-rows">' + rowBtnsHtml + '</div>' +
           '<div class="kana-chars">' + charBtnsHtml + '</div>' +
-          '<div class="kana-stations">' + priorityHtml + stationsHtml + '</div>';
+          swipeNavHtml +
+          '<div class="kana-stations' + slideCls + '">' + priorityHtml + stationsHtml + '</div>';
       }
 
       async function open(useInputKana) {
@@ -356,9 +410,40 @@ export const STATION_PICKER_SCRIPT = `
         else open(true);
       });
 
+      let lastSwipeAt = 0;
+
+      function stepKana(delta) {
+        if (!state.open || !StationRegistry.loaded) return;
+        const counts = buildKanaCharCountMap();
+        const target = findStepKanaTarget(state.charKey, delta, counts);
+        if (!target) return;
+        state.rowKey = target.rowKey;
+        state.charKey = target.charKey;
+        state.priorityExpanded = false;
+        state.slideDir = delta >= 0 ? 1 : -1;
+        renderPicker();
+        if (panelEl.classList.contains('is-sheet-open')) {
+          panelEl.scrollTop = 0;
+        } else {
+          const stBox = panelEl.querySelector('.kana-stations');
+          if (stBox) stBox.scrollTop = 0;
+        }
+      }
+
       panelEl.addEventListener('click', (ev) => {
+        if (Date.now() - lastSwipeAt < 320) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
         const target = ev.target && ev.target.closest ? ev.target : null;
         if (!target) return;
+        const stepBtn = target.closest('[data-kana-step]');
+        if (stepBtn) {
+          const delta = Number(stepBtn.getAttribute('data-kana-step')) || 0;
+          if (delta !== 0) stepKana(delta);
+          return;
+        }
         if (target.closest('[data-kana-close]')) {
           close();
           return;
@@ -405,6 +490,71 @@ export const STATION_PICKER_SCRIPT = `
           }
         }
       });
+
+      const swipeState = {
+        active: false,
+        cancelled: false,
+        startX: 0,
+        startY: 0,
+        lastX: 0,
+        lastY: 0,
+        startTime: 0
+      };
+
+      panelEl.addEventListener('touchstart', (ev) => {
+        swipeState.active = false;
+        swipeState.cancelled = false;
+        if (!state.open || !StationRegistry.loaded) return;
+        if (!ev.touches || ev.touches.length !== 1) return;
+        const t = ev.touches[0];
+        const vw = window.innerWidth || document.documentElement.clientWidth || 375;
+        if (t.clientX < 28 || t.clientX > vw - 28) return;
+        swipeState.active = true;
+        swipeState.startX = t.clientX;
+        swipeState.startY = t.clientY;
+        swipeState.lastX = t.clientX;
+        swipeState.lastY = t.clientY;
+        swipeState.startTime = Date.now();
+      }, { passive: true });
+
+      panelEl.addEventListener('touchmove', (ev) => {
+        if (!swipeState.active || swipeState.cancelled) return;
+        if (!ev.touches || ev.touches.length !== 1) {
+          swipeState.cancelled = true;
+          return;
+        }
+        const t = ev.touches[0];
+        swipeState.lastX = t.clientX;
+        swipeState.lastY = t.clientY;
+        const dx = Math.abs(t.clientX - swipeState.startX);
+        const dy = Math.abs(t.clientY - swipeState.startY);
+        if (dy > 24 && dy > dx) {
+          swipeState.cancelled = true;
+        }
+      }, { passive: true });
+
+      panelEl.addEventListener('touchend', (ev) => {
+        if (!swipeState.active || swipeState.cancelled) {
+          swipeState.active = false;
+          return;
+        }
+        swipeState.active = false;
+        const t = ev.changedTouches && ev.changedTouches[0];
+        const endX = t ? t.clientX : swipeState.lastX;
+        const endY = t ? t.clientY : swipeState.lastY;
+        const dx = endX - swipeState.startX;
+        const dy = endY - swipeState.startY;
+        const dt = Date.now() - swipeState.startTime;
+        if (Math.abs(dx) >= 56 && Math.abs(dx) >= Math.abs(dy) * 1.8 && dt <= 700) {
+          lastSwipeAt = Date.now();
+          stepKana(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      panelEl.addEventListener('touchcancel', () => {
+        swipeState.active = false;
+        swipeState.cancelled = false;
+      }, { passive: true });
 
       KanaPickerControllers.set(inputId, { open, close, isOpen: () => state.open });
     }
