@@ -659,4 +659,394 @@ export const ROUTEMAP_CSS = `
         min-height: max(32px, 1.9rem);
       }
     }
+
+    /* Phase A/B/C: Ekimei signboard line picker, zone stepper, unified fav/near bars & tap targets */
+    .routemap-line-picker-bar {
+      container-type: inline-size;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: 0;
+      margin-bottom: 8px;
+      border-radius: 9px;
+      background: #fff;
+      border: 1px solid #b8c9c1;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+    .routemap-line-picker-grid {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "prev status next";
+      align-items: stretch;
+      gap: 0;
+      border-bottom: 1px solid #d5e2dc;
+    }
+    .routemap-line-step-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: max(38px, 2.25rem);
+      padding: 4px 10px;
+      border: none;
+      border-radius: 0;
+      background: #f3f8f5;
+      color: var(--primary-dark);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease;
+    }
+    .routemap-line-step-prev {
+      grid-area: prev;
+      justify-self: stretch;
+      border-right: 1px solid #d5e2dc;
+    }
+    .routemap-line-step-next {
+      grid-area: next;
+      justify-self: stretch;
+      border-left: 1px solid #d5e2dc;
+    }
+    .routemap-line-step-btn:hover:not(:disabled),
+    .routemap-line-step-btn:active:not(:disabled) {
+      background: #e1f2e9;
+    }
+    .routemap-line-step-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+    .routemap-line-step-btn:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+    .routemap-line-picker-cur {
+      position: relative;
+      grid-area: status;
+      justify-self: stretch;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 2px 6px;
+      min-height: max(38px, 2.25rem);
+      min-width: 0;
+      padding: 6px 9px 15px;
+      background: #fff;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #0f172a;
+      text-align: center;
+    }
+    .routemap-line-picker-cur::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 4px;
+      height: 7px;
+      background: var(--rm-line-color, var(--primary));
+      clip-path: polygon(0 50%, 7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%);
+      filter: drop-shadow(0 0 0.5px rgba(15, 23, 42, 0.35));
+    }
+    .routemap-line-picker-cur::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: 5px;
+      width: 11px;
+      height: 5px;
+      border-radius: 1.5px;
+      background: #fff;
+      box-shadow: 0 0 0 0.75px rgba(15, 23, 42, 0.24);
+      transform: translateX(-50%);
+    }
+    .routemap-line-picker-meta {
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #e8f5ee;
+      color: #0b6e4f;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .routemap-line-picker-meta.zero {
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .routemap-line-picker-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: stretch;
+      gap: 0;
+      margin-left: 0;
+      width: 100%;
+    }
+    .routemap-save-line-btn,
+    .routemap-line-picker-actions .routemap-tabs-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      width: 100%;
+      min-height: max(38px, 2.25rem);
+      padding: 5px 8px;
+      margin-left: 0;
+      border: none;
+      border-radius: 0;
+      font-size: 0.75rem;
+      font-weight: 800;
+      line-height: 1.2;
+      white-space: normal;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .routemap-save-line-btn {
+      background: #f8fbf9;
+      color: #334155;
+      border-right: 1px solid #d5e2dc;
+    }
+    .routemap-save-line-btn:hover {
+      background: #eef7f3;
+      color: var(--primary-dark);
+    }
+    .routemap-save-line-btn.saved {
+      background: #f6f3ea;
+      color: #074f38;
+      border: 2px solid #0b6e4f;
+      padding: 3px 6px;
+      z-index: 1;
+    }
+    .routemap-save-line-btn.saved:hover {
+      background: #efeadd;
+    }
+    .routemap-line-picker-actions .routemap-tabs-toggle {
+      background: #fff;
+      color: #0b6e4f;
+    }
+    .routemap-line-picker-actions .routemap-tabs-toggle:hover {
+      background: #e8f5ee;
+    }
+    .routemap-line-picker-actions .routemap-tabs-toggle[aria-expanded="true"] {
+      background: #0b6e4f;
+      color: #fff;
+    }
+    .routemap-save-line-btn:focus-visible,
+    .routemap-line-picker-actions .routemap-tabs-toggle:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      z-index: 2;
+    }
+    @container (max-width: 19.5rem) {
+      .routemap-line-picker-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+          "status status"
+          "prev next";
+      }
+      .routemap-line-picker-grid .routemap-line-picker-cur {
+        width: 100%;
+        padding: 6px 10px 16px;
+        border-bottom: 1px solid #d5e2dc;
+      }
+      .routemap-line-step-prev {
+        border-right: 1px solid #d5e2dc;
+      }
+      .routemap-line-step-next {
+        border-left: none;
+      }
+      .routemap-line-step-btn {
+        min-height: max(36px, 2.1rem);
+        width: 100%;
+      }
+    }
+
+    /* Phase B: Zone mini stepper (no signboard stripe) */
+    .routemap-zone-stepper {
+      display: inline-flex;
+      align-items: stretch;
+      max-width: 100%;
+      min-height: max(36px, 2.1rem);
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      overflow: hidden;
+      vertical-align: middle;
+    }
+    .routemap-zone-stepper.is-active {
+      border-color: var(--zone-accent, #7c2ae8);
+      background: #fff;
+    }
+    .routemap-zone-stepper.is-zero {
+      border-color: #94a3b8;
+      background: #e2e8f0;
+    }
+    .routemap-zone-step-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: max(32px, 1.95rem);
+      min-height: max(34px, 2rem);
+      padding: 0 6px;
+      border: none;
+      background: #f3f8f5;
+      color: var(--primary-dark);
+      font-size: 0.95rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .routemap-zone-step-prev {
+      border-right: 1px solid rgba(15, 23, 42, 0.14);
+    }
+    .routemap-zone-step-next {
+      border-left: 1px solid rgba(15, 23, 42, 0.14);
+    }
+    .routemap-zone-step-btn:hover:not(:disabled) {
+      background: #e1f2e9;
+    }
+    .routemap-zone-step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .routemap-zone-step-btn:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+    .routemap-zone-stepper .routemap-zone-select {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      border: none;
+      border-radius: 0;
+      min-height: max(34px, 2rem);
+      padding: 3px 8px;
+      vertical-align: baseline;
+    }
+    .routemap-zone-stepper .routemap-zone-select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+
+    /* Phase B: Unified saved & near line bars (champagne + deep green active) */
+    .routemap-saved-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .routemap-saved-chip {
+      border-color: #ded5bd;
+      background: #f6f3ea;
+      color: #524630;
+      min-height: max(34px, 2.05rem);
+    }
+    .routemap-saved-chip.active {
+      border: 2px solid #0b6e4f;
+      background: #f6f3ea;
+      color: #074f38;
+      box-shadow: 0 1px 2px rgba(11, 110, 79, 0.12);
+    }
+    .routemap-saved-pick {
+      min-height: max(32px, 1.95rem);
+      padding: 4px 8px 4px 10px;
+    }
+    .routemap-saved-pick:hover {
+      background: rgba(11, 110, 79, 0.08);
+    }
+    .routemap-saved-chip.active .routemap-saved-pick:hover {
+      background: rgba(11, 110, 79, 0.08);
+    }
+    .routemap-saved-del {
+      min-width: 2rem;
+      min-height: max(32px, 1.95rem);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 7px;
+      border-left-color: rgba(82, 70, 48, 0.18);
+      color: #6b5e46;
+    }
+    .routemap-saved-chip.active .routemap-saved-del {
+      border-left-color: rgba(11, 110, 79, 0.28);
+      color: #074f38;
+    }
+    .routemap-saved-chip.active .routemap-saved-del:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .routemap-saved-add-select,
+    .routemap-saved-add-btn {
+      min-height: max(34px, 2rem);
+    }
+    .routemap-near-item {
+      min-height: max(34px, 2.05rem);
+    }
+    .routemap-near-item.active.is-fav {
+      border: 2px solid #0b6e4f;
+      background: #f6f3ea;
+      color: #074f38;
+    }
+    .routemap-near-item .routemap-near-chip {
+      min-height: max(32px, 1.95rem);
+      padding: 4px 8px 4px 10px;
+    }
+    .routemap-near-save {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.05rem;
+      min-height: max(32px, 1.95rem);
+      padding: 3px 7px;
+    }
+    .routemap-near-save.saved {
+      background: #f6f3ea;
+      color: #074f38;
+    }
+    .routemap-near-item.active.is-fav .routemap-near-save.saved {
+      border-left-color: rgba(11, 110, 79, 0.28);
+      background: rgba(11, 110, 79, 0.08);
+      color: #074f38;
+    }
+    .routemap-near-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 32px;
+      min-height: 32px;
+    }
+
+    /* Phase C: Tap target floor */
+    @media (max-width: 640px), (pointer: coarse) {
+      .routemap-other-hit-btn {
+        min-height: max(34px, 2.05rem);
+        padding: 4px 10px;
+      }
+      .routemap-collapse-btn,
+      .btn-near-line {
+        min-height: max(34px, 2rem);
+      }
+      .routemap-saved-chip,
+      .routemap-near-item {
+        min-height: max(36px, 2.15rem);
+      }
+      .routemap-saved-pick,
+      .routemap-saved-del,
+      .routemap-near-item .routemap-near-chip,
+      .routemap-near-save {
+        min-height: max(34px, 2.05rem);
+      }
+      .routemap-zone-stepper {
+        min-height: max(38px, 2.2rem);
+      }
+      .routemap-zone-step-btn,
+      .routemap-zone-stepper .routemap-zone-select {
+        min-height: max(36px, 2.1rem);
+      }
+    }
 `;

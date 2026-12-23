@@ -147,4 +147,19 @@ export const SORTABLE_CSS = `
       margin-left: auto;
       flex-shrink: 0;
     }
+
+    /* Phase C: Tap target floor */
+    @media (max-width: 640px), (pointer: coarse) {
+      .trp-move-btn {
+        min-width: max(30px, 1.85rem);
+        min-height: max(32px, 1.9rem);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .trp-reorder-toggle,
+      .trp-sort-select {
+        min-height: max(32px, 1.9rem);
+      }
+    }
 `;

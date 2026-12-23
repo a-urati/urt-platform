@@ -585,4 +585,80 @@ export const FARES_CSS = `
         min-height: max(36px, 2rem);
       }
     }
+
+    /* Phase B/C: Fare cockpit mini stepper & tap targets */
+    .fare-cockpit-stepper {
+      display: inline-flex;
+      align-items: stretch;
+      flex: 1 1 12.5rem;
+      min-width: min(100%, 11rem);
+      max-width: 100%;
+      min-height: max(38px, 2.25rem);
+      border-radius: 9px;
+      border: 1.5px solid #0b6e4f;
+      background: #fff;
+      overflow: hidden;
+    }
+    .fare-cockpit-step-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: max(34px, 2.1rem);
+      min-height: max(36px, 2.15rem);
+      padding: 0 6px;
+      border: none;
+      background: #f3f8f5;
+      color: #074f38;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .fare-cockpit-step-prev {
+      border-right: 1px solid #cce0d7;
+    }
+    .fare-cockpit-step-next {
+      border-left: 1px solid #cce0d7;
+    }
+    .fare-cockpit-step-btn:hover:not(:disabled) {
+      background: #e1f2e9;
+    }
+    .fare-cockpit-step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .fare-cockpit-step-btn:focus-visible {
+      outline: 2px solid #0b6e4f;
+      outline-offset: -2px;
+    }
+    .fare-cockpit-stepper .fare-cockpit-select {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: none;
+      border-radius: 0;
+      min-height: max(36px, 2.15rem);
+      padding: 4px 8px;
+      background: #fff;
+    }
+    .fare-cockpit-stepper .fare-cockpit-select:focus-visible {
+      outline: 2px solid #0b6e4f;
+      outline-offset: -2px;
+    }
+    .fare-pin-selected-btn {
+      min-height: max(38px, 2.25rem);
+      border-radius: 9px;
+      padding: 5px 11px;
+    }
+    @media (max-width: 640px), (pointer: coarse) {
+      .fare-catalog-open-pill {
+        min-height: max(32px, 1.9rem);
+        padding: 4px 10px;
+      }
+      .fare-pin-selected-btn {
+        min-height: max(38px, 2.25rem);
+        padding: 5px 10px;
+      }
+    }
 `;

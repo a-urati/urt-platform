@@ -336,4 +336,12 @@ export const RESULTS_CSS = `
       }
       .reachable-filter-status { min-height: max(38px, 2.2rem); }
     }
+
+    /* Phase C: Tap target floor */
+    @media (max-width: 640px), (pointer: coarse) {
+      .btn-active-line-only {
+        min-height: max(32px, 1.9rem);
+        padding: 4px 10px;
+      }
+    }
 `;

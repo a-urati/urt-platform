@@ -1155,11 +1155,32 @@ export const ROUTEMAP_SCRIPT = `
         if (otherLineOpts.length > 0) {
           optHtml.push('<optgroup label="他路線のみ（この路線0駅・' + otherLineOpts.length + '段階）">' + otherLineOpts.join('') + '</optgroup>');
         }
+        const __zaStr = String(selStyle || '');
+        const __zaPos = __zaStr.indexOf('--zone-accent');
+        const __zaColon = __zaPos >= 0 ? __zaStr.indexOf(':', __zaPos) : -1;
+        let __zaVal = '';
+        if (__zaColon >= 0) {
+          const __zaRest = __zaStr.slice(__zaColon + 1).trimStart();
+          let __zaEnd = __zaRest.length;
+          for (const __ch of [';', '"', "'"]) {
+            const __p = __zaRest.indexOf(__ch);
+            if (__p >= 0 && __p < __zaEnd) __zaEnd = __p;
+          }
+          __zaVal = __zaRest.slice(0, __zaEnd).trim();
+        }
+        const __zoneStepperStyle = __zaVal ? ' style="--zone-accent:' + __zaVal + ';"' : '';
+        const __zoneStateCls = (typeof selCls === 'string' && selCls.includes('is-active'))
+          ? ' is-active'
+          : ((typeof selCls === 'string' && selCls.includes('is-zero')) ? ' is-zero' : '');
         zoneBadgeHtml =
-          '<select id="sel-routemap-zone" class="' + selCls + '"' + selStyle +
-          ' aria-label="路線図に表示する運賃ゾーンを切り替え・解除" title="別の運賃ゾーンへ切替（先頭で解除）">' +
-            optHtml.join('') +
-          '</select>';
+          '<span class="routemap-zone-stepper' + __zoneStateCls + '"' + __zoneStepperStyle + '>' +
+            '<button type="button" class="routemap-zone-step-btn routemap-zone-step-prev" id="btn-routemap-zone-prev" aria-label="前の運賃ゾーンへ切替">‹</button>' +
+            '<select id="sel-routemap-zone" class="' + selCls + '"' + selStyle +
+            ' aria-label="路線図に表示する運賃ゾーンを切り替え・解除" title="別の運賃ゾーンへ切替（先頭で解除）">' +
+              optHtml.join('') +
+            '</select>' +
+            '<button type="button" class="routemap-zone-step-btn routemap-zone-step-next" id="btn-routemap-zone-next" aria-label="次の運賃ゾーンへ切替">›</button>' +
+          '</span>';
       }
 
       lineTitleBox.innerHTML =
@@ -1238,6 +1259,37 @@ export const ROUTEMAP_SCRIPT = `
 
       const zoneSelectEl = document.getElementById('sel-routemap-zone');
       if (zoneSelectEl) {
+        const zonePrevBtn = document.getElementById('btn-routemap-zone-prev');
+        const zoneNextBtn = document.getElementById('btn-routemap-zone-next');
+        const getZoneStepOpts = () => Array.from(zoneSelectEl.options).filter((o) => !o.disabled);
+        const syncZoneStepBtns = () => {
+          const opts = getZoneStepOpts();
+          const curIdx = opts.findIndex((o) => o.value === zoneSelectEl.value);
+          if (zonePrevBtn) {
+            const pOpt = curIdx > 0 ? opts[curIdx - 1] : null;
+            zonePrevBtn.disabled = !pOpt;
+            zonePrevBtn.title = pOpt ? ('前: ' + pOpt.textContent.trim()) : '先頭です';
+          }
+          if (zoneNextBtn) {
+            const nOpt = (curIdx >= 0 && curIdx < opts.length - 1) ? opts[curIdx + 1] : (curIdx < 0 && opts.length > 0 ? opts[0] : null);
+            zoneNextBtn.disabled = !nOpt;
+            zoneNextBtn.title = nOpt ? ('次: ' + nOpt.textContent.trim()) : '末尾です';
+          }
+        };
+        const stepZoneSelect = (delta) => {
+          const opts = getZoneStepOpts();
+          if (opts.length === 0) return;
+          const curIdx = opts.findIndex((o) => o.value === zoneSelectEl.value);
+          const nextIdx = curIdx < 0 ? (delta > 0 ? 0 : opts.length - 1) : curIdx + delta;
+          if (nextIdx < 0 || nextIdx >= opts.length) return;
+          zoneSelectEl.value = opts[nextIdx].value;
+          syncZoneStepBtns();
+          zoneSelectEl.dispatchEvent(new Event('change'));
+        };
+        syncZoneStepBtns();
+        zoneSelectEl.addEventListener('change', syncZoneStepBtns);
+        if (zonePrevBtn) zonePrevBtn.addEventListener('click', () => stepZoneSelect(-1));
+        if (zoneNextBtn) zoneNextBtn.addEventListener('click', () => stepZoneSelect(1));
         zoneSelectEl.addEventListener('change', () => {
           const raw = zoneSelectEl.value;
           if (!raw) {
@@ -1631,7 +1683,13 @@ export const ROUTEMAP_SCRIPT = `
         const savedCur = isSavedNearLine(curLine);
         curBtn.disabled = !curLine;
         curBtn.classList.toggle('saved', savedCur);
-        curBtn.textContent = savedCur ? '★ お気に入り済（解除）' : '＋ お気に入り';
+        const savedCurColor = typeof getLineColor === 'function' ? getLineColor(curLine) : '#0b6e4f';
+        curBtn.setAttribute('aria-pressed', savedCur ? 'true' : 'false');
+        if (savedCur && typeof renderTrainFaceIconHtml === 'function') {
+          curBtn.innerHTML = renderTrainFaceIconHtml(savedCurColor, '', 'fav') + '<span>お気に入り中</span>';
+        } else {
+          curBtn.textContent = savedCur ? 'お気に入り中' : '＋ お気に入り';
+        }
         curBtn.title = curLine
           ? (savedCur ? (curLine + ' をお気に入り路線から削除') : (curLine + ' をお気に入り路線に登録'))
           : '路線を選択してください';
@@ -1712,7 +1770,7 @@ export const ROUTEMAP_SCRIPT = `
         : '';
 
       bar.innerHTML =
-        '<span class="routemap-saved-label">★ お気に入り路線' + (savedList.length > 0 ? '（' + savedList.length + '）' : '') + ':</span>' +
+        '<span class="routemap-saved-label">' + (typeof renderTrainFaceIconHtml === 'function' ? renderTrainFaceIconHtml('#b45309', '', 'fav') : '') + 'お気に入り路線' + (savedList.length > 0 ? '（' + savedList.length + '）' : '') + ':</span>' +
         sortToolbarHtml +
         '<div class="routemap-saved-chips">' + chipsHtml + '</div>' +
         '<div class="routemap-saved-add">' +
@@ -1777,13 +1835,13 @@ export const ROUTEMAP_SCRIPT = `
             const isAct = c.lineName === AppState.activeRouteLine;
             const isSav = isSavedNearLine(c.lineName);
             const dotColor = isAct ? getContrastTextColor(color) : color;
-            return '<span class="routemap-near-item' + (isAct ? ' active' : '') + '">' +
+            return '<span class="routemap-near-item' + (isAct ? ' active' : '') + (isSav ? ' is-fav' : '') + '">' +
               '<button type="button" class="routemap-near-chip' + (isAct ? ' active' : '') + '" data-line-name="' + escapeHtml(c.lineName) + '">' +
                 '<span class="line-dot" style="background:' + dotColor + '"></span>' +
                 '<span>' + escapeHtml(shortLineName(c.lineName)) + '</span>' +
                 '<span class="routemap-near-sub">(' + escapeHtml(sub) + ')</span>' +
               '</button>' +
-              '<button type="button" class="routemap-near-save' + (isSav ? ' saved' : '') + '" data-near-save="' + escapeHtml(c.lineName) + '" title="' + (isSav ? 'お気に入り路線から解除' : 'お気に入り路線に登録') + '">' + (isSav ? '★' : '＋') + '</button>' +
+              '<button type="button" class="routemap-near-save' + (isSav ? ' saved' : '') + '" data-near-save="' + escapeHtml(c.lineName) + '" aria-label="' + (isSav ? escapeHtml(c.lineName) + 'をお気に入り路線から解除' : escapeHtml(c.lineName) + 'をお気に入り路線に登録') + '" title="' + (isSav ? 'お気に入り路線から解除' : 'お気に入り路線に登録') + '">' + (isSav ? (typeof renderTrainFaceIconHtml === 'function' ? renderTrainFaceIconHtml(getLineColor(c.lineName), '', 'fav') : '済') : '＋') + '</button>' +
             '</span>';
           }).join('') +
         '</div>' +
