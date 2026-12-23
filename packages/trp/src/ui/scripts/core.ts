@@ -52,10 +52,21 @@ export const CORE_SCRIPT = `
       return idx > 0 ? s.slice(0, idx) : s;
     }
 
-    function renderTrainFaceIconHtml(lineColor, extraClass) {
+    function renderTrainFaceIconHtml(lineColor, extraClass, variant) {
       const raw = String(lineColor || '').trim();
       const safeColor = (/^#[0-9a-fA-F]{3,8}$/.test(raw) || raw.startsWith('var(')) ? raw : '#0b6e4f';
       const cls = extraClass ? ('train-face-icon ' + extraClass) : 'train-face-icon';
+      if (variant === 'fav') {
+        return '<svg class="' + cls + ' is-fav" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+          '<rect x="2" y="2" width="20" height="18" rx="4" fill="#fffdf5" stroke="#475569" stroke-width="1.6"/>' +
+          '<rect x="5" y="4.5" width="14" height="4.8" rx="1.3" fill="#334155"/>' +
+          '<rect x="2.8" y="10.5" width="18.4" height="2.8" fill="' + safeColor + '" stroke="rgba(15,23,42,0.16)" stroke-width="0.4"/>' +
+          '<circle cx="5.8" cy="16.9" r="1.05" fill="#64748b"/>' +
+          '<circle cx="18.2" cy="16.9" r="1.05" fill="#64748b"/>' +
+          '<circle cx="12" cy="16.7" r="2.7" fill="#f59e0b" stroke="#92400e" stroke-width="0.55"/>' +
+          '<path d="M12 15.1L13.4 16.7L12 18.3L10.6 16.7Z" fill="#fffbeb"/>' +
+        '</svg>';
+      }
       return '<svg class="' + cls + '" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
         '<rect x="2" y="2" width="20" height="18" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>' +
         '<rect x="5" y="4.8" width="14" height="5.5" rx="1.4" fill="#1e293b"/>' +

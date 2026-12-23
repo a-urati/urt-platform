@@ -327,32 +327,65 @@ export const MODAL_CSS = `
     .kana-priority-title {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px 4px;
       flex-wrap: wrap;
     }
-    .kana-priority-tag.is-active-line {
+    .kana-priority-legend {
       display: inline-flex;
       align-items: center;
       gap: 3px;
+      white-space: nowrap;
+    }
+    .kana-priority-sep {
+      color: #64748b;
+      font-weight: 600;
+    }
+    .kana-priority-tag.is-active-line,
+    .kana-priority-tag.is-fav-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .kana-priority-tag.is-active-line {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #a7f3d0;
+    }
+    .kana-priority-tag.is-fav-line {
+      background: #f6f3ea;
+      color: #524630;
+      border: 1px solid #ded5bd;
     }
     .ac-section-badge.is-rm {
       display: inline-flex;
       align-items: center;
       gap: 3px;
+      padding: 1px 6px;
+      background: #0b6e4f;
+      color: #fff;
+    }
+    .ac-section-badge.is-fav {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      background: #f6f3ea;
+      color: #524630;
+      border: 1px solid #ded5bd;
     }
     .kana-swipe-nav {
       container-type: inline-size;
-      padding: 5px 7px;
+      padding: 5px 6px;
       margin-bottom: 7px;
-      border-radius: 9px;
-      background: #eef6f2;
+      border-radius: 10px;
+      background: #f2f7f4;
       border: 1px solid #d5e5dd;
     }
     .kana-swipe-nav-grid {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       grid-template-areas: "prev status next";
-      align-items: center;
+      align-items: stretch;
       gap: 6px;
     }
     .kana-step-btn {
@@ -377,14 +410,20 @@ export const MODAL_CSS = `
     .kana-step-btn:hover { background: #e8f5ee; border-color: var(--primary); }
     .kana-swipe-status {
       grid-area: status;
-      justify-self: center;
-      display: inline-flex;
+      justify-self: stretch;
+      display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 2px 6px;
+      gap: 2px 4px;
+      min-height: max(32px, 1.9rem);
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #e7f4ee 0%, #dceee5 100%);
+      border: 1px solid #b5d8c6;
+      border-bottom: 2.5px solid var(--primary);
       font-size: 0.78rem;
-      color: #1e293b;
+      color: #163024;
       text-align: center;
       min-width: 0;
       max-width: 100%;
@@ -392,34 +431,39 @@ export const MODAL_CSS = `
     .kana-swipe-status-main {
       display: inline-flex;
       align-items: baseline;
-      gap: 2px;
+      gap: 1px;
       white-space: nowrap;
     }
     .kana-swipe-status strong { font-weight: 800; color: var(--primary-dark); }
-    .kana-swipe-status small { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+    .kana-swipe-status small { font-size: 0.7rem; color: #3d5a4c; font-weight: 600; }
     .kana-swipe-hint {
       display: none;
-      font-size: 0.65rem;
+      font-size: 0.62rem;
       font-weight: 700;
-      color: #475569;
-      background: #fff;
-      border: 1px solid #cbd5e1;
+      color: #2f5544;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #b9d4c6;
       border-radius: 999px;
-      padding: 1px 6px;
+      padding: 0 5px;
+      line-height: 1.45;
       white-space: nowrap;
     }
-    @container (max-width: 18.8rem) {
+    @container (max-width: 15.6rem) {
       .kana-swipe-nav-grid {
         grid-template-columns: 1fr 1fr;
         grid-template-areas:
           "prev next"
           "status status";
-        gap: 5px 8px;
+        gap: 5px 7px;
+      }
+      .kana-step-prev,
+      .kana-step-next {
+        justify-self: stretch;
+        width: 100%;
       }
       .kana-swipe-nav-grid .kana-swipe-status {
         width: 100%;
-        padding-top: 4px;
-        border-top: 1px dashed #c8dfd4;
+        padding: 4px 10px;
       }
     }
     @keyframes kanaSlideNext {
@@ -441,8 +485,11 @@ export const MODAL_CSS = `
       .kana-swipe-body { touch-action: pan-y; }
       .kana-step-btn {
         min-height: max(36px, 2rem);
-        padding: 5px 12px;
-        font-size: 0.82rem;
+        padding: 4px 10px;
+        font-size: 0.8rem;
+      }
+      .kana-swipe-status {
+        min-height: max(36px, 2rem);
       }
     }
 `;

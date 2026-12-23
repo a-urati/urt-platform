@@ -288,7 +288,7 @@ export const STATION_PICKER_SCRIPT = `
               const lns = getStationLines({ station_id: st.id });
               if (lns.includes(favLn) && !seenPrio.has(st.id)) {
                 seenPrio.add(st.id);
-                priorityItems.push({ st, tag: '★ ' + shortLineName(favLn), isActiveLine: false });
+                priorityItems.push({ st, tag: shortLineName(favLn), lineColor: getLineColor(favLn), isActiveLine: false });
               }
             }
           }
@@ -303,19 +303,35 @@ export const STATION_PICKER_SCRIPT = `
                   (state.priorityExpanded ? '折りたたむ ▴' : 'ほか ' + (priorityItems.length - KANA_PRIORITY_LIMIT) + ' 駅を表示 ▾') +
                 '</button>'
               : '';
-            const prioLineColor = prio.activeLine ? getLineColor(prio.activeLine) : '#0b6e4f';
+            const hasActivePrio = priorityItems.some((item) => item.isActiveLine);
+            const firstFavItem = priorityItems.find((item) => !item.isActiveLine);
+            const hasFavPrio = Boolean(firstFavItem);
+            const prioActiveColor = prio.activeLine ? getLineColor(prio.activeLine) : '#0b6e4f';
+            const prioFavColor = firstFavItem ? firstFavItem.lineColor : '#b45309';
+            let prioTitleInner = '';
+            if (hasActivePrio && hasFavPrio) {
+              prioTitleInner =
+                '<span class="kana-priority-legend">' + renderTrainFaceIconHtml(prioActiveColor) + '表示中</span>' +
+                '<span class="kana-priority-sep">・</span>' +
+                '<span class="kana-priority-legend">' + renderTrainFaceIconHtml(prioFavColor, '', 'fav') + 'お気に入り</span>' +
+                '<span>（' + priorityItems.length + '駅）</span>';
+            } else if (hasActivePrio) {
+              prioTitleInner = renderTrainFaceIconHtml(prioActiveColor) + '<span>表示中路線（' + priorityItems.length + '駅）</span>';
+            } else {
+              prioTitleInner = renderTrainFaceIconHtml(prioFavColor, '', 'fav') + '<span>お気に入り路線（' + priorityItems.length + '駅）</span>';
+            }
             priorityHtml =
               '<div class="kana-priority-box">' +
                 '<div class="kana-priority-head">' +
-                  '<span class="kana-priority-title">' + renderTrainFaceIconHtml(prioLineColor) + '<span>表示中・★ お気に入り路線（' + priorityItems.length + '駅）</span></span>' +
+                  '<span class="kana-priority-title">' + prioTitleInner + '</span>' +
                   moreBtnHtml +
                 '</div>' +
                 '<div class="kana-priority-list">' +
                   shown.map((item) => {
-                    const tagCls = 'kana-priority-tag' + (item.isActiveLine ? ' is-active-line' : '');
+                    const tagCls = 'kana-priority-tag' + (item.isActiveLine ? ' is-active-line' : ' is-fav-line');
                     const tagInner = item.isActiveLine
                       ? (renderTrainFaceIconHtml(item.lineColor) + escapeHtml(item.tag))
-                      : escapeHtml(item.tag);
+                      : (renderTrainFaceIconHtml(item.lineColor, '', 'fav') + escapeHtml(item.tag));
                     return renderKanaStationBtn(item.st, '<span class="' + tagCls + '">' + tagInner + '</span>');
                   }).join('') +
                 '</div>' +
@@ -338,7 +354,7 @@ export const STATION_PICKER_SCRIPT = `
             const isCap = classifyRouteArea(lineName) === 'CAPITAL';
             const badgeHtml = isActiveRm
               ? ' <span class="ac-section-badge is-rm">' + renderTrainFaceIconHtml(dotColor) + '<span>表示中</span></span>'
-              : (isFavLn ? ' <span class="ac-section-badge is-fav">★ お気に入り</span>' : (isCap ? ' <span class="ac-section-badge">首都圏</span>' : ''));
+              : (isFavLn ? ' <span class="ac-section-badge is-fav">' + renderTrainFaceIconHtml(dotColor, '', 'fav') + '<span>お気に入り</span></span>' : (isCap ? ' <span class="ac-section-badge">首都圏</span>' : ''));
             return '<div class="kana-line-group">' +
               '<div class="kana-line-group-head">' +
                 '<span class="ac-section-head-left"><span class="line-dot" style="background:' + dotColor + '"></span>' + escapeHtml(lineName) + badgeHtml + '</span>' +

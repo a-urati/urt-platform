@@ -162,17 +162,17 @@ export const RESULTS_CSS = `
     /* Reachable line filter swipe & step nav */
     .reachable-filter-nav {
       container-type: inline-size;
-      padding: 5px 8px;
+      padding: 5px 6px;
       margin-bottom: 8px;
-      border-radius: 9px;
-      background: #eef6f2;
+      border-radius: 10px;
+      background: #f2f7f4;
       border: 1px solid #d5e5dd;
     }
     .reachable-filter-nav-grid {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       grid-template-areas: "prev status next";
-      align-items: center;
+      align-items: stretch;
       gap: 6px;
     }
     .reachable-step-btn {
@@ -197,14 +197,20 @@ export const RESULTS_CSS = `
     .reachable-step-btn:hover { background: #e8f5ee; border-color: var(--primary); }
     .reachable-filter-status {
       grid-area: status;
-      justify-self: center;
-      display: inline-flex;
+      justify-self: stretch;
+      display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
       gap: 2px 5px;
+      min-height: max(32px, 1.9rem);
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #e7f4ee 0%, #dceee5 100%);
+      border: 1px solid #b5d8c6;
+      border-bottom: 2.5px solid var(--primary);
       font-size: 0.78rem;
-      color: #1e293b;
+      color: #163024;
       text-align: center;
       min-width: 0;
       max-width: 100%;
@@ -214,30 +220,35 @@ export const RESULTS_CSS = `
       color: var(--primary-dark);
       overflow-wrap: anywhere;
     }
-    .reachable-filter-status small { font-size: 0.7rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .reachable-filter-status small { font-size: 0.7rem; color: #3d5a4c; font-weight: 600; white-space: nowrap; }
     .reachable-swipe-hint {
       display: none;
-      font-size: 0.65rem;
+      font-size: 0.62rem;
       font-weight: 700;
-      color: #475569;
-      background: #fff;
-      border: 1px solid #cbd5e1;
+      color: #2f5544;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #b9d4c6;
       border-radius: 999px;
-      padding: 1px 6px;
+      padding: 0 5px;
+      line-height: 1.45;
       white-space: nowrap;
     }
-    @container (max-width: 18.8rem) {
+    @container (max-width: 17.5rem) {
       .reachable-filter-nav-grid {
         grid-template-columns: 1fr 1fr;
         grid-template-areas:
           "prev next"
           "status status";
-        gap: 5px 8px;
+        gap: 5px 7px;
+      }
+      .reachable-step-prev,
+      .reachable-step-next {
+        justify-self: stretch;
+        width: 100%;
       }
       .reachable-filter-nav-grid .reachable-filter-status {
         width: 100%;
-        padding-top: 4px;
-        border-top: 1px dashed #c8dfd4;
+        padding: 4px 10px;
       }
     }
     @keyframes reachableSlideNext {
@@ -259,8 +270,11 @@ export const RESULTS_CSS = `
       .reachable-swipe-region { touch-action: pan-y; }
       .reachable-step-btn {
         min-height: max(36px, 2rem);
-        padding: 5px 12px;
-        font-size: 0.82rem;
+        padding: 4px 10px;
+        font-size: 0.8rem;
+      }
+      .reachable-filter-status {
+        min-height: max(36px, 2rem);
       }
     }
 `;
