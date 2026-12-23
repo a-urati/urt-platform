@@ -171,6 +171,110 @@ export const SEARCH_RESULTS_SCRIPT = `
     }
 
 
+    let reachableFilterSlideDir = 0;
+
+    function stepReachableLineFilter(box, delta) {
+      const order = box && Array.isArray(box._reachableFilterOrder) ? box._reachableFilterOrder : [];
+      if (order.length <= 1) return;
+      const curIdx = order.findIndex((item) => item.key === AppState.selectedLineFilter);
+      const baseIdx = curIdx >= 0 ? curIdx : 0;
+      const nextIdx = (baseIdx + (delta >= 0 ? 1 : -1) + order.length) % order.length;
+      const nextItem = order[nextIdx];
+      if (!nextItem) return;
+      AppState.reachableActiveLineOnly = false;
+      AppState.selectedLineFilter = nextItem.key;
+      reachableFilterSlideDir = delta >= 0 ? 1 : -1;
+      renderReachableResults();
+      const navEl = box.querySelector('.reachable-filter-nav');
+      if (navEl) {
+        const rect = navEl.getBoundingClientRect();
+        if (rect.top < 8) {
+          navEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+        }
+      }
+    }
+
+    function bindReachableSwipe(box) {
+      if (!box || box.dataset.reachableSwipeBound === '1') return;
+      box.dataset.reachableSwipeBound = '1';
+      let lastSwipeAt = 0;
+      const sw = {
+        active: false,
+        cancelled: false,
+        startX: 0,
+        startY: 0,
+        lastX: 0,
+        lastY: 0,
+        startTime: 0
+      };
+
+      box.addEventListener('click', (ev) => {
+        if (Date.now() - lastSwipeAt < 320) {
+          ev.preventDefault();
+          ev.stopPropagation();
+        }
+      }, true);
+
+      box.addEventListener('touchstart', (ev) => {
+        sw.active = false;
+        sw.cancelled = false;
+        if (AppState.currentTab !== 'reachable') return;
+        const order = box._reachableFilterOrder;
+        if (!Array.isArray(order) || order.length <= 1) return;
+        if (!ev.touches || ev.touches.length !== 1) return;
+        const target = ev.target && ev.target.closest ? ev.target : null;
+        if (!target || !target.closest('#reachable-swipe-region')) return;
+        const t = ev.touches[0];
+        const vw = window.innerWidth || document.documentElement.clientWidth || 375;
+        if (t.clientX < 28 || t.clientX > vw - 28) return;
+        sw.active = true;
+        sw.startX = t.clientX;
+        sw.startY = t.clientY;
+        sw.lastX = t.clientX;
+        sw.lastY = t.clientY;
+        sw.startTime = Date.now();
+      }, { passive: true });
+
+      box.addEventListener('touchmove', (ev) => {
+        if (!sw.active || sw.cancelled) return;
+        if (!ev.touches || ev.touches.length !== 1) {
+          sw.cancelled = true;
+          return;
+        }
+        const t = ev.touches[0];
+        sw.lastX = t.clientX;
+        sw.lastY = t.clientY;
+        const dx = Math.abs(t.clientX - sw.startX);
+        const dy = Math.abs(t.clientY - sw.startY);
+        if (dy > 24 && dy > dx) {
+          sw.cancelled = true;
+        }
+      }, { passive: true });
+
+      box.addEventListener('touchend', (ev) => {
+        if (!sw.active || sw.cancelled) {
+          sw.active = false;
+          return;
+        }
+        sw.active = false;
+        const t = ev.changedTouches && ev.changedTouches[0];
+        const endX = t ? t.clientX : sw.lastX;
+        const endY = t ? t.clientY : sw.lastY;
+        const dx = endX - sw.startX;
+        const dy = endY - sw.startY;
+        const dt = Date.now() - sw.startTime;
+        if (Math.abs(dx) >= 56 && Math.abs(dx) >= Math.abs(dy) * 1.8 && dt <= 700) {
+          lastSwipeAt = Date.now();
+          stepReachableLineFilter(box, dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      box.addEventListener('touchcancel', () => {
+        sw.active = false;
+        sw.cancelled = false;
+      }, { passive: true });
+    }
+
     function renderReachableResults() {
       const box = document.getElementById('results');
       box.classList.remove('hidden');
@@ -243,6 +347,8 @@ export const SEARCH_RESULTS_SCRIPT = `
         '</div>';
 
       let filterHtml = '';
+      let filterNavHtml = '';
+      const filterOrder = [];
       if (lineCounts.size > 1) {
         const sortedLineChips = Array.from(lineCounts.entries()).sort((a, b) => {
           const hopA = shortLineMinHop.has(a[0]) ? shortLineMinHop.get(a[0]) : 99;
@@ -253,10 +359,12 @@ export const SEARCH_RESULTS_SCRIPT = `
           if (capA !== capB) return capA - capB;
           return b[1] - a[1] || a[0].localeCompare(b[0], 'ja');
         });
+        filterOrder.push({ key: 'ALL', label: '全路線', count: baseStations.length });
         const chips = [
           '<span class="chip chip-line' + (AppState.selectedLineFilter === 'ALL' ? ' active' : '') + '" data-line="ALL">全路線 (' + baseStations.length + ')</span>'
         ];
         for (const [ln, cnt] of sortedLineChips) {
+          filterOrder.push({ key: ln, label: ln, count: cnt });
           const dotColor = getLineColor(ln);
           chips.push(
             '<span class="chip chip-line' + (AppState.selectedLineFilter === ln ? ' active' : '') + '" data-line="' + escapeHtml(ln) + '">' +
@@ -264,6 +372,25 @@ export const SEARCH_RESULTS_SCRIPT = `
           );
         }
         filterHtml = '<div class="chips" id="result-line-chips" style="margin-bottom:10px">' + chips.join('') + '</div>';
+
+        const curIdx = Math.max(0, filterOrder.findIndex((item) => item.key === AppState.selectedLineFilter));
+        const curItem = filterOrder[curIdx] || filterOrder[0];
+        const prevItem = filterOrder[(curIdx - 1 + filterOrder.length) % filterOrder.length];
+        const nextItem = filterOrder[(curIdx + 1) % filterOrder.length];
+        const dotHtml = curItem.key !== 'ALL'
+          ? '<span class="line-dot" style="background:' + getLineColor(curItem.key) + '"></span>'
+          : '';
+        filterNavHtml =
+          '<div class="reachable-filter-nav" role="group" aria-label="検索結果の路線フィルタを前後に切り替え">' +
+            '<button type="button" class="reachable-step-btn" data-reachable-line-step="-1" title="前: ' + escapeHtml(prevItem.label) + '（' + prevItem.count + '駅）" aria-label="前の路線（' + escapeHtml(prevItem.label) + '）へ">‹ 前</button>' +
+            '<span class="reachable-filter-status">' +
+              dotHtml +
+              '<strong>' + escapeHtml(curItem.label) + '</strong>' +
+              '<small>（' + (curIdx + 1) + '/' + filterOrder.length + ' · ' + curItem.count + '駅）</small>' +
+              '<span class="reachable-swipe-hint">⇄ 左右スワイプ</span>' +
+            '</span>' +
+            '<button type="button" class="reachable-step-btn" data-reachable-line-step="1" title="次: ' + escapeHtml(nextItem.label) + '（' + nextItem.count + '駅）" aria-label="次の路線（' + escapeHtml(nextItem.label) + '）へ">次 ›</button>' +
+          '</div>';
       }
 
       const renderStationItem = (s, groupLineName, groupLineColor, orderMap, fromOrd) => {

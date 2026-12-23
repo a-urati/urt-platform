@@ -317,6 +317,23 @@ export const FARES_SCRIPT = `
       const controls = document.createElement('div');
       controls.className = 'fare-cockpit-controls';
 
+      const stepper = document.createElement('div');
+      stepper.className = 'fare-cockpit-stepper';
+
+      const prevFareBtn = document.createElement('button');
+      prevFareBtn.type = 'button';
+      prevFareBtn.id = 'r-fare-prev-btn';
+      prevFareBtn.className = 'fare-step-btn';
+      prevFareBtn.textContent = '‹';
+      prevFareBtn.addEventListener('click', () => stepReachableFare(-1));
+
+      const nextFareBtn = document.createElement('button');
+      nextFareBtn.type = 'button';
+      nextFareBtn.id = 'r-fare-next-btn';
+      nextFareBtn.className = 'fare-step-btn';
+      nextFareBtn.textContent = '›';
+      nextFareBtn.addEventListener('click', () => stepReachableFare(1));
+
       const jumpSelect = document.createElement('select');
       jumpSelect.id = 'r-fare-jump-select';
       jumpSelect.className = 'fare-cockpit-select';
@@ -377,7 +394,10 @@ export const FARES_SCRIPT = `
           updateSelectedFareBanner();
         }
       });
-      controls.appendChild(jumpSelect);
+      stepper.appendChild(prevFareBtn);
+      stepper.appendChild(jumpSelect);
+      stepper.appendChild(nextFareBtn);
+      controls.appendChild(stepper);
 
       const pinSelBtn = document.createElement('button');
       pinSelBtn.type = 'button';
@@ -538,6 +558,69 @@ export const FARES_SCRIPT = `
     }
 
 
+    function getReachableStepFareList() {
+      const seen = new Set();
+      const out = [];
+      for (const r of (AppState.loadedReachableFares || [])) {
+        const f = Number(r.ic_fare);
+        const cnt = Number(r.station_count) || 0;
+        if (cnt > 0 && Number.isFinite(f) && isShortDistanceFare(f) && !seen.has(f)) {
+          seen.add(f);
+          out.push(f);
+        }
+      }
+      out.sort((a, b) => a - b);
+      return out;
+    }
+
+    function findAdjacentReachableFare(curFare, delta) {
+      const list = getReachableStepFareList();
+      if (list.length === 0) return null;
+      const cur = Number(curFare);
+      if (!Number.isFinite(cur) || cur <= 0) {
+        return delta >= 0 ? list[0] : null;
+      }
+      if (delta < 0) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          if (list[i] < cur) return list[i];
+        }
+        return null;
+      }
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] > cur) return list[i];
+      }
+      return null;
+    }
+
+    function updateFareStepButtons() {
+      const prevBtn = document.getElementById('r-fare-prev-btn');
+      const nextBtn = document.getElementById('r-fare-next-btn');
+      if (!prevBtn && !nextBtn) return;
+      const curFare = Number(AppState.cockpitDraftFare || AppState.selectedReachableFare);
+      const prevFare = findAdjacentReachableFare(curFare, -1);
+      const nextFare = findAdjacentReachableFare(curFare, 1);
+      if (prevBtn) {
+        prevBtn.disabled = prevFare == null;
+        const lbl = prevFare != null ? ('前の運賃（IC ' + prevFare + '円）へ') : 'これより安い運賃はありません';
+        prevBtn.title = lbl;
+        prevBtn.setAttribute('aria-label', lbl);
+      }
+      if (nextBtn) {
+        nextBtn.disabled = nextFare == null;
+        const lbl = nextFare != null ? ('次の運賃（IC ' + nextFare + '円）へ') : 'これより高い運賃はありません';
+        nextBtn.title = lbl;
+        nextBtn.setAttribute('aria-label', lbl);
+      }
+    }
+
+    function stepReachableFare(delta) {
+      const curFare = Number(AppState.cockpitDraftFare || AppState.selectedReachableFare);
+      const targetFare = findAdjacentReachableFare(curFare, delta);
+      if (targetFare == null) return;
+      AppState.cockpitDraftFare = null;
+      selectAndSearchReachableFare(targetFare);
+    }
+
     function updateSelectedFareBanner() {
       const statusEl = document.getElementById('r-fare-status');
       const fare = AppState.selectedReachableFare;
@@ -590,6 +673,7 @@ export const FARES_SCRIPT = `
       }
 
       updatePinSelectedButton();
+      updateFareStepButtons();
     }
 
     function selectAndSearchReachableFare(fareVal) {

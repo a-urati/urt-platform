@@ -539,4 +539,50 @@ export const FARES_CSS = `
       opacity: 1;
     }
 
+
+    /* Cockpit fare step buttons */
+    .fare-cockpit-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 11rem;
+      min-width: min(100%, 10rem);
+      max-width: 100%;
+    }
+    .fare-cockpit-stepper .fare-cockpit-select {
+      flex: 1 1 6rem;
+      min-width: 0;
+    }
+    .fare-step-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: max(32px, 1.9rem);
+      min-height: max(32px, 1.9rem);
+      padding: 0 0.45rem;
+      border-radius: 7px;
+      border: 1.5px solid #0b6e4f;
+      background: #fff;
+      color: #0b6e4f;
+      font-size: 0.96rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .fare-step-btn:hover:not(:disabled) {
+      background: #e8f5ee;
+    }
+    .fare-step-btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+      border-color: #cbd5e1;
+      color: #94a3b8;
+    }
+    @media (max-width: 640px) {
+      .fare-step-btn {
+        min-width: max(36px, 2rem);
+        min-height: max(36px, 2rem);
+      }
+    }
 `;

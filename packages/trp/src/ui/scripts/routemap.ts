@@ -98,6 +98,16 @@ export const ROUTEMAP_SCRIPT = `
           tabsBtn.dataset.bound = '1';
           tabsBtn.addEventListener('click', () => setRouteLineTabsOpen(!AppState.routeLineTabsOpen));
         }
+        const prevLineBtn = document.getElementById('btn-routemap-line-prev');
+        if (prevLineBtn && !prevLineBtn.dataset.bound) {
+          prevLineBtn.dataset.bound = '1';
+          prevLineBtn.addEventListener('click', () => stepRouteLine(-1));
+        }
+        const nextLineBtn = document.getElementById('btn-routemap-line-next');
+        if (nextLineBtn && !nextLineBtn.dataset.bound) {
+          nextLineBtn.dataset.bound = '1';
+          nextLineBtn.addEventListener('click', () => stepRouteLine(1));
+        }
       };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindCollapse);
       else bindCollapse();
@@ -575,6 +585,21 @@ export const ROUTEMAP_SCRIPT = `
     }
 
 
+    function stepRouteLine(delta) {
+      const list = Array.isArray(AppState.routeLineStepList) ? AppState.routeLineStepList : [];
+      if (list.length === 0) return;
+      const curIdx = list.indexOf(AppState.activeRouteLine);
+      let nextLine = null;
+      if (curIdx < 0) {
+        nextLine = delta >= 0 ? list[0] : list[list.length - 1];
+      } else if (list.length > 1) {
+        nextLine = list[(curIdx + (delta >= 0 ? 1 : -1) + list.length) % list.length];
+      }
+      if (nextLine && nextLine !== AppState.activeRouteLine) {
+        activateRouteLine(nextLine, true);
+      }
+    }
+
     function renderRouteMap(shouldScroll, focusSelector) {
       const lineTabsBox = document.getElementById('routemap-line-tabs');
       const lineTitleBox = document.getElementById('routemap-current-line-title');
@@ -667,6 +692,76 @@ export const ROUTEMAP_SCRIPT = `
           '<span class="line-dot" style="background:' + lineColor + ';width:10px;height:10px;"></span>' +
           '<span>' + escapeHtml(currentLine.line_name) + '</span>' +
           pickerMetaHtml;
+      }
+
+      {
+        const allDisplayLines = capitalLines.map((l) => l.line_name);
+        for (const meta of ROUTE_AREA_META) {
+          for (const l of (areaBuckets[meta.key] || [])) {
+            allDisplayLines.push(l.line_name);
+          }
+        }
+        let stepLines = allDisplayLines;
+        let stepScopeLabel = '全路線';
+        if (hitSummary && overlayFare != null) {
+          const originLineSet = fromEntry && typeof getStationLines === 'function'
+            ? new Set(getStationLines({ station_id: fromEntry.id }))
+            : new Set();
+          const savedLineSet = new Set(
+            typeof SavedNearLinesFav !== 'undefined' && SavedNearLinesFav.getItems
+              ? SavedNearLinesFav.getItems()
+              : []
+          );
+          const hitEntries = [];
+          for (const lineObj of StationRegistry.lines) {
+            const ln = lineObj.line_name;
+            const cnt = hitSummary.byLine.get(ln) || 0;
+            if (cnt > 0) {
+              hitEntries.push({
+                ln,
+                cnt,
+                isOrigin: originLineSet.has(ln),
+                isSaved: savedLineSet.has(ln),
+                capOrder: capitalLineRank(ln)
+              });
+            }
+          }
+          hitEntries.sort((a, b) => {
+            if (a.isOrigin !== b.isOrigin) return a.isOrigin ? -1 : 1;
+            if (a.isSaved !== b.isSaved) return a.isSaved ? -1 : 1;
+            if (b.cnt !== a.cnt) return b.cnt - a.cnt;
+            if (a.capOrder !== b.capOrder) return a.capOrder - b.capOrder;
+            return a.ln.localeCompare(b.ln, 'ja');
+          });
+          const hitLineNames = hitEntries.map((x) => x.ln);
+          if (hitLineNames.length >= 2 || (hitLineNames.length === 1 && hitLineNames[0] !== currentLine.line_name)) {
+            stepLines = hitLineNames;
+            stepScopeLabel = overlayFare + '円該当路線';
+          }
+        }
+        AppState.routeLineStepList = stepLines;
+        const curStepIdx = stepLines.indexOf(currentLine.line_name);
+        const canStep = stepLines.length > 1 || (stepLines.length === 1 && curStepIdx < 0);
+        const prevTarget = canStep
+          ? (curStepIdx < 0 ? stepLines[stepLines.length - 1] : stepLines[(curStepIdx - 1 + stepLines.length) % stepLines.length])
+          : '';
+        const nextTarget = canStep
+          ? (curStepIdx < 0 ? stepLines[0] : stepLines[(curStepIdx + 1) % stepLines.length])
+          : '';
+        const prevLineBtn = document.getElementById('btn-routemap-line-prev');
+        const nextLineBtn = document.getElementById('btn-routemap-line-next');
+        if (prevLineBtn) {
+          prevLineBtn.disabled = !canStep;
+          const lbl = prevTarget ? ('前の' + stepScopeLabel + '（' + prevTarget + '）へ') : '切り替え可能な路線がありません';
+          prevLineBtn.title = lbl;
+          prevLineBtn.setAttribute('aria-label', lbl);
+        }
+        if (nextLineBtn) {
+          nextLineBtn.disabled = !canStep;
+          const lbl = nextTarget ? ('次の' + stepScopeLabel + '（' + nextTarget + '）へ') : '切り替え可能な路線がありません';
+          nextLineBtn.title = lbl;
+          nextLineBtn.setAttribute('aria-label', lbl);
+        }
       }
 
       const panelEl = document.getElementById('routemap-panel');

@@ -143,6 +143,10 @@ export const APP_BODY_HTML = `
         <div class="routemap-line-picker-bar" id="routemap-line-picker-bar">
           <div class="routemap-line-picker-cur" id="routemap-line-picker-cur">路線を読み込み中...</div>
           <div class="routemap-line-picker-actions">
+            <span class="routemap-line-step-group" role="group" aria-label="前後の路線に切り替え">
+              <button type="button" class="routemap-line-step-btn" id="btn-routemap-line-prev" aria-label="前の路線へ" title="前の路線へ">‹</button>
+              <button type="button" class="routemap-line-step-btn" id="btn-routemap-line-next" aria-label="次の路線へ" title="次の路線へ">›</button>
+            </span>
             <button type="button" class="routemap-save-line-btn" id="btn-routemap-save-line" title="表示中の路線をお気に入り路線に登録／解除">＋ お気に入り</button>
             <button type="button" class="routemap-tabs-toggle" id="btn-routemap-tabs-toggle" aria-expanded="false" aria-controls="routemap-line-tabs">路線を切替 ▾</button>
           </div>

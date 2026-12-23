@@ -158,4 +158,83 @@ export const RESULTS_CSS = `
     .split-dirty-btn:hover { background: #b45309; border-color: #b45309; }
     .reachable-pull-note { font-size: 0.7rem; color: var(--muted); padding: 0 2px; margin-top: -4px; }
 
+
+    /* Reachable line filter swipe & step nav */
+    .reachable-filter-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      margin-bottom: 8px;
+      border-radius: 9px;
+      background: #eef6f2;
+      border: 1px solid #d5e5dd;
+    }
+    .reachable-step-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: max(32px, 1.9rem);
+      padding: 4px 10px;
+      border: 1px solid #86c5a8;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--primary-dark);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .reachable-step-btn:hover { background: #e8f5ee; border-color: var(--primary); }
+    .reachable-filter-status {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 3px 5px;
+      font-size: 0.78rem;
+      color: #1e293b;
+      text-align: center;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .reachable-filter-status strong { font-weight: 800; color: var(--primary-dark); }
+    .reachable-filter-status small { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+    .reachable-swipe-hint {
+      display: none;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #475569;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 1px 6px;
+    }
+    @keyframes reachableSlideNext {
+      from { opacity: 0.35; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes reachableSlidePrev {
+      from { opacity: 0.35; transform: translateX(-18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .reachable-swipe-region.is-slide-next { animation: reachableSlideNext 0.16s ease-out; }
+    .reachable-swipe-region.is-slide-prev { animation: reachableSlidePrev 0.16s ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      .reachable-swipe-region.is-slide-next,
+      .reachable-swipe-region.is-slide-prev { animation: none; }
+    }
+    @media (max-width: 640px), (pointer: coarse) {
+      .reachable-swipe-hint { display: inline-block; }
+      .reachable-swipe-region { touch-action: pan-y; }
+      .reachable-step-btn {
+        min-height: max(36px, 2rem);
+        padding: 5px 12px;
+        font-size: 0.82rem;
+      }
+    }
 `;

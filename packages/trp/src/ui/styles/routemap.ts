@@ -615,4 +615,44 @@ export const ROUTEMAP_CSS = `
     .st-fare-tag { margin-top: 2px; font-size: 0.65rem; font-weight: 700; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 999px; padding: 0 4px; line-height: 1.3; }
     .st-stop.dim-fare { opacity: 0.55; }
 
+
+    /* Route map prev/next line buttons */
+    .routemap-line-step-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+    }
+    .routemap-line-step-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: max(30px, 1.85rem);
+      min-height: max(28px, 1.75rem);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #86c5a8;
+      background: #fff;
+      color: #0b6e4f;
+      font-size: 0.9rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .routemap-line-step-btn:hover:not(:disabled) {
+      background: #e8f5ee;
+      border-color: #0b6e4f;
+    }
+    .routemap-line-step-btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+      border-color: #cbd5e1;
+      color: #94a3b8;
+    }
+    @media (max-width: 640px) {
+      .routemap-line-step-btn {
+        min-width: max(34px, 2rem);
+        min-height: max(32px, 1.9rem);
+      }
+    }
 `;
