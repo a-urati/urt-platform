@@ -381,16 +381,16 @@ export const SEARCH_RESULTS_SCRIPT = `
           ? '<span class="line-dot" style="background:' + getLineColor(curItem.key) + '"></span>'
           : '';
         filterNavHtml =
-          '<div class="reachable-filter-nav" role="group" aria-label="検索結果の路線フィルタを前後に切り替え">' +
-            '<button type="button" class="reachable-step-btn" data-reachable-line-step="-1" title="前: ' + escapeHtml(prevItem.label) + '（' + prevItem.count + '駅）" aria-label="前の路線（' + escapeHtml(prevItem.label) + '）へ">‹ 前</button>' +
+          '<div class="reachable-filter-nav" role="group" aria-label="検索結果の路線フィルタを前後に切り替え"><div class="reachable-filter-nav-grid">' +
+            '<button type="button" class="reachable-step-btn reachable-step-prev" data-reachable-line-step="-1" title="前: ' + escapeHtml(prevItem.label) + '（' + prevItem.count + '駅）" aria-label="前の路線（' + escapeHtml(prevItem.label) + '）へ">‹ 前</button>' +
             '<span class="reachable-filter-status">' +
               dotHtml +
               '<strong>' + escapeHtml(curItem.label) + '</strong>' +
               '<small>（' + (curIdx + 1) + '/' + filterOrder.length + ' · ' + curItem.count + '駅）</small>' +
               '<span class="reachable-swipe-hint">⇄ 左右スワイプ</span>' +
             '</span>' +
-            '<button type="button" class="reachable-step-btn" data-reachable-line-step="1" title="次: ' + escapeHtml(nextItem.label) + '（' + nextItem.count + '駅）" aria-label="次の路線（' + escapeHtml(nextItem.label) + '）へ">次 ›</button>' +
-          '</div>';
+            '<button type="button" class="reachable-step-btn reachable-step-next" data-reachable-line-step="1" title="次: ' + escapeHtml(nextItem.label) + '（' + nextItem.count + '駅）" aria-label="次の路線（' + escapeHtml(nextItem.label) + '）へ">次 ›</button>' +
+          '</div></div>';
       }
 
       const renderStationItem = (s, groupLineName, groupLineColor, orderMap, fromOrd) => {
@@ -558,7 +558,7 @@ export const SEARCH_RESULTS_SCRIPT = `
           const orderMap = getLineStationOrderMap(lineName);
           const fromOrd = orderMap && fromId && orderMap.has(String(fromId)) ? orderMap.get(String(fromId)) : null;
           const sortedStations = ReachableResultsSort.sortArray(stationsInGroup, { orderMap });
-          const rmBadgeHtml = isPinnedRouteMap ? '<span class="reachable-rm-badge">🗺 路線図で表示中</span>' : '';
+          const rmBadgeHtml = isPinnedRouteMap ? '<span class="reachable-rm-badge">' + renderTrainFaceIconHtml(dotColor) + '<span>路線図で表示中</span></span>' : '';
           const onlyToggleHtml = (isPinnedRouteMap && otherStationsCount > 0)
             ? '<button type="button" class="btn-active-line-only' + (activeOnlyMode ? ' active' : '') + '" id="btn-reachable-active-line-only">' +
                 (activeOnlyMode ? ('全路線を表示（他' + otherStationsCount + '駅）') : 'この路線のみ表示') +

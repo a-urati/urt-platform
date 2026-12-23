@@ -279,7 +279,7 @@ export const STATION_PICKER_SCRIPT = `
               const lns = getStationLines({ station_id: st.id });
               if (lns.includes(prio.activeLine) && !seenPrio.has(st.id)) {
                 seenPrio.add(st.id);
-                priorityItems.push({ st, tag: '🗺 ' + shortLineName(prio.activeLine), isActiveLine: true });
+                priorityItems.push({ st, tag: shortLineName(prio.activeLine), lineColor: getLineColor(prio.activeLine), isActiveLine: true });
               }
             }
           }
@@ -303,16 +303,20 @@ export const STATION_PICKER_SCRIPT = `
                   (state.priorityExpanded ? '折りたたむ ▴' : 'ほか ' + (priorityItems.length - KANA_PRIORITY_LIMIT) + ' 駅を表示 ▾') +
                 '</button>'
               : '';
+            const prioLineColor = prio.activeLine ? getLineColor(prio.activeLine) : '#0b6e4f';
             priorityHtml =
               '<div class="kana-priority-box">' +
                 '<div class="kana-priority-head">' +
-                  '<span>🗺 表示中・★ お気に入り路線（' + priorityItems.length + '駅）</span>' +
+                  '<span class="kana-priority-title">' + renderTrainFaceIconHtml(prioLineColor) + '<span>表示中・★ お気に入り路線（' + priorityItems.length + '駅）</span></span>' +
                   moreBtnHtml +
                 '</div>' +
                 '<div class="kana-priority-list">' +
                   shown.map((item) => {
                     const tagCls = 'kana-priority-tag' + (item.isActiveLine ? ' is-active-line' : '');
-                    return renderKanaStationBtn(item.st, '<span class="' + tagCls + '">' + escapeHtml(item.tag) + '</span>');
+                    const tagInner = item.isActiveLine
+                      ? (renderTrainFaceIconHtml(item.lineColor) + escapeHtml(item.tag))
+                      : escapeHtml(item.tag);
+                    return renderKanaStationBtn(item.st, '<span class="' + tagCls + '">' + tagInner + '</span>');
                   }).join('') +
                 '</div>' +
               '</div>';
@@ -333,7 +337,7 @@ export const STATION_PICKER_SCRIPT = `
             const isFavLn = !isActiveRm && prio.favSet.has(lineName);
             const isCap = classifyRouteArea(lineName) === 'CAPITAL';
             const badgeHtml = isActiveRm
-              ? ' <span class="ac-section-badge is-rm">🗺 表示中</span>'
+              ? ' <span class="ac-section-badge is-rm">' + renderTrainFaceIconHtml(dotColor) + '<span>表示中</span></span>'
               : (isFavLn ? ' <span class="ac-section-badge is-fav">★ お気に入り</span>' : (isCap ? ' <span class="ac-section-badge">首都圏</span>' : ''));
             return '<div class="kana-line-group">' +
               '<div class="kana-line-group-head">' +
@@ -355,15 +359,15 @@ export const STATION_PICKER_SCRIPT = `
         const prevAria = prevChar ? '前のかな（' + (KANA_CHAR_LABELS[prevChar] || prevChar) + '）へ' : '前のかなへ';
         const nextAria = nextChar ? '次のかな（' + (KANA_CHAR_LABELS[nextChar] || nextChar) + '）へ' : '次のかなへ';
         const swipeNavHtml =
-          '<div class="kana-swipe-nav" role="group" aria-label="前後のかなに切り替え">' +
-            '<button type="button" class="kana-step-btn" data-kana-step="-1" aria-label="' + escapeHtml(prevAria) + '">‹ ' + escapeHtml(prevChar || '前') + '</button>' +
+          '<div class="kana-swipe-nav" role="group" aria-label="前後のかなに切り替え"><div class="kana-swipe-nav-grid">' +
+            '<button type="button" class="kana-step-btn kana-step-prev" data-kana-step="-1" aria-label="' + escapeHtml(prevAria) + '">‹ ' + escapeHtml(prevChar || '前') + '</button>' +
             '<span class="kana-swipe-status">' +
               '<strong>' + escapeHtml(charLabel) + '</strong>' +
               '<small>（' + selectedList.length + '駅）</small>' +
               '<span class="kana-swipe-hint">⇄ 左右スワイプ</span>' +
             '</span>' +
-            '<button type="button" class="kana-step-btn" data-kana-step="1" aria-label="' + escapeHtml(nextAria) + '">' + escapeHtml(nextChar || '次') + ' ›</button>' +
-          '</div>';
+            '<button type="button" class="kana-step-btn kana-step-next" data-kana-step="1" aria-label="' + escapeHtml(nextAria) + '">' + escapeHtml(nextChar || '次') + ' ›</button>' +
+          '</div></div>';
         const slideCls = state.slideDir > 0 ? ' is-slide-next' : (state.slideDir < 0 ? ' is-slide-prev' : '');
         state.slideDir = 0;
 
