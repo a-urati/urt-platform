@@ -279,7 +279,7 @@ export const STATION_PICKER_SCRIPT = `
               const lns = getStationLines({ station_id: st.id });
               if (lns.includes(prio.activeLine) && !seenPrio.has(st.id)) {
                 seenPrio.add(st.id);
-                priorityItems.push({ st, tag: shortLineName(prio.activeLine), lineColor: getLineColor(prio.activeLine), isActiveLine: true });
+                priorityItems.push({ st, tag: shortLineName(prio.activeLine), lineColor: getLineColor(prio.activeLine), isActiveLine: true, isFavLine: Boolean(prio.isActiveFav) });
               }
             }
           }
@@ -288,7 +288,7 @@ export const STATION_PICKER_SCRIPT = `
               const lns = getStationLines({ station_id: st.id });
               if (lns.includes(favLn) && !seenPrio.has(st.id)) {
                 seenPrio.add(st.id);
-                priorityItems.push({ st, tag: shortLineName(favLn), lineColor: getLineColor(favLn), isActiveLine: false });
+                priorityItems.push({ st, tag: shortLineName(favLn), lineColor: getLineColor(favLn), isActiveLine: false, isFavLine: true });
               }
             }
           }
@@ -303,19 +303,28 @@ export const STATION_PICKER_SCRIPT = `
                   (state.priorityExpanded ? '折りたたむ ▴' : 'ほか ' + (priorityItems.length - KANA_PRIORITY_LIMIT) + ' 駅を表示 ▾') +
                 '</button>'
               : '';
-            const hasActivePrio = priorityItems.some((item) => item.isActiveLine);
-            const firstFavItem = priorityItems.find((item) => !item.isActiveLine);
-            const hasFavPrio = Boolean(firstFavItem);
+            const hasActiveAndFav = priorityItems.some((item) => item.isActiveLine && item.isFavLine);
+            const hasActiveOnly = priorityItems.some((item) => item.isActiveLine && !item.isFavLine);
+            const hasFavOnly = priorityItems.some((item) => !item.isActiveLine && item.isFavLine);
+            const firstFavItem = priorityItems.find((item) => item.isFavLine);
             const prioActiveColor = prio.activeLine ? getLineColor(prio.activeLine) : '#0b6e4f';
             const prioFavColor = firstFavItem ? firstFavItem.lineColor : '#b45309';
             let prioTitleInner = '';
-            if (hasActivePrio && hasFavPrio) {
+            if (hasActiveAndFav && hasFavOnly) {
+              prioTitleInner =
+                '<span class="kana-priority-legend">' + renderTrainFaceIconHtml(prioActiveColor, '', 'fav') + '表示中＆お気に入り</span>' +
+                '<span class="kana-priority-note">（濃緑枠が現在表示・' + priorityItems.length + '駅）</span>';
+            } else if (hasActiveAndFav) {
+              prioTitleInner =
+                renderTrainFaceIconHtml(prioActiveColor, '', 'fav') +
+                '<span>表示中＆お気に入り（' + priorityItems.length + '駅）</span>';
+            } else if (hasActiveOnly && hasFavOnly) {
               prioTitleInner =
                 '<span class="kana-priority-legend">' + renderTrainFaceIconHtml(prioActiveColor) + '表示中</span>' +
                 '<span class="kana-priority-sep">・</span>' +
                 '<span class="kana-priority-legend">' + renderTrainFaceIconHtml(prioFavColor, '', 'fav') + 'お気に入り</span>' +
                 '<span>（' + priorityItems.length + '駅）</span>';
-            } else if (hasActivePrio) {
+            } else if (hasActiveOnly) {
               prioTitleInner = renderTrainFaceIconHtml(prioActiveColor) + '<span>表示中路線（' + priorityItems.length + '駅）</span>';
             } else {
               prioTitleInner = renderTrainFaceIconHtml(prioFavColor, '', 'fav') + '<span>お気に入り路線（' + priorityItems.length + '駅）</span>';
@@ -328,11 +337,16 @@ export const STATION_PICKER_SCRIPT = `
                 '</div>' +
                 '<div class="kana-priority-list">' +
                   shown.map((item) => {
-                    const tagCls = 'kana-priority-tag' + (item.isActiveLine ? ' is-active-line' : ' is-fav-line');
-                    const tagInner = item.isActiveLine
-                      ? (renderTrainFaceIconHtml(item.lineColor) + escapeHtml(item.tag))
-                      : (renderTrainFaceIconHtml(item.lineColor, '', 'fav') + escapeHtml(item.tag));
-                    return renderKanaStationBtn(item.st, '<span class="' + tagCls + '">' + tagInner + '</span>');
+                    const tagCls = 'kana-priority-tag' +
+                      (item.isActiveLine ? ' is-active-line' : '') +
+                      (item.isFavLine ? ' is-fav-line' : '');
+                    const iconHtml = item.isFavLine
+                      ? renderTrainFaceIconHtml(item.lineColor, '', 'fav')
+                      : renderTrainFaceIconHtml(item.lineColor);
+                    const tagTitle = (item.isActiveLine && item.isFavLine)
+                      ? ' title="路線図で表示中＆お気に入り登録済み"'
+                      : '';
+                    return renderKanaStationBtn(item.st, '<span class="' + tagCls + '"' + tagTitle + '>' + iconHtml + escapeHtml(item.tag) + '</span>');
                   }).join('') +
                 '</div>' +
               '</div>';
@@ -350,11 +364,15 @@ export const STATION_PICKER_SCRIPT = `
           stationsHtml = '<div class="kana-line-groups">' + grouped.map(([lineName, sts]) => {
             const dotColor = getLineColor(lineName);
             const isActiveRm = Boolean(prio.activeLine && lineName === prio.activeLine);
-            const isFavLn = !isActiveRm && prio.favSet.has(lineName);
+            const isFavLn = prio.allFavSet ? prio.allFavSet.has(lineName) : (!isActiveRm && prio.favSet.has(lineName));
             const isCap = classifyRouteArea(lineName) === 'CAPITAL';
-            const badgeHtml = isActiveRm
-              ? ' <span class="ac-section-badge is-rm">' + renderTrainFaceIconHtml(dotColor) + '<span>表示中</span></span>'
-              : (isFavLn ? ' <span class="ac-section-badge is-fav">' + renderTrainFaceIconHtml(dotColor, '', 'fav') + '<span>お気に入り</span></span>' : (isCap ? ' <span class="ac-section-badge">首都圏</span>' : ''));
+            const badgeHtml = (isActiveRm && isFavLn)
+              ? ' <span class="ac-section-badge is-rm is-fav" title="路線図で表示中かつお気に入り登録済み">' + renderTrainFaceIconHtml(dotColor, '', 'fav') + '<span>表示中＆お気に入り</span></span>'
+              : (isActiveRm
+                  ? ' <span class="ac-section-badge is-rm">' + renderTrainFaceIconHtml(dotColor) + '<span>表示中</span></span>'
+                  : (isFavLn
+                      ? ' <span class="ac-section-badge is-fav">' + renderTrainFaceIconHtml(dotColor, '', 'fav') + '<span>お気に入り</span></span>'
+                      : (isCap ? ' <span class="ac-section-badge">首都圏</span>' : '')));
             return '<div class="kana-line-group">' +
               '<div class="kana-line-group-head">' +
                 '<span class="ac-section-head-left"><span class="line-dot" style="background:' + dotColor + '"></span>' + escapeHtml(lineName) + badgeHtml + '</span>' +

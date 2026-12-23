@@ -160,42 +160,80 @@ export const RESULTS_CSS = `
 
 
     /* Reachable line filter swipe & step nav */
+    .ekimei-stripe-mark {
+      box-shadow: 0 0 0 0.75px rgba(15, 23, 42, 0.22);
+    }
+    .reachable-line-head > span:first-child {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      row-gap: 3px;
+      min-width: 0;
+    }
+    .reachable-rm-badge {
+      white-space: nowrap;
+    }
+    .reachable-rm-badge.is-fav {
+      background: #f6f3ea;
+      color: #074f38;
+      border: 2px solid #0b6e4f;
+      padding: 0 7px;
+    }
+    .reachable-rm-badge.is-fav-only {
+      background: #f6f3ea;
+      color: #524630;
+      border: 1px solid #ded5bd;
+    }
     .reachable-filter-nav {
       container-type: inline-size;
-      padding: 5px 6px;
+      padding: 0;
       margin-bottom: 8px;
-      border-radius: 10px;
-      background: #f2f7f4;
-      border: 1px solid #d5e5dd;
+      border-radius: 9px;
+      background: #fff;
+      border: 1px solid #b8c9c1;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
     }
     .reachable-filter-nav-grid {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       grid-template-areas: "prev status next";
       align-items: stretch;
-      gap: 6px;
+      gap: 0;
     }
     .reachable-step-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 2px;
-      min-height: max(32px, 1.9rem);
+      min-height: max(38px, 2.25rem);
       padding: 4px 10px;
-      border: 1px solid #86c5a8;
-      border-radius: 999px;
-      background: #fff;
+      border: none;
+      border-radius: 0;
+      background: #f3f8f5;
       color: var(--primary-dark);
       font-size: 0.78rem;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
       max-width: 100%;
+      transition: background 0.12s ease;
     }
-    .reachable-step-prev { grid-area: prev; justify-self: start; }
-    .reachable-step-next { grid-area: next; justify-self: end; }
-    .reachable-step-btn:hover { background: #e8f5ee; border-color: var(--primary); }
+    .reachable-step-prev {
+      grid-area: prev;
+      justify-self: stretch;
+      border-right: 1px solid #d5e2dc;
+    }
+    .reachable-step-next {
+      grid-area: next;
+      justify-self: stretch;
+      border-left: 1px solid #d5e2dc;
+    }
+    .reachable-step-btn:hover,
+    .reachable-step-btn:active { background: #e1f2e9; }
+    .reachable-step-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
     .reachable-filter-status {
+      position: relative;
       grid-area: status;
       justify-self: stretch;
       display: flex;
@@ -203,21 +241,41 @@ export const RESULTS_CSS = `
       align-items: center;
       justify-content: center;
       gap: 2px 5px;
-      min-height: max(32px, 1.9rem);
-      padding: 3px 8px;
-      border-radius: 7px;
-      background: linear-gradient(180deg, #e7f4ee 0%, #dceee5 100%);
-      border: 1px solid #b5d8c6;
-      border-bottom: 2.5px solid var(--primary);
+      min-height: max(38px, 2.25rem);
+      padding: 5px 8px 15px;
+      background: #fff;
       font-size: 0.78rem;
-      color: #163024;
+      color: #0f172a;
       text-align: center;
       min-width: 0;
       max-width: 100%;
     }
+    .reachable-filter-status::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 4px;
+      height: 7px;
+      background: var(--nav-stripe-color, var(--primary));
+      clip-path: polygon(0 50%, 7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%);
+      filter: drop-shadow(0 0 0.5px rgba(15, 23, 42, 0.35));
+    }
+    .reachable-filter-status::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: 5px;
+      width: 11px;
+      height: 5px;
+      border-radius: 1.5px;
+      background: #fff;
+      box-shadow: 0 0 0 0.75px rgba(15, 23, 42, 0.24);
+      transform: translateX(-50%);
+    }
     .reachable-filter-status strong {
       font-weight: 800;
-      color: var(--primary-dark);
+      color: #0f172a;
       overflow-wrap: anywhere;
     }
     .reachable-filter-status small { font-size: 0.7rem; color: #3d5a4c; font-weight: 600; white-space: nowrap; }
@@ -226,8 +284,8 @@ export const RESULTS_CSS = `
       font-size: 0.62rem;
       font-weight: 700;
       color: #2f5544;
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid #b9d4c6;
+      background: #f1f7f4;
+      border: 1px solid #c5dad0;
       border-radius: 999px;
       padding: 0 5px;
       line-height: 1.45;
@@ -237,18 +295,21 @@ export const RESULTS_CSS = `
       .reachable-filter-nav-grid {
         grid-template-columns: 1fr 1fr;
         grid-template-areas:
-          "prev next"
-          "status status";
-        gap: 5px 7px;
-      }
-      .reachable-step-prev,
-      .reachable-step-next {
-        justify-self: stretch;
-        width: 100%;
+          "status status"
+          "prev next";
+        gap: 0;
       }
       .reachable-filter-nav-grid .reachable-filter-status {
         width: 100%;
-        padding: 4px 10px;
+        padding: 6px 10px 16px;
+        border-bottom: 1px solid #d5e2dc;
+      }
+      .reachable-step-prev { border-right: 1px solid #d5e2dc; }
+      .reachable-step-next { border-left: none; }
+      .reachable-step-prev,
+      .reachable-step-next {
+        min-height: max(36px, 2.1rem);
+        width: 100%;
       }
     }
     @keyframes reachableSlideNext {
@@ -269,12 +330,10 @@ export const RESULTS_CSS = `
       .reachable-swipe-hint { display: inline-block; }
       .reachable-swipe-region { touch-action: pan-y; }
       .reachable-step-btn {
-        min-height: max(36px, 2rem);
+        min-height: max(38px, 2.2rem);
         padding: 4px 10px;
         font-size: 0.8rem;
       }
-      .reachable-filter-status {
-        min-height: max(36px, 2rem);
-      }
+      .reachable-filter-status { min-height: max(38px, 2.2rem); }
     }
 `;

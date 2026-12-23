@@ -380,8 +380,13 @@ export const SEARCH_RESULTS_SCRIPT = `
         const dotHtml = curItem.key !== 'ALL'
           ? '<span class="line-dot" style="background:' + getLineColor(curItem.key) + '"></span>'
           : '';
+        const __navDotStr = String(dotHtml || '');
+        const __navBgPos = __navDotStr.indexOf('background');
+        const __navHashPos = __navBgPos >= 0 ? __navDotStr.indexOf('#', __navBgPos) : -1;
+        const __navHexM = __navHashPos >= 0 ? __navDotStr.slice(__navHashPos).match(/^#[0-9a-fA-F]{3,8}/) : null;
+        const __navStripeColor = __navHexM ? __navHexM[0] : '#0b6e4f';
         filterNavHtml =
-          '<div class="reachable-filter-nav" role="group" aria-label="検索結果の路線フィルタを前後に切り替え"><div class="reachable-filter-nav-grid">' +
+          '<div class="reachable-filter-nav" style="--nav-stripe-color:' + __navStripeColor + '" role="group" aria-label="検索結果の路線フィルタを前後に切り替え"><div class="reachable-filter-nav-grid">' +
             '<button type="button" class="reachable-step-btn reachable-step-prev" data-reachable-line-step="-1" title="前: ' + escapeHtml(prevItem.label) + '（' + prevItem.count + '駅）" aria-label="前の路線（' + escapeHtml(prevItem.label) + '）へ">‹ 前</button>' +
             '<span class="reachable-filter-status">' +
               dotHtml +
@@ -558,7 +563,15 @@ export const SEARCH_RESULTS_SCRIPT = `
           const orderMap = getLineStationOrderMap(lineName);
           const fromOrd = orderMap && fromId && orderMap.has(String(fromId)) ? orderMap.get(String(fromId)) : null;
           const sortedStations = ReachableResultsSort.sortArray(stationsInGroup, { orderMap });
-          const rmBadgeHtml = isPinnedRouteMap ? '<span class="reachable-rm-badge">' + renderTrainFaceIconHtml(dotColor) + '<span>路線図で表示中</span></span>' : '';
+          const prioCtx = typeof getPriorityRouteContext === 'function' ? getPriorityRouteContext() : null;
+          const isFavRouteLine = Boolean(prioCtx && (prioCtx.allFavSet ? prioCtx.allFavSet.has(lineName) : prioCtx.favSet.has(lineName)));
+          const rmBadgeHtml = isPinnedRouteMap
+            ? (isFavRouteLine
+                ? '<span class="reachable-rm-badge is-fav" title="路線図で表示中かつお気に入り登録済み">' + renderTrainFaceIconHtml(dotColor, '', 'fav') + '<span>表示中＆お気に入り</span></span>'
+                : '<span class="reachable-rm-badge">' + renderTrainFaceIconHtml(dotColor) + '<span>路線図で表示中</span></span>')
+            : (isFavRouteLine
+                ? '<span class="reachable-rm-badge is-fav-only">' + renderTrainFaceIconHtml(dotColor, '', 'fav') + '<span>お気に入り</span></span>'
+                : '');
           const onlyToggleHtml = (isPinnedRouteMap && otherStationsCount > 0)
             ? '<button type="button" class="btn-active-line-only' + (activeOnlyMode ? ' active' : '') + '" id="btn-reachable-active-line-only">' +
                 (activeOnlyMode ? ('全路線を表示（他' + otherStationsCount + '駅）') : 'この路線のみ表示') +

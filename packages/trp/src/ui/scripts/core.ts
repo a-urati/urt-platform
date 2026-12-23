@@ -348,11 +348,14 @@ export const CORE_SCRIPT = `
     function getPriorityRouteContext() {
       const activeLine = AppState.activeRouteLine || '';
       const rawFavs = getSavedNearLinesSafe();
-      const favLines = rawFavs.filter((ln) => ln && ln !== activeLine);
+      const allFavLines = rawFavs.filter(Boolean);
+      const allFavSet = new Set(allFavLines);
+      const isActiveFav = Boolean(activeLine && allFavSet.has(activeLine));
+      const favLines = allFavLines.filter((ln) => ln !== activeLine);
       const favSet = new Set(favLines);
       const favOrder = new Map();
       favLines.forEach((ln, idx) => favOrder.set(ln, idx));
-      return { activeLine, favLines, favSet, favOrder };
+      return { activeLine, isActiveFav, allFavLines, allFavSet, favLines, favSet, favOrder };
     }
 
     function getOrderedStationLines(stationNameOrObj, opts) {
