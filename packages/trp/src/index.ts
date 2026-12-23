@@ -50,7 +50,13 @@ async function computeStationFareDistribution(
   from: string,
   includeStationMap: boolean
 ): Promise<{
-  fares: Array<{ ic_fare: number; station_count: number }>;
+  fares: Array<{
+    ic_fare: number;
+    station_count: number;
+    suica_ok_count: number;
+    suica_non_count: number;
+    suica_area_cross_count: number;
+  }>;
   stationFares: Record<string, number>;
 }> {
   const srcIdx = getStationIndex(from);
@@ -61,6 +67,9 @@ async function computeStationFareDistribution(
 
   const verifs = await getVerificationsForStation(db, from);
   const counts = new Map<number, number>();
+  const suicaOkCounts = new Map<number, number>();
+  const suicaNonCounts = new Map<number, number>();
+  const suicaCrossCounts = new Map<number, number>();
   const stationFares: Record<string, number> = {};
   const totalStations = getStationCount();
 
@@ -73,11 +82,26 @@ async function computeStationFareDistribution(
       stationFares[base.to_station_id] = resolved.ic_fare;
     }
     counts.set(resolved.ic_fare, (counts.get(resolved.ic_fare) || 0) + 1);
+    if (resolved.suica.ok) {
+      suicaOkCounts.set(resolved.ic_fare, (suicaOkCounts.get(resolved.ic_fare) || 0) + 1);
+    }
+    if (resolved.suica.has_non_suica) {
+      suicaNonCounts.set(resolved.ic_fare, (suicaNonCounts.get(resolved.ic_fare) || 0) + 1);
+    }
+    if (resolved.suica.crosses_area) {
+      suicaCrossCounts.set(resolved.ic_fare, (suicaCrossCounts.get(resolved.ic_fare) || 0) + 1);
+    }
   }
 
   const fares = Array.from(counts.entries())
     .sort((a, b) => a[0] - b[0])
-    .map(([ic_fare, station_count]) => ({ ic_fare, station_count }));
+    .map(([ic_fare, station_count]) => ({
+      ic_fare,
+      station_count,
+      suica_ok_count: suicaOkCounts.get(ic_fare) || 0,
+      suica_non_count: suicaNonCounts.get(ic_fare) || 0,
+      suica_area_cross_count: suicaCrossCounts.get(ic_fare) || 0,
+    }));
 
   return { fares, stationFares };
 }

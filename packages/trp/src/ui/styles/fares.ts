@@ -661,4 +661,220 @@ export const FARES_CSS = `
         padding: 5px 10px;
       }
     }
+
+    /* Phase E: Fix double-border mismatch on .fare-cockpit-stepper & add high-fare expansion UI */
+    .fare-cockpit-stepper {
+      gap: 0;
+    }
+    .fare-cockpit-stepper .fare-step-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: max(34px, 2.1rem);
+      min-height: max(36px, 2.15rem);
+      padding: 0 6px;
+      border: none;
+      border-radius: 0;
+      background: #f3f8f5;
+      color: #074f38;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .fare-cockpit-stepper .fare-step-btn:first-child {
+      border-right: 1px solid #cce0d7;
+    }
+    .fare-cockpit-stepper .fare-step-btn:last-child {
+      border-left: 1px solid #cce0d7;
+    }
+    .fare-cockpit-stepper .fare-step-btn:hover:not(:disabled) {
+      background: #e1f2e9;
+    }
+    .fare-cockpit-stepper .fare-step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      border: none;
+      color: #94a3b8;
+    }
+
+    .fare-high-expand-wrap {
+      margin-top: 8px;
+    }
+    .fare-high-expand-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: max(38px, 2.25rem);
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid #0b6e4f;
+      background: #fff;
+      color: #074f38;
+      font-size: 0.78rem;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 1px 0 rgba(11, 110, 79, 0.2), 0 1px 2px rgba(15, 23, 42, 0.06);
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease, box-shadow 0.12s ease;
+    }
+    .fare-high-expand-btn:hover {
+      background: #e8f5ee;
+      border-color: #074f38;
+    }
+    .fare-high-expand-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 0 0 rgba(11, 110, 79, 0.16);
+    }
+    .fare-high-section {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1.5px dashed #94b8a8;
+    }
+    .fare-high-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 8px;
+      margin-bottom: 6px;
+    }
+    .fare-high-title {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .fare-high-title-sub {
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: #475569;
+    }
+    .fare-high-actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      margin-left: auto;
+    }
+    .fare-high-close-btn {
+      min-height: max(32px, 1.9rem);
+      padding: 3px 10px;
+      border-radius: 9px;
+      border: 1.5px solid #94a3b8;
+      background: #fff;
+      color: #334155;
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 1px 0 rgba(71, 85, 105, 0.18);
+    }
+    .fare-high-close-btn:hover {
+      background: #f1f5f9;
+      border-color: #475569;
+    }
+    .fare-high-subbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px 10px;
+      margin-bottom: 7px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: #f4f8f6;
+      border: 1px solid #d7e5de;
+    }
+    .fare-high-legend {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 6px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: #475569;
+    }
+    .fare-high-grid {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.2rem), 1fr));
+    }
+    .fare-high-grid > .chip.fare-high-tile {
+      min-height: 3.65rem;
+      padding: 5px 4px 6px;
+      gap: 2px;
+    }
+    .fare-high-tile.suica-all:not(.active) {
+      border-color: #86c5a8;
+      background: #fff;
+      color: #0f172a;
+    }
+    .fare-high-tile.suica-partial:not(.active) {
+      border-color: #d9a043;
+      background: #fffdf5;
+      color: #0f172a;
+    }
+    .fare-high-tile.suica-none:not(.active) {
+      border-style: dashed;
+      border-color: #94a3b8;
+      background: #f8fafc;
+      color: #475569;
+    }
+    .fare-ic-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      line-height: 1.3;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .fare-ic-badge.is-all {
+      background: #0b6e4f;
+      color: #fff;
+    }
+    .fare-ic-badge.is-partial {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+    .fare-ic-badge.is-none {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+    .chip.active .fare-ic-badge.is-all {
+      background: rgba(255, 255, 255, 0.24);
+      color: #fff;
+    }
+    .chip.active .fare-ic-badge.is-partial {
+      background: #fef3c7;
+      color: #78350f;
+      border-color: #fbbf24;
+    }
+    .chip.active .fare-ic-badge.is-none {
+      background: rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+    .fare-high-empty-note {
+      margin: 4px 0 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      color: #475569;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
 `;

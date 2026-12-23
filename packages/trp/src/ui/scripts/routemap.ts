@@ -1091,13 +1091,39 @@ export const ROUTEMAP_SCRIPT = `
         : '';
       const backOriginHtml = '<button type="button" class="btn-back-origin hidden" id="btn-routemap-back-origin">← 発駅へ</button>';
 
+      const zonePinnedSet = new Set((AppState.pinnedFares || []).map((f) => Number(f)));
+      const zoneHighFareOpen = typeof isHighFareOpen === 'function' ? isHighFareOpen() : false;
+      const zoneOriginId = fromEntry
+        ? (fromEntry.station_id || fromEntry.id || fromEntry.stationId || (fromEntry.station && (fromEntry.station.station_id || fromEntry.station.id)) || '')
+        : '';
+      const zoneSameReachOrigin = Boolean(zoneOriginId) && zoneOriginId === AppState.loadedReachableStationId;
+      const zoneSuicaRowMap = new Map();
+      if (zoneSameReachOrigin && Array.isArray(AppState.loadedReachableFares)) {
+        for (const row of AppState.loadedReachableFares) {
+          const rf = Number(row.ic_fare);
+          if (Number.isFinite(rf) && rf > 0) zoneSuicaRowMap.set(rf, row);
+        }
+      }
+      const zoneAllCounts = new Map();
       const zoneOptionsMap = new Map();
       const currentLineFareCounts = new Map();
       if (fareMapActive) {
         for (const [, fVal] of fareMapActive.entries()) {
           const fn = Number(fVal);
-          if (Number.isFinite(fn) && fn > 0 && isShortDistanceFare(fn)) {
-            zoneOptionsMap.set(fn, (zoneOptionsMap.get(fn) || 0) + 1);
+          if (Number.isFinite(fn) && fn > 0) {
+            zoneAllCounts.set(fn, (zoneAllCounts.get(fn) || 0) + 1);
+          }
+        }
+        for (const [fn, totalCnt] of zoneAllCounts.entries()) {
+          const isShort = isShortDistanceFare(fn);
+          const isCurOverlay = overlayFare != null && fn === Number(overlayFare);
+          const isPin = zonePinnedSet.has(fn);
+          const highInfo = (!isShort && zoneSuicaRowMap.has(fn) && typeof classifyFareSuica === 'function')
+            ? classifyFareSuica(zoneSuicaRowMap.get(fn))
+            : null;
+          const allowHighBySuica = !AppState.highFareSuicaOnly || !highInfo || highInfo.kind !== 'none';
+          if (isShort || isCurOverlay || isPin || (zoneHighFareOpen && allowHighBySuica)) {
+            zoneOptionsMap.set(fn, totalCnt);
           }
         }
         for (const st of stations) {
@@ -1108,9 +1134,9 @@ export const ROUTEMAP_SCRIPT = `
         }
       }
       if (overlayFare != null && !zoneOptionsMap.has(Number(overlayFare))) {
-        zoneOptionsMap.set(Number(overlayFare), 0);
+        const ovNum = Number(overlayFare);
+        zoneOptionsMap.set(ovNum, zoneAllCounts.get(ovNum) || 0);
       }
-      const zonePinnedSet = new Set((AppState.pinnedFares || []).map((f) => Number(f)));
       const sortedZoneFares = Array.from(zoneOptionsMap.keys()).sort((a, b) => a - b);
 
       let zoneBadgeHtml = '';
@@ -1130,9 +1156,16 @@ export const ROUTEMAP_SCRIPT = `
           const totalCnt = zoneOptionsMap.get(fn) || 0;
           const isPin = zonePinnedSet.has(fn);
           const selectedAttr = (overlayFare != null && Number(overlayFare) === fn) ? ' selected' : '';
+          const isHigh = !isShortDistanceFare(fn);
+          const highSuicaInfo = (isHigh && zoneSuicaRowMap.has(fn) && typeof classifyFareSuica === 'function')
+            ? classifyFareSuica(zoneSuicaRowMap.get(fn))
+            : null;
+          const highSuffix = isHigh
+            ? (' · 高額' + (highSuicaInfo && highSuicaInfo.shortText ? ('/' + highSuicaInfo.shortText) : ''))
+            : '';
           if (lineCnt > 0) {
             const mark = isPin ? '🎯 ' : '';
-            const baseLabel = fn + '円ゾーン（この路線' + lineCnt + '駅 / 全' + totalCnt + '駅）';
+            const baseLabel = fn + '円ゾーン（この路線' + lineCnt + '駅 / 全' + totalCnt + '駅）' + highSuffix;
             hitOnLineOpts.push(
               '<option value="' + fn + '" data-zero-line="0" data-base-label="' + escapeHtml(baseLabel) + '"' + selectedAttr + '>' +
                 mark + baseLabel +
@@ -1141,7 +1174,7 @@ export const ROUTEMAP_SCRIPT = `
           } else {
             const mark = isPin ? '🎯⊘ ' : '⊘ ';
             const cntLabel = totalCnt > 0 ? ('他路線 ' + totalCnt + '駅') : '0駅';
-            const baseLabel = fn + '円（' + cntLabel + '）';
+            const baseLabel = fn + '円（' + cntLabel + '）' + highSuffix;
             otherLineOpts.push(
               '<option value="' + fn + '" data-zero-line="1" data-base-label="' + escapeHtml(baseLabel) + '"' + selectedAttr + '>' +
                 mark + baseLabel +

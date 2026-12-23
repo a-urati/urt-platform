@@ -3,7 +3,13 @@ export const FARES_SCRIPT = `
       const data = await apiGet('/api/fares?from=' + encodeURIComponent(stationId));
       const list = Array.isArray(data.fares) ? data.fares : [];
       return list
-        .map((row) => ({ ic_fare: Number(row.ic_fare), station_count: Number(row.station_count) }))
+        .map((row) => ({
+          ic_fare: Number(row.ic_fare),
+          station_count: Number(row.station_count),
+          suica_ok_count: (row.suica_ok_count != null && Number.isFinite(Number(row.suica_ok_count))) ? Number(row.suica_ok_count) : null,
+          suica_non_count: (row.suica_non_count != null && Number.isFinite(Number(row.suica_non_count))) ? Number(row.suica_non_count) : null,
+          suica_area_cross_count: (row.suica_area_cross_count != null && Number.isFinite(Number(row.suica_area_cross_count))) ? Number(row.suica_area_cross_count) : null,
+        }))
         .filter((row) => Number.isFinite(row.ic_fare) && row.ic_fare > 0)
         .sort((a, b) => a.ic_fare - b.ic_fare);
     }
@@ -244,6 +250,145 @@ export const FARES_SCRIPT = `
       renderReachableFareChips();
     }
 
+    const HIGH_FARE_REMEMBER_STORAGE_KEY = 'trp_high_fare_remember_v1';
+    const HIGH_FARE_OPEN_STORAGE_KEY = 'trp_high_fare_open_v1';
+
+    function isHighFareRememberEnabled() {
+      if (typeof AppState.highFareRemember === 'boolean') return AppState.highFareRemember;
+      AppState.highFareRemember = readStorage(HIGH_FARE_REMEMBER_STORAGE_KEY, '0') === '1';
+      return AppState.highFareRemember;
+    }
+
+    function isHighFareOpen() {
+      if (typeof AppState.highFareOpen === 'boolean') return AppState.highFareOpen;
+      if (isHighFareRememberEnabled()) {
+        AppState.highFareOpen = readStorage(HIGH_FARE_OPEN_STORAGE_KEY, '0') === '1';
+      } else {
+        AppState.highFareOpen = false;
+      }
+      return AppState.highFareOpen;
+    }
+
+    function setHighFareOpen(open) {
+      AppState.highFareOpen = Boolean(open);
+      if (isHighFareRememberEnabled()) {
+        writeStorage(HIGH_FARE_OPEN_STORAGE_KEY, AppState.highFareOpen ? '1' : '0');
+      }
+      renderReachableFareChips();
+      if (typeof renderRouteMap === 'function' && AppState.loadedReachableStationId) {
+        renderRouteMap(false);
+      }
+    }
+
+    function setHighFareRemember(remember) {
+      AppState.highFareRemember = Boolean(remember);
+      writeStorage(HIGH_FARE_REMEMBER_STORAGE_KEY, AppState.highFareRemember ? '1' : '0');
+      if (AppState.highFareRemember) {
+        writeStorage(HIGH_FARE_OPEN_STORAGE_KEY, isHighFareOpen() ? '1' : '0');
+      } else {
+        writeStorage(HIGH_FARE_OPEN_STORAGE_KEY, '');
+      }
+      renderReachableFareChips();
+    }
+
+    function classifyFareSuica(row) {
+      const total = Number(row && row.station_count) || 0;
+      const okVal = (row && row.suica_ok_count != null && Number.isFinite(Number(row.suica_ok_count)))
+        ? Number(row.suica_ok_count)
+        : null;
+      const nonCnt = (row && row.suica_non_count != null && Number.isFinite(Number(row.suica_non_count)))
+        ? Number(row.suica_non_count)
+        : 0;
+      const crossCnt = (row && row.suica_area_cross_count != null && Number.isFinite(Number(row.suica_area_cross_count)))
+        ? Number(row.suica_area_cross_count)
+        : 0;
+      if (okVal === null) {
+        return { kind: 'unknown', badgeCls: '', tileCls: '', label: '', shortText: '', detail: '' };
+      }
+      const reasons = [];
+      if (crossCnt > 0) reasons.push('エリア跨ぎ');
+      if (nonCnt > 0) reasons.push('IC非対応駅');
+      const reasonSuffix = reasons.length > 0 ? '（' + reasons.join('・') + 'を含む）' : '';
+      if (total > 0 && okVal >= total) {
+        return {
+          kind: 'all',
+          badgeCls: 'is-all',
+          tileCls: 'suica-all',
+          label: 'IC 全駅可',
+          shortText: 'IC',
+          detail: '到達' + total + '駅すべてSuica利用可'
+        };
+      }
+      if (okVal > 0) {
+        return {
+          kind: 'partial',
+          badgeCls: 'is-partial',
+          tileCls: 'suica-partial',
+          label: 'IC可 ' + okVal + '/' + total,
+          shortText: '一部IC',
+          detail: okVal + '/' + total + '駅でSuica利用可' + reasonSuffix
+        };
+      }
+      return {
+        kind: 'none',
+        badgeCls: 'is-none',
+        tileCls: 'suica-none',
+        label: 'IC不可',
+        shortText: 'IC不可',
+        detail: 'Suica利用不可' + reasonSuffix
+      };
+    }
+
+    function getReachableHighFareRows() {
+      return (AppState.loadedReachableFares || [])
+        .filter((r) => Number(r.station_count) > 0 && Number.isFinite(Number(r.ic_fare)) && !isShortDistanceFare(Number(r.ic_fare)))
+        .sort((a, b) => Number(a.ic_fare) - Number(b.ic_fare));
+    }
+
+    function filterHighFareRowsBySuica(rows) {
+      if (!AppState.highFareSuicaOnly) return rows;
+      return rows.filter((r) => classifyFareSuica(r).kind !== 'none');
+    }
+
+    function makeHighFareChip(row, isPinned) {
+      const fareVal = Number(row.ic_fare);
+      const count = Number(row.station_count) || 0;
+      const suicaInfo = classifyFareSuica(row);
+      const chip = document.createElement('span');
+      let cls = 'chip fare-high-tile';
+      if (isPinned) cls += ' chip-catalog-pinned';
+      if (suicaInfo.tileCls) cls += ' ' + suicaInfo.tileCls;
+      if (fareVal === AppState.selectedReachableFare) cls += ' active';
+      chip.className = cls;
+      chip.dataset.fare = String(fareVal);
+      const prefix = isPinned ? '🎯' : '';
+      const badgeHtml = suicaInfo.label
+        ? '<span class="fare-ic-badge ' + suicaInfo.badgeCls + '">' + escapeHtml(suicaInfo.label) + '</span>'
+        : '';
+      chip.title = fareVal + '円（' + count + '駅）' +
+        (suicaInfo.detail ? ' / ' + suicaInfo.detail : '') +
+        (isPinned ? '（狙い目固定中）' : '');
+      chip.innerHTML =
+        '<span class="fare-tile-yen">' + prefix + fareVal + '円</span>' +
+        '<span class="fare-tile-cnt">' + count + '駅</span>' +
+        badgeHtml;
+      let startX = 0, startY = 0, moved = false;
+      chip.addEventListener('pointerdown', (ev) => {
+        startX = ev.clientX;
+        startY = ev.clientY;
+        moved = false;
+      }, { passive: true });
+      chip.addEventListener('pointermove', (ev) => {
+        if (Math.abs(ev.clientX - startX) > 8 || Math.abs(ev.clientY - startY) > 8) moved = true;
+      }, { passive: true });
+      chip.addEventListener('click', () => {
+        if (moved) { moved = false; return; }
+        AppState.cockpitDraftFare = null;
+        selectAndSearchReachableFare(fareVal);
+      });
+      return chip;
+    }
+
     function renderReachableFareChips() {
       const hint = document.getElementById('r-fares-hint');
       const container = document.getElementById('r-fare-chips');
@@ -291,10 +436,15 @@ export const FARES_SCRIPT = `
         .filter((f) => isShortDistanceFare(f))
         .sort((a, b) => a - b);
 
-      // 狙い目運賃も含め、JRの設定運賃を抜け漏れなく階段順で並べる（0駅を隠すON時のみ到達駅ありへ絞る）
-      const catalogFares = AppState.showZeroFares
-        ? fullCatalogFares
-        : reachableShortFares;
+      const highReachableRows = getReachableHighFareRows();
+      const highFareOpen = isHighFareOpen();
+      const highVisibleRows = filterHighFareRowsBySuica(highReachableRows);
+      const highRowMap = new Map(highReachableRows.map((r) => [Number(r.ic_fare), r]));
+      const highFareSet = new Set(highRowMap.keys());
+
+      // 狙い目運賃も含め、JRの設定運賃を抜け漏れなく階段順で並べる（高額帯展開時は重複を避けて下段に分離）
+      const catalogFares = (AppState.showZeroFares ? fullCatalogFares : reachableShortFares)
+        .filter((f) => !highFareOpen || !highFareSet.has(f));
 
       const stationDisplay = AppState.loadedReachableStationDisplay || '選択駅';
       const catalogOpen = isFareCatalogOpen();
@@ -356,26 +506,60 @@ export const FARES_SCRIPT = `
         }
         return opt;
       };
-      const reachJumpFares = fullCatalogFares.filter((f) => (countMap.get(f) || 0) > 0);
-      const zeroJumpFares = fullCatalogFares.filter((f) => (countMap.get(f) || 0) === 0);
+      const addedJumpFares = new Set();
+      const appendUniqueOpt = (parent, f, extraSuffix) => {
+        if (addedJumpFares.has(f)) return;
+        addedJumpFares.add(f);
+        const opt = buildFareOption(f);
+        if (extraSuffix) opt.textContent += ' [' + extraSuffix + ']';
+        parent.appendChild(opt);
+      };
+      const getHighSuffix = (f) => highRowMap.has(f) ? classifyFareSuica(highRowMap.get(f)).shortText : '';
+      const shortJumpFares = highFareOpen
+        ? fullCatalogFares.filter((f) => isShortDistanceFare(f) || !highFareSet.has(f))
+        : fullCatalogFares;
+      const reachJumpFares = shortJumpFares.filter((f) => (countMap.get(f) || 0) > 0);
+      const zeroJumpFares = shortJumpFares.filter((f) => (countMap.get(f) || 0) === 0);
       if (!AppState.showZeroFares && reachJumpFares.length > 0 && zeroJumpFares.length > 0) {
         const ogReach = document.createElement('optgroup');
-        ogReach.label = 'この発駅から到達あり';
-        for (const f of reachJumpFares) ogReach.appendChild(buildFareOption(f));
+        ogReach.label = highFareOpen ? '近距離（この発駅から到達あり）' : 'この発駅から到達あり';
+        for (const f of reachJumpFares) appendUniqueOpt(ogReach, f, getHighSuffix(f));
         jumpSelect.appendChild(ogReach);
         const ogZero = document.createElement('optgroup');
         ogZero.label = '0駅（固定登録のみ可）';
-        for (const f of zeroJumpFares) ogZero.appendChild(buildFareOption(f));
+        for (const f of zeroJumpFares) appendUniqueOpt(ogZero, f, getHighSuffix(f));
         jumpSelect.appendChild(ogZero);
+      } else if (highFareOpen && shortJumpFares.length > 0) {
+        const ogShort = document.createElement('optgroup');
+        ogShort.label = '近距離（券売機の範囲）';
+        for (const f of shortJumpFares) appendUniqueOpt(ogShort, f, getHighSuffix(f));
+        jumpSelect.appendChild(ogShort);
       } else {
-        for (const f of fullCatalogFares) {
-          jumpSelect.appendChild(buildFareOption(f));
+        for (const f of shortJumpFares) {
+          appendUniqueOpt(jumpSelect, f, getHighSuffix(f));
         }
       }
 
+      if (highFareOpen && highVisibleRows.length > 0) {
+        const ogHigh = document.createElement('optgroup');
+        ogHigh.label = '高額帯（券売機の上限超）';
+        for (const r of highVisibleRows) {
+          const rf = Number(r.ic_fare);
+          appendUniqueOpt(ogHigh, rf, getHighSuffix(rf));
+        }
+        jumpSelect.appendChild(ogHigh);
+      }
+
       const activeSelectVal = AppState.cockpitDraftFare || AppState.selectedReachableFare;
-      if (activeSelectVal != null && fullCatalogFares.includes(Number(activeSelectVal))) {
-        jumpSelect.value = String(activeSelectVal);
+      const activeSelectNum = Number(activeSelectVal);
+      if (activeSelectVal != null && Number.isFinite(activeSelectNum) && activeSelectNum > 0 && !addedJumpFares.has(activeSelectNum) && highRowMap.has(activeSelectNum)) {
+        const ogCurHigh = document.createElement('optgroup');
+        ogCurHigh.label = '高額帯（選択中）';
+        appendUniqueOpt(ogCurHigh, activeSelectNum, getHighSuffix(activeSelectNum));
+        jumpSelect.appendChild(ogCurHigh);
+      }
+      if (activeSelectVal != null && addedJumpFares.has(activeSelectNum)) {
+        jumpSelect.value = String(activeSelectNum);
       }
 
       jumpSelect.addEventListener('change', () => {
@@ -501,10 +685,13 @@ export const FARES_SCRIPT = `
       toggleBtn.type = 'button';
       toggleBtn.className = 'fare-catalog-toggle-btn';
       toggleBtn.setAttribute('aria-expanded', catalogOpen ? 'true' : 'false');
+      const highMetaNote = (highReachableRows.length > 0 && !highFareOpen)
+        ? '（他＋高額' + highReachableRows.length + '）'
+        : '';
       toggleBtn.innerHTML =
         '<span class="fare-catalog-chevron" aria-hidden="true">' + (catalogOpen ? '▾' : '▸') + '</span>' +
         '<span class="fare-lane-tag catalog">JR運賃一覧</span>' +
-        '<span class="fare-lane-meta">到達' + reachableShortFares.length + ' / 全' + fullCatalogFares.length + '段階</span>';
+        '<span class="fare-lane-meta">到達' + reachableShortFares.length + ' / 全' + fullCatalogFares.length + '段階' + highMetaNote + '</span>';
       toggleBtn.addEventListener('click', () => setFareCatalogOpen(!catalogOpen));
       accHead.appendChild(toggleBtn);
 
@@ -551,6 +738,109 @@ export const FARES_SCRIPT = `
         }
         accBody.appendChild(gridCatalog);
       }
+      if (highReachableRows.length > 0) {
+        if (!highFareOpen) {
+          const expandWrap = document.createElement('div');
+          expandWrap.className = 'fare-high-expand-wrap';
+          const expandBtn = document.createElement('button');
+          expandBtn.type = 'button';
+          expandBtn.id = 'r-high-fare-expand-btn';
+          expandBtn.className = 'fare-high-expand-btn';
+          const firstHighFare = Number(highReachableRows[0].ic_fare);
+          const suicaReachHighCnt = highReachableRows.filter((r) => classifyFareSuica(r).kind !== 'none').length;
+          const suicaSummary = highReachableRows.some((r) => classifyFareSuica(r).kind !== 'unknown')
+            ? '・IC可' + suicaReachHighCnt + '段階'
+            : '';
+          expandBtn.textContent = '＋ ' + firstHighFare + '円以上を表示（あと' + highReachableRows.length + '段階' + suicaSummary + '）';
+          expandBtn.addEventListener('click', () => setHighFareOpen(true));
+          expandWrap.appendChild(expandBtn);
+          accBody.appendChild(expandWrap);
+        } else {
+          const highSec = document.createElement('div');
+          highSec.className = 'fare-high-section';
+          highSec.id = 'r-high-fare-section';
+
+          const highHead = document.createElement('div');
+          highHead.className = 'fare-high-head';
+
+          const highTitle = document.createElement('div');
+          highTitle.className = 'fare-high-title';
+          highTitle.innerHTML =
+            '<span>高額帯（券売機の上限超）</span>' +
+            '<span class="fare-high-title-sub">' + highVisibleRows.length + '/' + highReachableRows.length + '段階</span>';
+          highHead.appendChild(highTitle);
+
+          const highActions = document.createElement('div');
+          highActions.className = 'fare-high-actions';
+
+          const remLbl = document.createElement('label');
+          remLbl.className = 'fare-zero-inline';
+          remLbl.title = 'オンにすると、次回読み込み時も高額帯の開閉状態を復元します';
+          const remCb = document.createElement('input');
+          remCb.type = 'checkbox';
+          remCb.id = 'r-high-fare-remember-cb';
+          remCb.checked = isHighFareRememberEnabled();
+          remCb.addEventListener('change', () => setHighFareRemember(remCb.checked));
+          remLbl.appendChild(remCb);
+          remLbl.appendChild(document.createTextNode('前回状態を記憶'));
+          highActions.appendChild(remLbl);
+
+          const closeHighBtn = document.createElement('button');
+          closeHighBtn.type = 'button';
+          closeHighBtn.className = 'fare-high-close-btn';
+          closeHighBtn.textContent = '閉じる ▴';
+          closeHighBtn.addEventListener('click', () => setHighFareOpen(false));
+          highActions.appendChild(closeHighBtn);
+
+          highHead.appendChild(highActions);
+          highSec.appendChild(highHead);
+
+          const highSub = document.createElement('div');
+          highSub.className = 'fare-high-subbar';
+
+          const suicaLbl = document.createElement('label');
+          suicaLbl.className = 'fare-zero-inline';
+          suicaLbl.title = 'チェックすると、到達全駅がSuica対象外の運賃帯を隠します（一部可は残します）';
+          const suicaCb = document.createElement('input');
+          suicaCb.type = 'checkbox';
+          suicaCb.id = 'r-high-fare-suica-cb';
+          suicaCb.checked = Boolean(AppState.highFareSuicaOnly);
+          suicaCb.addEventListener('change', () => {
+            AppState.highFareSuicaOnly = suicaCb.checked;
+            renderReachableFareChips();
+            if (typeof renderRouteMap === 'function' && AppState.loadedReachableStationId) {
+              renderRouteMap(false);
+            }
+          });
+          suicaLbl.appendChild(suicaCb);
+          suicaLbl.appendChild(document.createTextNode('Suica可のみ'));
+          highSub.appendChild(suicaLbl);
+
+          const legend = document.createElement('div');
+          legend.className = 'fare-high-legend';
+          legend.innerHTML =
+            '<span class="fare-ic-badge is-all">IC 全駅可</span>' +
+            '<span class="fare-ic-badge is-partial">IC可 一部</span>' +
+            '<span class="fare-ic-badge is-none">IC不可</span>';
+          highSub.appendChild(legend);
+          highSec.appendChild(highSub);
+
+          if (highVisibleRows.length > 0) {
+            const gridHigh = document.createElement('div');
+            gridHigh.className = 'fare-catalog-grid fare-high-grid';
+            for (const r of highVisibleRows) {
+              gridHigh.appendChild(makeHighFareChip(r, pinnedSet.has(Number(r.ic_fare))));
+            }
+            highSec.appendChild(gridHigh);
+          } else {
+            const emptyNote = document.createElement('p');
+            emptyNote.className = 'fare-high-empty-note';
+            emptyNote.textContent = 'Suicaで利用できる高額運賃帯はありません。「Suica可のみ」を外すと全段階を表示できます。';
+            highSec.appendChild(emptyNote);
+          }
+          accBody.appendChild(highSec);
+        }
+      }
       accordion.appendChild(accBody);
       container.appendChild(accordion);
 
@@ -561,10 +851,15 @@ export const FARES_SCRIPT = `
     function getReachableStepFareList() {
       const seen = new Set();
       const out = [];
+      const includeHigh = isHighFareOpen();
+      const curFare = Number(AppState.cockpitDraftFare || AppState.selectedReachableFare);
       for (const r of (AppState.loadedReachableFares || [])) {
         const f = Number(r.ic_fare);
         const cnt = Number(r.station_count) || 0;
-        if (cnt > 0 && Number.isFinite(f) && isShortDistanceFare(f) && !seen.has(f)) {
+        if (cnt <= 0 || !Number.isFinite(f) || seen.has(f)) continue;
+        const isShort = isShortDistanceFare(f);
+        const isCurrentHigh = !isShort && Number.isFinite(curFare) && f === curFare;
+        if (isShort || isCurrentHigh || (includeHigh && (!AppState.highFareSuicaOnly || classifyFareSuica(r).kind !== 'none'))) {
           seen.add(f);
           out.push(f);
         }
@@ -636,7 +931,11 @@ export const FARES_SCRIPT = `
             ? Number(foundRow.station_count)
             : (AppState.lastReachableFare === fareNum && Array.isArray(AppState.lastReachableStations) ? AppState.lastReachableStations.length : null);
           statusEl.classList.remove('hidden');
-          statusEl.textContent = (countNum != null ? ('到達 ' + countNum + '駅 · ') : '') + '路線図連動中';
+          const foundSuica = foundRow ? classifyFareSuica(foundRow) : null;
+          const suicaSuffix = (!isShortDistanceFare(fareNum) && foundSuica && foundSuica.label)
+            ? (' · ' + foundSuica.label)
+            : '';
+          statusEl.textContent = (countNum != null ? ('到達 ' + countNum + '駅 · ') : '') + '路線図連動中' + suicaSuffix;
         }
       }
 
