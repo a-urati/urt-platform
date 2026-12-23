@@ -324,24 +324,43 @@ export const MODAL_CSS = `
     }
 
     /* Kana picker swipe & step navigation */
-    .kana-swipe-nav {
-      display: flex;
-      flex-wrap: wrap;
+    .kana-priority-title {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .kana-priority-tag.is-active-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .ac-section-badge.is-rm {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .kana-swipe-nav {
+      container-type: inline-size;
       padding: 5px 7px;
       margin-bottom: 7px;
       border-radius: 9px;
       background: #eef6f2;
       border: 1px solid #d5e5dd;
     }
+    .kana-swipe-nav-grid {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "prev status next";
+      align-items: center;
+      gap: 6px;
+    }
     .kana-step-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 2px;
-      min-height: 32px;
+      min-height: max(32px, 1.9rem);
       padding: 4px 10px;
       border: 1px solid #86c5a8;
       border-radius: 999px;
@@ -353,17 +372,28 @@ export const MODAL_CSS = `
       white-space: nowrap;
       max-width: 100%;
     }
+    .kana-step-prev { grid-area: prev; justify-self: start; }
+    .kana-step-next { grid-area: next; justify-self: end; }
     .kana-step-btn:hover { background: #e8f5ee; border-color: var(--primary); }
     .kana-swipe-status {
+      grid-area: status;
+      justify-self: center;
       display: inline-flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 3px 5px;
+      gap: 2px 6px;
       font-size: 0.78rem;
       color: #1e293b;
       text-align: center;
       min-width: 0;
+      max-width: 100%;
+    }
+    .kana-swipe-status-main {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+      white-space: nowrap;
     }
     .kana-swipe-status strong { font-weight: 800; color: var(--primary-dark); }
     .kana-swipe-status small { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
@@ -376,6 +406,21 @@ export const MODAL_CSS = `
       border: 1px solid #cbd5e1;
       border-radius: 999px;
       padding: 1px 6px;
+      white-space: nowrap;
+    }
+    @container (max-width: 18.8rem) {
+      .kana-swipe-nav-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+          "prev next"
+          "status status";
+        gap: 5px 8px;
+      }
+      .kana-swipe-nav-grid .kana-swipe-status {
+        width: 100%;
+        padding-top: 4px;
+        border-top: 1px dashed #c8dfd4;
+      }
     }
     @keyframes kanaSlideNext {
       from { opacity: 0.35; transform: translateX(18px); }
@@ -385,19 +430,19 @@ export const MODAL_CSS = `
       from { opacity: 0.35; transform: translateX(-18px); }
       to { opacity: 1; transform: translateX(0); }
     }
-    .kana-stations.is-slide-next { animation: kanaSlideNext 0.16s ease-out; }
-    .kana-stations.is-slide-prev { animation: kanaSlidePrev 0.16s ease-out; }
+    .kana-swipe-body.is-slide-next { animation: kanaSlideNext 0.16s ease-out; }
+    .kana-swipe-body.is-slide-prev { animation: kanaSlidePrev 0.16s ease-out; }
     @media (prefers-reduced-motion: reduce) {
-      .kana-stations.is-slide-next,
-      .kana-stations.is-slide-prev { animation: none; }
+      .kana-swipe-body.is-slide-next,
+      .kana-swipe-body.is-slide-prev { animation: none; }
     }
     @media (max-width: 640px), (pointer: coarse) {
       .kana-swipe-hint { display: inline-block; }
-      .kana-picker.is-sheet-open { touch-action: pan-y; }
-      .kana-picker.is-sheet-open .kana-step-btn {
-        min-height: 38px;
-        padding: 6px 12px;
-        font-size: 0.84rem;
+      .kana-swipe-body { touch-action: pan-y; }
+      .kana-step-btn {
+        min-height: max(36px, 2rem);
+        padding: 5px 12px;
+        font-size: 0.82rem;
       }
     }
 `;

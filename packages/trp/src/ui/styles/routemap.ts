@@ -8,6 +8,10 @@ export const ROUTEMAP_CSS = `
       margin-bottom: 8px;
     }
     .routemap-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
       font-size: 0.92rem;
       font-weight: 700;
       color: var(--primary-dark);

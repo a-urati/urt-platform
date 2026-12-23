@@ -115,7 +115,7 @@ export const APP_BODY_HTML = `
     <section id="routemap-panel" class="card">
       <div class="routemap-header" id="routemap-header">
         <div class="routemap-title-wrap">
-          <h2 class="routemap-title" id="routemap-title">🗺 路線図から駅をタップして選択</h2>
+          <h2 class="routemap-title" id="routemap-title"><svg class="train-face-icon routemap-title-icon" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="2" y="2" width="20" height="18" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/><rect x="5" y="4.8" width="14" height="5.5" rx="1.4" fill="#1e293b"/><rect x="2.9" y="11.7" width="18.2" height="3.2" fill="var(--rm-line-color, #0b6e4f)" stroke="rgba(15,23,42,0.18)" stroke-width="0.4"/><circle cx="6.8" cy="17.2" r="1.2" fill="#475569"/><circle cx="17.2" cy="17.2" r="1.2" fill="#475569"/></svg><span id="routemap-title-text">路線図から駅をタップして選択</span></h2>
           <select class="routemap-header-near-select hidden" id="routemap-header-near-select" aria-label="お気に入り・現在地路線を切り替え" title="お気に入り・現在地路線を切り替え"></select>
         </div>
         <div class="routemap-actions">

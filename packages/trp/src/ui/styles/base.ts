@@ -335,4 +335,18 @@ export const BASE_CSS = `
       border-radius: 50%;
       flex-shrink: 0;
     }
+
+    /* Train face mini icon */
+    .train-face-icon {
+      display: inline-block;
+      width: 1.28em;
+      height: 1.17em;
+      vertical-align: -0.18em;
+      flex-shrink: 0;
+    }
+    .routemap-title-icon {
+      width: 1.38em;
+      height: 1.26em;
+      vertical-align: 0;
+    }
 `;

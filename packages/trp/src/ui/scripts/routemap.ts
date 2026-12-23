@@ -28,7 +28,14 @@ export const ROUTEMAP_SCRIPT = `
       if (panelEl) panelEl.classList.toggle('is-collapsed', AppState.routeMapCollapsed);
       if (bodyEl) bodyEl.classList.toggle('collapsed', AppState.routeMapCollapsed);
       if (titleEl) {
-        titleEl.textContent = AppState.routeMapCollapsed ? '🗺 路線図（折りたたみ中）' : '🗺 路線図から駅をタップして選択';
+        const titleTextEl = document.getElementById('routemap-title-text');
+        const nextText = AppState.routeMapCollapsed ? '路線図（折りたたみ中）' : '路線図から駅をタップして選択';
+        if (titleTextEl) {
+          titleTextEl.textContent = nextText;
+        } else {
+          titleEl.innerHTML = renderTrainFaceIconHtml('var(--rm-line-color, #0b6e4f)', 'routemap-title-icon') +
+            '<span id="routemap-title-text">' + nextText + '</span>';
+        }
       }
       if (btnEl) {
         btnEl.textContent = AppState.routeMapCollapsed ? '路線図を開く ▾' : '路線図を畳む ▴';

@@ -52,6 +52,19 @@ export const CORE_SCRIPT = `
       return idx > 0 ? s.slice(0, idx) : s;
     }
 
+    function renderTrainFaceIconHtml(lineColor, extraClass) {
+      const raw = String(lineColor || '').trim();
+      const safeColor = (/^#[0-9a-fA-F]{3,8}$/.test(raw) || raw.startsWith('var(')) ? raw : '#0b6e4f';
+      const cls = extraClass ? ('train-face-icon ' + extraClass) : 'train-face-icon';
+      return '<svg class="' + cls + '" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<rect x="2" y="2" width="20" height="18" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>' +
+        '<rect x="5" y="4.8" width="14" height="5.5" rx="1.4" fill="#1e293b"/>' +
+        '<rect x="2.9" y="11.7" width="18.2" height="3.2" fill="' + safeColor + '" stroke="rgba(15,23,42,0.18)" stroke-width="0.4"/>' +
+        '<circle cx="6.8" cy="17.2" r="1.2" fill="#475569"/>' +
+        '<circle cx="17.2" cy="17.2" r="1.2" fill="#475569"/>' +
+      '</svg>';
+    }
+
     const PINNED_FARES_STORAGE_KEY = 'trp_pinned_fares_v1';
     const STATION_USAGE_STORAGE_KEY = 'trp_station_usage_v1';
     const PINNED_ORIGINS_STORAGE_KEY = 'trp_pinned_origins_v1';
