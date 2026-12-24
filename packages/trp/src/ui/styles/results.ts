@@ -402,7 +402,9 @@ export const RESULTS_CSS = `
     .ic-seg.is-paper {
       position: relative;
       overflow: hidden;
-      padding: 0;
+      justify-content: flex-start;
+      gap: 0;
+      padding: 0 0 6px;
       background:
         repeating-linear-gradient(
           -45deg,
@@ -427,10 +429,10 @@ export const RESULTS_CSS = `
     .ic-seg.is-paper .ic-seg-range {
       position: relative;
       z-index: 1;
-      flex: 1 0 auto;
+      flex: 0 0 auto;
       display: flex;
       align-items: center;
-      padding: 3px 13px 4px;
+      padding: 2.5px 13px 3px;
       color: #0f172a;
       background: linear-gradient(90deg, #dce6ee 0%, #f1f5f9 32%, #e6edf3 68%, #dce6ee 100%);
       border-top: 1px solid rgba(255, 255, 255, 0.85);
@@ -457,10 +459,11 @@ export const RESULTS_CSS = `
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: 3px 7px;
+      gap: 2px;
+      padding: 4px 8px;
       border-radius: 6px;
-      font-size: 0.65rem;
-      line-height: 1.2;
+      font-size: 0.74rem;
+      line-height: 1.25;
       text-align: center;
       white-space: nowrap;
     }
@@ -475,8 +478,8 @@ export const RESULTS_CSS = `
       border: 1px dashed #d97706;
     }
     .ic-seg-boundary.is-standalone { align-items: flex-start; white-space: normal; }
-    .ic-bnd-st { font-weight: 800; }
-    .ic-bnd-lbl { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.6rem; opacity: 0.92; }
+    .ic-bnd-st { font-size: 0.76rem; font-weight: 800; }
+    .ic-bnd-lbl { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.62rem; font-weight: 800; opacity: 0.95; }
     .ic-route-note {
       margin-top: 5px;
       font-size: 0.7rem;
@@ -486,7 +489,7 @@ export const RESULTS_CSS = `
     .ic-route-note strong { color: #0f172a; }
     @media (max-width: 480px) {
       .ic-seg { flex: 1 1 auto; }
-      .ic-seg-boundary { flex-direction: row; gap: 4px; width: 100%; justify-content: flex-start; }
+      .ic-seg-boundary { flex-direction: row; align-items: center; gap: 6px; width: 100%; justify-content: flex-start; }
     }
 
 `;

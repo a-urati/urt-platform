@@ -849,6 +849,13 @@ export const CORE_SCRIPT = `
         '<path d="M6 5.2h4M8.5 3.6 10.2 5.2 8.5 6.8M10 8.8H6M7.5 7.2 5.8 8.8l1.7 1.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>' +
       '</svg>';
 
+    const PAPER_TICKET_ICON_SVG =
+      '<svg class="ic-inline-ico" viewBox="0 0 18 14" width="14" height="11" fill="none" aria-hidden="true">' +
+        '<path d="M1.2 2.2A1.2 1.2 0 0 1 2.4 1h13.2a1.2 1.2 0 0 1 1.2 1.2v3a1.8 1.8 0 0 0 0 3.6v3a1.2 1.2 0 0 1-1.2 1.2H2.4a1.2 1.2 0 0 1-1.2-1.2v-3a1.8 1.8 0 0 0 0-3.6v-3Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>' +
+        '<rect x="2.6" y="5.2" width="12.8" height="3.6" fill="currentColor" opacity="0.22"/>' +
+        '<path d="M2.6 5.2h12.8M2.6 8.8h12.8" stroke="currentColor" stroke-width="0.9"/>' +
+      '</svg>';
+
     function renderSuicaRouteBar(suica, opts) {
       if (!suica || suica.ok !== false) return '';
       const o = opts || {};
@@ -865,7 +872,7 @@ export const CORE_SCRIPT = `
         const kmStr = typeof suica.operating_km === 'number' ? '・' + suica.operating_km + 'km' : '';
         trackInner =
           '<div class="ic-seg is-paper">' +
-            '<span class="ic-seg-tag">紙のきっぷ（200km超' + escapeHtml(kmStr) + '）</span>' +
+            '<span class="ic-seg-tag">' + PAPER_TICKET_ICON_SVG + '<span>紙のきっぷ（200km超' + escapeHtml(kmStr) + '）</span></span>' +
             '<span class="ic-seg-range">' + escapeHtml(s0.from_station_name) + ' → ' + escapeHtml(s0.to_station_name) + '</span>' +
           '</div>';
       } else if (segs.length > 0) {
@@ -875,14 +882,14 @@ export const CORE_SCRIPT = `
             const prev = segs[i - 1];
             const isAreaCross = prev.kind === 'ic' && seg.kind === 'ic' && prev.area !== seg.area;
             const bndCls = isAreaCross ? 'is-area-cross' : 'is-ticket-switch';
-            const bndLbl = isAreaCross ? 'エリア境界' : '改札出・入';
+            const bndLbl = isAreaCross ? '要・改札出・入（境界）' : '要・改札出・入';
             const bndTitle = isAreaCross
-              ? (seg.from_station_name + '（エリア境界・改札出・入または通し紙きっぷ）')
+              ? (seg.from_station_name + '（エリア境界：改札出・入して切替、または通し紙きっぷ）')
               : (seg.from_station_name + '（改札出・入して切替、または通し紙きっぷ）');
             parts.push(
               '<div class="ic-seg-boundary ' + bndCls + '" title="' + escapeHtml(bndTitle) + '">' +
-                '<span class="ic-bnd-st">' + escapeHtml(seg.from_station_name) + '</span>' +
                 '<span class="ic-bnd-lbl">' + TICKET_GATE_ICON_SVG + '<span>' + escapeHtml(bndLbl) + '</span></span>' +
+                '<span class="ic-bnd-st">' + escapeHtml(seg.from_station_name) + '</span>' +
               '</div>'
             );
           }
@@ -898,7 +905,7 @@ export const CORE_SCRIPT = `
             const stopLbl = seg.stop_count > 1 ? '（' + seg.stop_count + '駅間）' : '';
             parts.push(
               '<div class="ic-seg is-paper" title="' + escapeHtml('紙のきっぷ（磁気券）区間: ' + seg.from_station_name + '〜' + seg.to_station_name + stopLbl) + '">' +
-                '<span class="ic-seg-tag">紙のきっぷ（磁気券）' + escapeHtml(stopLbl) + '</span>' +
+                '<span class="ic-seg-tag">' + PAPER_TICKET_ICON_SVG + '<span>紙のきっぷ（磁気券）' + escapeHtml(stopLbl) + '</span></span>' +
                 '<span class="ic-seg-range">' + escapeHtml(seg.from_station_name) + ' → ' + escapeHtml(seg.to_station_name) + '</span>' +
               '</div>'
             );
@@ -909,20 +916,20 @@ export const CORE_SCRIPT = `
         const aLbl = formatSuicaAreas(suica.suica_areas);
         trackInner =
           '<div class="ic-seg-boundary is-area-cross is-standalone">' +
+            '<span class="ic-bnd-lbl">' + TICKET_GATE_ICON_SVG + '<span>要・改札出・入（エリア境界）または通し券</span></span>' +
             '<span class="ic-bnd-st">別エリア跨ぎ' + (aLbl ? '（' + escapeHtml(aLbl) + '）' : '') + '</span>' +
-            '<span class="ic-bnd-lbl">' + TICKET_GATE_ICON_SVG + '<span>通し不可・改札出・入または通し券</span></span>' +
           '</div>';
       } else if (kind === 'over200') {
         const kmStr = typeof suica.operating_km === 'number' ? '（' + suica.operating_km + 'km）' : '';
         trackInner =
           '<div class="ic-seg is-paper">' +
-            '<span class="ic-seg-tag">紙のきっぷ（200km超' + escapeHtml(kmStr) + '）</span>' +
+            '<span class="ic-seg-tag">' + PAPER_TICKET_ICON_SVG + '<span>紙のきっぷ（200km超' + escapeHtml(kmStr) + '）</span></span>' +
             '<span class="ic-seg-range">Suica通し利用不可</span>' +
           '</div>';
       } else {
         trackInner =
           '<div class="ic-seg is-paper">' +
-            '<span class="ic-seg-tag">紙のきっぷ（磁気券）</span>' +
+            '<span class="ic-seg-tag">' + PAPER_TICKET_ICON_SVG + '<span>紙のきっぷ（磁気券）</span></span>' +
             '<span class="ic-seg-range">' + escapeHtml(formatSuicaReasons(suica) || 'IC非対応区間あり') + '</span>' +
           '</div>';
       }
