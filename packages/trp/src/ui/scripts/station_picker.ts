@@ -1498,7 +1498,10 @@ export const STATION_PICKER_SCRIPT = `
 
     function renderFrequentOriginsChips() {
       renderFrequentOriginsFor('r-freq-origins', 'r-from', syncReachableFares);
-      renderFrequentOriginsFor('s-freq-origins', 's-from', syncSplitFares);
+      renderFrequentOriginsFor('s-freq-origins', 's-from', async (forceReload) => {
+        await syncSplitFares(forceReload);
+        if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+      });
     }
 
     async function loadNearestStations(inputId, chipBoxId) {
@@ -1531,7 +1534,10 @@ export const STATION_PICKER_SCRIPT = `
               || { id: stObj.id, name: stObj.name };
             syncRouteMapToStation(regEntry, '.st-stop.selected-from');
             if (inputId === 'r-from') await syncReachableFares(true);
-            else if (inputId === 's-from') await syncSplitFares(true);
+            else if (inputId === 's-from') {
+              await syncSplitFares(true);
+              if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+            }
           };
 
           normalized.forEach((s, idx) => {

@@ -672,7 +672,7 @@ app.get('/api/split', async (c) => {
       if (!edge) return;
       if (suicaOnly && !edge.suica.ok) return;
 
-      const isHit = targetSet.has(edge.ic_fare);
+      const isHit = edge.suica.ok && targetSet.has(edge.ic_fare);
       if (isHit) {
         targetHits += 1;
         targetBonusSum += edge.ic_fare / 10;
@@ -688,7 +688,9 @@ app.get('/api/split', async (c) => {
         totalReentryMinutes += getStationMeta(a)?.reentry_minutes ?? 4;
       }
 
-      fareFreq.set(edge.ic_fare, (fareFreq.get(edge.ic_fare) || 0) + 1);
+      if (edge.suica.ok) {
+        fareFreq.set(edge.ic_fare, (fareFreq.get(edge.ic_fare) || 0) + 1);
+      }
       totalFare += edge.ic_fare;
 
       legs.push({
@@ -724,7 +726,7 @@ app.get('/api/split', async (c) => {
     }
 
     const bonusEquivalent = Math.round(
-      targetSet.size > 0 ? targetBonusSum : dominantSameCount >= 2 ? sameBonusSum : totalFare / 10
+      targetSet.size > 0 ? targetBonusSum : dominantSameCount >= 2 ? sameBonusSum : 0
     );
     const effectiveNetFare = totalFare - bonusEquivalent;
     const effectiveNetDiff = effectiveNetFare - directFare;

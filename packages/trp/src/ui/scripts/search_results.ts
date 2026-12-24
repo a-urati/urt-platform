@@ -800,9 +800,18 @@ export const SEARCH_RESULTS_SCRIPT = `
             showNote: true
           })
         : '';
+      const directFareLabel = (data.directSuica && data.directSuica.ok === false) ? '通し運賃' : '通しIC運賃';
       const header = data.directFare
-        ? '<p class="meta">通しIC運賃: <strong>' + data.directFare + '円</strong> ' + directSuicaHtml + directBadge + directBtn +
-          '<br>（最大' + q.maxStops + '回途中下車 / 上乗せ許容 +' + q.maxExtra + '円まで' + suicaModeLabel + directKm + revLabel + '）</p>' + directRouteBarHtml
+        ? '<div class="split-direct-sticky" role="region" aria-label="基準となる通し運賃">' +
+            '<div class="split-direct-sticky-main">' +
+              '<span class="split-direct-route">' + escapeHtml(fromSt.name) + '→' + escapeHtml(toSt.name) + '</span>' +
+              '<span class="split-direct-price">' + directFareLabel + ': <strong>' + data.directFare + '円</strong></span>' +
+              directSuicaHtml + directBadge +
+            '</div>' +
+            '<div class="split-direct-sticky-act">' + directBtn + '</div>' +
+          '</div>' +
+          '<p class="meta split-direct-submeta">（最大' + q.maxStops + '回途中下車 / 上乗せ許容 +' + q.maxExtra + '円まで' + suicaModeLabel + directKm + revLabel + '）</p>' +
+          directRouteBarHtml
         : '';
 
       // 選択中のソート条件で並べ替えてから同額ルートを集約（差異報告有無も分離）
@@ -862,8 +871,22 @@ export const SEARCH_RESULTS_SCRIPT = `
           if (c.dominant_same_count >= 2 && c.dominant_same_fare) {
             badges.push('<span class="badge badge-combo">🔥 同一運賃 ' + c.dominant_same_fare + '円×' + c.dominant_same_count + '回</span>');
           }
-          if (c.effective_net_diff < 0) {
-            badges.push('<span class="badge badge-save">実質 ' + Math.abs(c.effective_net_diff) + '円お得</span>');
+          const repeatBenefit = evaluateRepeatBenefit(c, data.directFare, getMonthlyFareCounts());
+          if (repeatBenefit.hasConfirmed) {
+            if (repeatBenefit.confirmedNetDiff < 0) {
+              badges.push('<span class="badge badge-save">確定還元込 実質 ' + Math.abs(repeatBenefit.confirmedNetDiff) + '円おトク</span>');
+            } else {
+              badges.push('<span class="badge badge-save">確定還元 +' + repeatBenefit.confirmedPoints + 'pt</span>');
+            }
+          } else if (repeatBenefit.potentialPoints > 0 && repeatBenefit.potentialNetDiff < 0) {
+            badges.push('<span class="badge badge-save">月10回達成時 実質 ' + Math.abs(repeatBenefit.potentialNetDiff) + '円おトク</span>');
+          }
+          if (repeatBenefit.reachesTenFares.length > 0) {
+            const r10 = repeatBenefit.reachesTenFares.map((x) => x.fare + '円').join('・');
+            badges.push('<span class="badge badge-hit">🎉 今回で10回達成（' + escapeHtml(r10) + '）</span>');
+          } else if (repeatBenefit.nearTenFares.length > 0) {
+            const n10 = repeatBenefit.nearTenFares.map((x) => x.fare + '円あと' + x.remain + '回').join('・');
+            badges.push('<span class="badge badge-combo">🔥 10回リーチ（' + escapeHtml(n10) + '）</span>');
           }
 
           const unverifiedCount = typeof c.unverified_count === 'number'
@@ -871,9 +894,10 @@ export const SEARCH_RESULTS_SCRIPT = `
             : c.legs.filter((l) => Number(l.is_verified) !== 1).length;
           const hasDiscrepancy = Boolean(c.has_discrepancy || c.legs.some((l) => Number(l.discrepancy_reports || 0) > 0));
 
-          if (c.all_suica_ok === true) {
-            badges.push('<span class="badge badge-suica-ok">✓ 全区間Suica可</span>');
-          } else if (c.all_suica_ok === false) {
+          let bandKindCls = 'is-ic';
+          let bandIconSvg = IC_CARD_ICON_SVG;
+          let bandTitleText = '全区間Suica可';
+          if (c.all_suica_ok === false) {
             const ngParts = [];
             const hasNon = Number(c.non_suica_leg_count || 0) > 0;
             const hasCross = Number(c.suica_area_cross_leg_count || 0) > 0;
@@ -881,10 +905,22 @@ export const SEARCH_RESULTS_SCRIPT = `
             if (hasNon) ngParts.push('非対応 ' + c.non_suica_leg_count + '区間');
             if (hasCross) ngParts.push('エリア跨ぎ ' + c.suica_area_cross_leg_count + '区間');
             if (hasOver200) ngParts.push('200km超あり');
-            const badgeCls = (!hasNon && !hasOver200 && hasCross) ? 'badge-suica-area' : 'badge-suica-paper';
-            const badgeLead = (!hasNon && !hasOver200 && hasCross) ? '⇄ エリア跨ぎ区間あり' : '紙のきっぷ区間あり';
-            badges.push('<span class="badge ' + badgeCls + '">' + badgeLead + (ngParts.length ? '（' + escapeHtml(ngParts.join('・')) + '）' : '') + '</span>');
+            const isAreaOnly = !hasNon && !hasOver200 && hasCross;
+            bandKindCls = isAreaOnly ? 'is-area' : 'is-paper';
+            bandIconSvg = isAreaOnly ? TICKET_GATE_ICON_SVG : PAPER_TICKET_ICON_SVG;
+            bandTitleText = (isAreaOnly ? 'エリア跨ぎ区間あり' : '紙のきっぷ区間あり') +
+              (ngParts.length ? '（' + ngParts.join('・') + '）' : '');
           }
+          const cashDiff = Number(c.diff_from_direct || 0);
+          const diffPillCls = cashDiff < 0 ? 'is-cheaper' : (cashDiff === 0 ? 'is-same' : 'is-higher');
+          const diffPillText = cashDiff < 0
+            ? (Math.abs(cashDiff) + '円安')
+            : (cashDiff === 0 ? '通しと同額' : ('+' + cashDiff + '円'));
+          const splitTitleBandHtml =
+            '<div class="split-card-band ' + bandKindCls + '">' +
+              '<span class="split-band-kind">' + bandIconSvg + '<span>' + escapeHtml(bandTitleText) + '</span></span>' +
+              '<span class="split-band-diff ' + diffPillCls + '" title="通し運賃との支払運賃差額">' + escapeHtml(diffPillText) + '</span>' +
+            '</div>';
 
           if (hasDiscrepancy) {
             badges.push('<span class="badge badge-danger">⚠ 差異報告区間あり</span>');
@@ -985,15 +1021,28 @@ export const SEARCH_RESULTS_SCRIPT = `
             routeNotice += '<div class="caution-banner">未検定区間（?）を含むため改札額と差が出る可能性があります。各運賃をタップすると公式照合・検定できます。</div>';
           }
 
-          return '<div class="result-item">' +
-            '<div>' + badges.join('') + '</div>' +
+          let repeatSummaryHtml = '';
+          if (repeatBenefit.hasConfirmed) {
+            repeatSummaryHtml =
+              (repeatBenefit.stampCount > 0 ? renderStampCard(repeatBenefit.stampCount) : '') +
+              '<div class="meta split-repeat-note is-confirmed">今月記録ベースの確定還元込: 実質<strong>' + repeatBenefit.confirmedNetFare + '円</strong>（今回確定 +' + repeatBenefit.confirmedPoints + 'pt相当）</div>';
+          } else if (repeatBenefit.potentialPoints > 0) {
+            repeatSummaryHtml =
+              (repeatBenefit.stampCount > 0 ? renderStampCard(repeatBenefit.stampCount) : '') +
+              '<div class="meta split-repeat-note">月10回達成時の実質目安: 約<strong>' + repeatBenefit.potentialNetFare + '円</strong>（還元見込 約' + repeatBenefit.potentialPoints + '円・月10回未満は0円）</div>';
+          }
+
+          const candSig = candidateLegSignature(c);
+          return '<div class="result-item split-cand-card" data-cand-sig="' + escapeHtml(candSig) + '">' +
+            splitTitleBandHtml +
+            '<div class="split-card-body">' +
+            (badges.length > 0 ? '<div class="split-card-badges">' + badges.join('') + '</div>' : '') +
             '<div class="timeline">' + timelineParts.join('') + '</div>' +
             suicaBreakdownHtml +
             timingHtml +
             routeNotice +
-            '<div>分割合計: <strong>' + c.total_split_fare + '円</strong>（' + diffStr + ' / 途中下車' + c.stop_count + '回' + reentryText + '）</div>' +
-            renderStampCard(earnedCount) +
-            '<div class="meta">10回還元加味の実質負担目安: 約<strong>' + c.effective_net_fare + '円</strong>（還元相当 約' + c.repeat_bonus_equivalent + '円）</div>' +
+            '<div class="split-fare-summary">分割合計: <strong>' + c.total_split_fare + '円</strong>（' + diffStr + ' / 途中下車' + c.stop_count + '回' + reentryText + '）</div>' +
+            repeatSummaryHtml +
             (grp.alternatives.length > 0
               ? '<details class="split-alt-details"><summary>他 ' + grp.alternatives.length + (c.stop_count >= 2 ? ' パターンの途中下車でも同額（タップで切替）' : ' 駅の途中下車でも同額（タップで切替）') + '</summary><div class="split-alt-list">' +
                 grp.alternatives.map((alt) => {
@@ -1004,6 +1053,7 @@ export const SEARCH_RESULTS_SCRIPT = `
                 }).join('') +
                 '</div></details>'
               : '') +
+            '</div>' +
             '</div>';
         }).join('');
 
@@ -1020,34 +1070,101 @@ export const SEARCH_RESULTS_SCRIPT = `
         });
       });
 
+      box.classList.remove('is-reloading');
       SortableUI.bindSortSelect(box, SplitResultsSort);
     }
 
-    async function runSplitSearch() {
+    let splitAutoSearchTimer = null;
+    let splitSearchAbortCtrl = null;
+
+    function scheduleAutoSplitSearch() {
+      if (AppState.currentTab !== 'split') return;
+      const fromEl = document.getElementById('s-from');
+      const toEl = document.getElementById('s-to');
+      if (!fromEl || !toEl) return;
+      const fromVal = (fromEl.value || '').trim();
+      const toVal = (toEl.value || '').trim();
+      if (!fromVal || !toVal) return;
+
+      const fromSt = findStationByInputValue(fromVal);
+      const toSt = findStationByInputValue(toVal);
+      if (!fromSt || !toSt || fromSt.id === toSt.id) return;
+
+      const prevQ = AppState.lastSplitQuery;
+      if (
+        AppState.lastSearchMode === 'split' &&
+        prevQ &&
+        prevQ.fromId === fromSt.id &&
+        prevQ.toId === toSt.id &&
+        !isSplitQueryDirty()
+      ) {
+        return;
+      }
+
+      if (splitAutoSearchTimer) clearTimeout(splitAutoSearchTimer);
+      splitAutoSearchTimer = setTimeout(() => {
+        splitAutoSearchTimer = null;
+        runSplitSearch({ auto: true });
+      }, 180);
+    }
+
+    async function runSplitSearch(opts) {
+      const isAuto = Boolean(opts && opts.auto === true);
+      if (!isAuto && splitAutoSearchTimer) {
+        clearTimeout(splitAutoSearchTimer);
+        splitAutoSearchTimer = null;
+      }
+
       const fromInput = document.getElementById('s-from').value;
       const toInput = document.getElementById('s-to').value;
       if (!fromInput.trim() || !toInput.trim()) {
+        if (isAuto) return;
         const box = document.getElementById('results');
-        box.classList.remove('hidden');
+        box.classList.remove('hidden', 'is-reloading');
         box.innerHTML = '<div class="error-banner">出発駅と到着駅の両方を入力してください。</div>';
         return;
       }
 
+      if (splitSearchAbortCtrl) {
+        try { splitSearchAbortCtrl.abort(); } catch (e) {}
+        splitSearchAbortCtrl = null;
+      }
+      const abortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      splitSearchAbortCtrl = abortCtrl;
+
       const seq = ++AppState.searchSeq;
       const box = document.getElementById('results');
       box.classList.remove('hidden');
-      box.innerHTML = '<p class="meta">多段分割ルートを探索中...</p>';
+
+      const keepExistingOnAuto = isAuto && AppState.lastSearchMode === 'split' && Boolean(AppState.lastSplitData) && box.children.length > 0;
+      if (keepExistingOnAuto) {
+        box.classList.add('is-reloading');
+        let bar = box.querySelector('#split-reloading-bar');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'split-reloading-bar';
+          bar.className = 'split-reloading-bar';
+          bar.setAttribute('role', 'status');
+          bar.textContent = '分割候補を更新中...';
+          box.insertBefore(bar, box.firstChild);
+        }
+      } else {
+        box.classList.remove('is-reloading');
+        box.innerHTML = '<p class="meta">多段分割ルートを探索中...</p>';
+      }
 
       try {
         const fromSt = await resolveStation(fromInput);
         const toSt = await resolveStation(toInput);
         if (seq !== AppState.searchSeq) return;
         if (!fromSt || !toSt) {
+          if (isAuto) return;
           const missing = !fromSt ? fromInput : toInput;
           box.innerHTML = '<div class="error-banner">「' + escapeHtml(cleanDisplayStation(missing)) + '」は現在の収録駅マスタに含まれていません。候補リストまたは下の路線図から選択してください。</div>';
           return;
         }
         if (fromSt.id === toSt.id) {
+          if (isAuto) return;
           box.innerHTML = '<div class="error-banner">出発駅と到着駅に異なる駅を選択してください。</div>';
           return;
         }
@@ -1055,7 +1172,9 @@ export const SEARCH_RESULTS_SCRIPT = `
         recordStationUsage(fromSt.id, fromSt.name, true);
         recordStationUsage(toSt.id, toSt.name, false);
         AppState.lastSearchMode = 'split';
-        syncRouteMapToStation(fromSt, '.st-stop.selected-from');
+        if (!isAuto) {
+          syncRouteMapToStation(fromSt, '.st-stop.selected-from');
+        }
 
         const combinedTargets = new Set(AppState.selectedTargetFares);
         const customInputEl = document.getElementById('s-target-custom');
@@ -1100,7 +1219,8 @@ export const SEARCH_RESULTS_SCRIPT = `
           qs.set('suicaOnly', '1');
         }
 
-        const data = await apiGet('/api/split?' + qs.toString());
+        const fetchOpts = abortCtrl ? { signal: abortCtrl.signal } : undefined;
+        const data = await apiGet('/api/split?' + qs.toString(), fetchOpts);
         if (seq !== AppState.searchSeq) return;
 
         AppState.lastSplitData = data;
@@ -1110,8 +1230,16 @@ export const SEARCH_RESULTS_SCRIPT = `
         AppState.lastSplitAltSwapMap = new Map();
         renderSplitResults();
       } catch (err) {
+        if (err && err.name === 'AbortError') return;
         if (seq !== AppState.searchSeq) return;
         box.innerHTML = '<div class="error-banner">分割ルートの探索中にエラーが発生しました: ' + escapeHtml(err.message) + '</div>';
+      } finally {
+        if (seq === AppState.searchSeq) {
+          box.classList.remove('is-reloading');
+          const bar = box.querySelector('#split-reloading-bar');
+          if (bar) bar.remove();
+          if (splitSearchAbortCtrl === abortCtrl) splitSearchAbortCtrl = null;
+        }
       }
     }
 `;

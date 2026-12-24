@@ -554,8 +554,8 @@ export const CORE_SCRIPT = `
       return data;
     }
 
-    function apiGet(path) {
-      return apiJson(path);
+    function apiGet(path, options) {
+      return apiJson(path, options);
     }
 
     async function ensureStationsLoaded() {
@@ -945,6 +945,78 @@ export const CORE_SCRIPT = `
         '<div class="ic-route-track">' + trackInner + '</div>' +
         noteHtml +
       '</div>';
+    }
+
+
+    function getMonthlyFareCounts() {
+      if (typeof window !== 'undefined' && window.TrpRideLog && typeof window.TrpRideLog.getCurrentMonthCounts === 'function') {
+        try {
+          const c = window.TrpRideLog.getCurrentMonthCounts();
+          if (c && typeof c === 'object') return c;
+        } catch (e) {}
+      }
+      return {};
+    }
+
+    function evaluateRepeatBenefit(cand, directFare, monthlyCounts) {
+      const counts = (monthlyCounts && typeof monthlyCounts === 'object') ? monthlyCounts : {};
+      const legs = Array.isArray(cand && cand.legs) ? cand.legs : [];
+      const fareAdds = new Map();
+      let suicaLegCount = 0;
+      let hitCount = 0;
+
+      for (const leg of legs) {
+        if (!leg || !leg.suica || leg.suica.ok !== true) continue;
+        suicaLegCount += 1;
+        const f = Number(leg.fare);
+        if (!Number.isFinite(f) || f <= 0) continue;
+        fareAdds.set(f, (fareAdds.get(f) || 0) + 1);
+        if (leg.is_target_hit) hitCount += 1;
+      }
+
+      let confirmedPoints = 0;
+      const reachesTenFares = [];
+      const nearTenFares = [];
+      let maxSameSuica = 0;
+
+      fareAdds.forEach((addCnt, fare) => {
+        if (addCnt > maxSameSuica) maxSameSuica = addCnt;
+        const prev = Math.max(0, Math.floor(Number(counts[String(fare)] || 0)));
+        for (let k = 1; k <= addCnt; k++) {
+          const n = prev + k;
+          if (n === 10) confirmedPoints += fare;
+          else if (n >= 11) confirmedPoints += Math.round(fare * 0.1);
+        }
+        const after = prev + addCnt;
+        if (prev < 10 && after >= 10) {
+          reachesTenFares.push({ fare, prev, after });
+        } else if (prev > 0 && after >= 8 && after < 10) {
+          nearTenFares.push({ fare, prev, after, remain: 10 - after });
+        }
+      });
+
+      const totalSplit = Number(cand && cand.total_split_fare || 0);
+      const baseDirect = Number(directFare || 0);
+      const potentialPoints = suicaLegCount > 0 ? Math.max(0, Math.round(Number(cand && cand.repeat_bonus_equivalent || 0))) : 0;
+      const potentialNetFare = totalSplit - potentialPoints;
+      const potentialNetDiff = baseDirect > 0 ? (potentialNetFare - baseDirect) : 0;
+      const confirmedNetFare = totalSplit - confirmedPoints;
+      const confirmedNetDiff = baseDirect > 0 ? (confirmedNetFare - baseDirect) : 0;
+      const stampCount = hitCount > 0 ? hitCount : (maxSameSuica >= 2 ? maxSameSuica : 0);
+
+      return {
+        hasConfirmed: confirmedPoints > 0,
+        confirmedPoints,
+        confirmedNetFare,
+        confirmedNetDiff,
+        reachesTenFares,
+        nearTenFares,
+        potentialPoints,
+        potentialNetFare,
+        potentialNetDiff,
+        suicaLegCount,
+        stampCount
+      };
     }
 
 `;

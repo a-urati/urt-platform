@@ -103,15 +103,23 @@ export const BOOTSTRAP_SCRIPT = `
       requestAnimationFrame(() => snapRouteMapToOrigin('smooth'));
     });
 
+    const onSplitFromPicked = async (forceReload) => {
+      await syncSplitFares(forceReload);
+      if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+    };
+    const onSplitToPicked = () => {
+      if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+    };
+
     setupKanaPicker('r-from', 'btn-r-from-kana', 'kp-r-from', syncReachableFares, '.st-stop.selected-from');
-    setupKanaPicker('s-from', 'btn-s-from-kana', 'kp-s-from', syncSplitFares, '.st-stop.selected-from');
-    setupKanaPicker('s-to', 'btn-s-to-kana', 'kp-s-to', null, '.st-stop.selected-to');
+    setupKanaPicker('s-from', 'btn-s-from-kana', 'kp-s-from', onSplitFromPicked, '.st-stop.selected-from');
+    setupKanaPicker('s-to', 'btn-s-to-kana', 'kp-s-to', onSplitToPicked, '.st-stop.selected-to');
 
     document.getElementById('r-from').addEventListener('input', () => renderFrequentOriginsFor('r-freq-origins', 'r-from', syncReachableFares));
-    document.getElementById('s-from').addEventListener('input', () => renderFrequentOriginsFor('s-freq-origins', 's-from', syncSplitFares));
+    document.getElementById('s-from').addEventListener('input', () => renderFrequentOriginsFor('s-freq-origins', 's-from', onSplitFromPicked));
     setupAutocomplete('r-from', 'ac-r-from', syncReachableFares, '.st-stop.selected-from');
-    setupAutocomplete('s-from', 'ac-s-from', syncSplitFares, '.st-stop.selected-from');
-    setupAutocomplete('s-to', 'ac-s-to', null, '.st-stop.selected-to');
+    setupAutocomplete('s-from', 'ac-s-from', onSplitFromPicked, '.st-stop.selected-from');
+    setupAutocomplete('s-to', 'ac-s-to', onSplitToPicked, '.st-stop.selected-to');
 
     document.getElementById('btn-r-nearest').addEventListener('click', () => loadNearestStations('r-from', 'r-nearest-chips'));
     document.getElementById('btn-s-nearest').addEventListener('click', () => loadNearestStations('s-from', 's-nearest-chips'));

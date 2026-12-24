@@ -492,4 +492,130 @@ export const RESULTS_CSS = `
       .ic-seg-boundary { flex-direction: row; align-items: center; gap: 6px; width: 100%; justify-content: flex-start; }
     }
 
+
+    /* 通し運賃 1行スティッキーバー */
+    .split-direct-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 6px -14px 4px;
+      padding: 7px 14px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-top: 1px solid #e2e8f0;
+      border-bottom: 1px solid #cbd5e1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    .split-direct-sticky-main {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: #0f172a;
+    }
+    .split-direct-route {
+      font-weight: 800;
+      color: #334155;
+      font-size: 0.78rem;
+      padding-right: 4px;
+      border-right: 1px solid #cbd5e1;
+    }
+    .split-direct-price strong { font-size: 0.96rem; color: #0f172a; }
+    .split-direct-sticky-act { display: inline-flex; align-items: center; }
+    .split-direct-submeta { margin-top: 4px; margin-bottom: 6px; }
+
+    /* 自動再探索中のオーバーレイ感（スクロール位置・高さ維持） */
+    .split-reloading-bar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      margin: 0 0 8px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: #e8f5ee;
+      color: #074f38;
+      border: 1px solid #86efac;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    #results.is-reloading .split-cand-card { opacity: 0.58; transition: opacity 0.15s ease; }
+
+    /* 分割候補カード＋タイトル帯 */
+    .result-item.split-cand-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0;
+      margin: 10px 0;
+      background: #fff;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .split-card-band {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .split-card-band.is-ic {
+      background: #e8f5ee;
+      color: #074f38;
+      border-bottom-color: #a7dfc0;
+    }
+    .split-card-band.is-paper {
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          rgba(2, 132, 199, 0.055) 0,
+          rgba(2, 132, 199, 0.055) 3px,
+          transparent 3px,
+          transparent 7px
+        ),
+        #e0f2fe;
+      color: #0c4a6e;
+      border-bottom: 1.5px dashed #0284c7;
+    }
+    .split-card-band.is-area {
+      background: #fef3c7;
+      color: #92400e;
+      border-bottom-color: #f59e0b;
+    }
+    .split-band-kind {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      font-size: 0.75rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    .split-band-diff {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .split-band-diff.is-cheaper { background: #0b6e4f; color: #fff; }
+    .split-band-diff.is-same { background: #e2e8f0; color: #334155; }
+    .split-band-diff.is-higher { background: #fee2e2; color: #991b1b; }
+    .split-card-body { padding: 8px 11px 10px; }
+    .split-card-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+    .split-card-badges .badge { margin-right: 0; }
+    .split-fare-summary { margin-top: 6px; font-size: 0.88rem; }
+    .split-repeat-note { margin-top: 3px; }
+    .split-repeat-note.is-confirmed { color: #074f38; font-weight: 700; }
+
 `;
