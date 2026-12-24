@@ -836,24 +836,25 @@ export const CORE_SCRIPT = `
     }
 
     const IC_CARD_ICON_SVG =
-      '<svg class="ic-inline-ico" viewBox="0 0 18 14" width="14" height="11" fill="none" aria-hidden="true">' +
+      '<svg class="ic-inline-ico" viewBox="0 0 18 14" width="15" height="12" fill="none" aria-hidden="true">' +
         '<rect x="1" y="1" width="16" height="12" rx="2.2" stroke="currentColor" stroke-width="1.5"/>' +
         '<rect x="3.4" y="3.8" width="4.4" height="3.2" rx="0.7" fill="currentColor" opacity="0.28" stroke="currentColor" stroke-width="0.9"/>' +
         '<path d="M10.4 5.1c.7.9.7 2.9 0 3.8M12.6 3.8c1.3 1.6 1.3 4.8 0 6.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
       '</svg>';
 
     const TICKET_GATE_ICON_SVG =
-      '<svg class="ic-inline-ico" viewBox="0 0 16 14" width="13" height="11" fill="none" aria-hidden="true">' +
-        '<rect x="1.2" y="2.2" width="3.4" height="9.6" rx="0.9" fill="currentColor" opacity="0.2" stroke="currentColor" stroke-width="1.35"/>' +
-        '<rect x="11.4" y="2.2" width="3.4" height="9.6" rx="0.9" fill="currentColor" opacity="0.2" stroke="currentColor" stroke-width="1.35"/>' +
-        '<path d="M6 5.2h4M8.5 3.6 10.2 5.2 8.5 6.8M10 8.8H6M7.5 7.2 5.8 8.8l1.7 1.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<svg class="ic-inline-ico" viewBox="0 0 18 14" width="15" height="12" fill="none" aria-hidden="true">' +
+        '<path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h1.7a.8.8 0 0 1 .8.8V12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2.5Z" fill="currentColor"/>' +
+        '<path d="M13 1.8a.8.8 0 0 1 .8-.8h1.7A1.5 1.5 0 0 1 17 2.5V12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V1.8Z" fill="currentColor"/>' +
+        '<path d="M5 7h1.1M11.9 7H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<path d="M7.4 11.4V3.2M5.8 4.8 7.4 3.2 9 4.8M10.6 2.6v8.2M9 9.2l1.6 1.6 1.6-1.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
       '</svg>';
 
     const PAPER_TICKET_ICON_SVG =
-      '<svg class="ic-inline-ico" viewBox="0 0 18 14" width="14" height="11" fill="none" aria-hidden="true">' +
-        '<path d="M1.2 2.2A1.2 1.2 0 0 1 2.4 1h13.2a1.2 1.2 0 0 1 1.2 1.2v3a1.8 1.8 0 0 0 0 3.6v3a1.2 1.2 0 0 1-1.2 1.2H2.4a1.2 1.2 0 0 1-1.2-1.2v-3a1.8 1.8 0 0 0 0-3.6v-3Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>' +
-        '<rect x="2.6" y="5.2" width="12.8" height="3.6" fill="currentColor" opacity="0.22"/>' +
-        '<path d="M2.6 5.2h12.8M2.6 8.8h12.8" stroke="currentColor" stroke-width="0.9"/>' +
+      '<svg class="ic-inline-ico" viewBox="0 0 18 14" width="15" height="12" fill="none" aria-hidden="true">' +
+        '<path d="M1.2 2.4A1.2 1.2 0 0 1 2.4 1.2h13.2a1.2 1.2 0 0 1 1.2 1.2v3.1a1.5 1.5 0 0 0 0 3v3.1a1.2 1.2 0 0 1-1.2 1.2H2.4a1.2 1.2 0 0 1-1.2-1.2V8.5a1.5 1.5 0 0 0 0-3V2.4Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>' +
+        '<path d="M12.2 2.2v1.6M12.2 6.2v1.6M12.2 10.2v1.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<path d="M4.2 5.2h5.4M4.2 8.6h3.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
       '</svg>';
 
     function renderSuicaRouteBar(suica, opts) {

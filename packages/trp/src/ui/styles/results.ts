@@ -457,10 +457,11 @@ export const RESULTS_CSS = `
     .ic-seg-boundary {
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 2px;
-      padding: 4px 8px;
+      justify-content: flex-start;
+      align-items: stretch;
+      gap: 0;
+      padding: 0;
+      overflow: hidden;
       border-radius: 6px;
       font-size: 0.74rem;
       line-height: 1.25;
@@ -469,17 +470,40 @@ export const RESULTS_CSS = `
     }
     .ic-seg-boundary.is-area-cross {
       background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #f59e0b;
+      color: #78350f;
+      border: 1px solid #b45309;
     }
     .ic-seg-boundary.is-ticket-switch {
       background: #fffbeb;
-      color: #92400e;
+      color: #78350f;
       border: 1px dashed #d97706;
     }
-    .ic-seg-boundary.is-standalone { align-items: flex-start; white-space: normal; }
-    .ic-bnd-st { font-size: 0.76rem; font-weight: 800; }
-    .ic-bnd-lbl { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.62rem; font-weight: 800; opacity: 0.95; }
+    .ic-seg-boundary.is-standalone { white-space: normal; text-align: left; }
+    .ic-bnd-lbl {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 3px 8px;
+      background: #b45309;
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+    .ic-seg-boundary.is-area-cross .ic-bnd-lbl { background: #92400e; }
+    .ic-seg-boundary.is-standalone .ic-bnd-lbl { justify-content: flex-start; }
+    .ic-bnd-st {
+      flex: 1 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 8px 4px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #78350f;
+    }
+    .ic-seg-boundary.is-standalone .ic-bnd-st { justify-content: flex-start; }
     .ic-route-note {
       margin-top: 5px;
       font-size: 0.7rem;
@@ -489,7 +513,9 @@ export const RESULTS_CSS = `
     .ic-route-note strong { color: #0f172a; }
     @media (max-width: 480px) {
       .ic-seg { flex: 1 1 auto; }
-      .ic-seg-boundary { flex-direction: row; align-items: center; gap: 6px; width: 100%; justify-content: flex-start; }
+      .ic-seg-boundary { flex-direction: row; align-items: stretch; gap: 0; width: 100%; justify-content: flex-start; }
+      .ic-seg-boundary .ic-bnd-lbl { flex: 0 0 auto; padding: 4px 8px; }
+      .ic-seg-boundary .ic-bnd-st { flex: 1 1 auto; justify-content: flex-start; padding: 4px 8px; }
     }
 
 
