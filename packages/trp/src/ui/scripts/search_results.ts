@@ -21,18 +21,72 @@ export const SEARCH_RESULTS_SCRIPT = `
         : '<span class="badge badge-warn">理論値（未検定）</span>';
     }
 
+    function splitSuicaReasonTokens(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return [];
+      const tokens = [];
+      let buf = '';
+      let depth = 0;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === '（' || ch === '(') {
+          depth += 1;
+          buf += ch;
+        } else if (ch === '）' || ch === ')') {
+          depth = Math.max(0, depth - 1);
+          buf += ch;
+        } else if (depth === 0 && (ch === '・' || ch === '、')) {
+          const t = buf.trim();
+          if (t) tokens.push(t);
+          buf = '';
+        } else {
+          buf += ch;
+        }
+      }
+      const tail = buf.trim();
+      if (tail) tokens.push(tail);
+      return tokens;
+    }
+
+    function renderSuicaReasonInline(tokens, opts) {
+      const o = opts || {};
+      const hideGateIcon = Boolean(o.hideGateIcon);
+      return tokens.map((tok) => {
+        const isGate = /跨ぎ|エリア境界/.test(tok);
+        if (isGate && !hideGateIcon) {
+          return '<span class="suica-reason-item is-gate" title="IC利用時は境界駅で要・改札出・入（通し紙きっぷ1枚なら不要）">' +
+            '<span class="suica-reason-gate-ico" aria-hidden="true">' + TICKET_GATE_ICON_SVG + '</span>' +
+            '<span>' + escapeHtml(tok) + '</span></span>';
+        }
+        return '<span class="suica-reason-item"><span class="suica-reason-dot" aria-hidden="true">•</span><span>' + escapeHtml(tok) + '</span></span>';
+      }).join('');
+    }
+
     function suicaBadge(suica) {
       if (!suica) return '';
       if (suica.ok) {
         const areaLabel = formatSuicaAreas(suica.suica_areas);
-        return '<span class="badge badge-suica-ok">Suica可' + (areaLabel ? '・' + escapeHtml(areaLabel) : '') + '</span>';
+        return '<span class="badge badge-suica-ok is-ico-badge">' + IC_CARD_ICON_SVG + '<span>Suica可' + (areaLabel ? '・' + escapeHtml(areaLabel) : '') + '</span></span>';
       }
       const kind = classifySuicaDisplayKind(suica);
-      const reasonTxt = escapeHtml(formatSuicaReasons(suica));
+      const tokens = splitSuicaReasonTokens(formatSuicaReasons(suica));
       if (kind === 'area_cross') {
-        return '<span class="badge badge-suica-area">⇄ エリア跨ぎ（' + reasonTxt + '）</span>';
+        const detailTokens = tokens.filter((t) => t !== 'エリア跨ぎ' && t !== '別エリア跨ぎ');
+        const inlineHtml = detailTokens.length > 0
+          ? '<span class="suica-reason-inline">' + renderSuicaReasonInline(detailTokens, { hideGateIcon: true }) + '</span>'
+          : '';
+        return '<span class="badge badge-suica-area is-ico-badge is-plan-a" title="IC利用時は境界駅で要・改札出・入（通し紙きっぷ1枚なら不要）">' +
+          '<span class="suica-badge-lead">' + TICKET_GATE_ICON_SVG + '<span>エリア跨ぎ</span></span>' +
+          inlineHtml +
+        '</span>';
       }
-      return '<span class="badge badge-suica-paper">紙のきっぷ必要（' + reasonTxt + '）</span>';
+      const inlineHtml = tokens.length > 0
+        ? '<span class="suica-reason-inline">' + renderSuicaReasonInline(tokens, { hideGateIcon: false }) + '</span>'
+        : '';
+      return '<span class="badge badge-suica-paper is-ico-badge is-plan-a">' +
+        '<span class="suica-badge-lead">' + PAPER_TICKET_ICON_SVG + '<span>紙のきっぷ必要</span></span>' +
+        inlineHtml +
+      '</span>';
     }
 
     function renderVerifyTriggerButton(fromId, toId, isVerified, discrepancyReports, customLabel) {
@@ -800,16 +854,55 @@ export const SEARCH_RESULTS_SCRIPT = `
             showNote: true
           })
         : '';
-      const directFareLabel = (data.directSuica && data.directSuica.ok === false) ? '通し運賃' : '通しIC運賃';
+      const directKind = (data.directSuica && data.directSuica.ok === false)
+        ? classifySuicaDisplayKind(data.directSuica)
+        : 'ic';
+      const directTicketCls = directKind === 'ic'
+        ? 'is-ic'
+        : (directKind === 'area_cross' ? 'is-area' : 'is-paper');
+      const directTicketIcon = directKind === 'ic'
+        ? IC_CARD_ICON_SVG
+        : (directKind === 'area_cross' ? TICKET_GATE_ICON_SVG : PAPER_TICKET_ICON_SVG);
+      const directAreaLbl = (data.directSuica && data.directSuica.ok)
+        ? formatSuicaAreas(data.directSuica.suica_areas)
+        : '';
+      const directStatusText = directKind === 'ic'
+        ? ('Suica可' + (directAreaLbl ? '・' + directAreaLbl : ''))
+        : (directKind === 'area_cross' ? 'エリア跨ぎ' : '紙きっぷ必要');
+      const directFareShortLabel = directKind === 'ic' ? '通しIC' : '通し';
+
+      let directReasonRowHtml = '';
+      if (data.directSuica && data.directSuica.ok === false) {
+        const rawTokens = splitSuicaReasonTokens(formatSuicaReasons(data.directSuica));
+        const reasonTokens = directKind === 'area_cross'
+          ? rawTokens.filter((t) => t !== 'エリア跨ぎ' && t !== '別エリア跨ぎ')
+          : rawTokens;
+        if (reasonTokens.length > 0) {
+          directReasonRowHtml =
+            '<div class="split-direct-reason-row ' + directTicketCls + '">' +
+              '<span class="split-direct-reason-lbl">理由:</span>' +
+              '<span class="suica-reason-inline">' +
+                renderSuicaReasonInline(reasonTokens, { hideGateIcon: directKind === 'area_cross' }) +
+              '</span>' +
+            '</div>';
+        }
+      }
+
       const header = data.directFare
         ? '<div class="split-direct-sticky" role="region" aria-label="基準となる通し運賃">' +
-            '<div class="split-direct-sticky-main">' +
-              '<span class="split-direct-route">' + escapeHtml(fromSt.name) + '→' + escapeHtml(toSt.name) + '</span>' +
-              '<span class="split-direct-price">' + directFareLabel + ': <strong>' + data.directFare + '円</strong></span>' +
-              directSuicaHtml + directBadge +
+            '<div class="split-direct-ticket ' + directTicketCls + '">' +
+              '<div class="split-direct-sticky-main">' +
+                '<span class="split-direct-status">' + directTicketIcon + '<span>' + escapeHtml(directStatusText) + '</span></span>' +
+                '<span class="split-direct-core">' +
+                  '<span class="split-direct-route">' + escapeHtml(fromSt.name) + '→' + escapeHtml(toSt.name) + '</span>' +
+                  '<span class="split-direct-price">' + directFareShortLabel + ' <strong>' + data.directFare + '円</strong></span>' +
+                  directBadge +
+                '</span>' +
+              '</div>' +
+              '<div class="split-direct-sticky-act">' + directBtn + '</div>' +
             '</div>' +
-            '<div class="split-direct-sticky-act">' + directBtn + '</div>' +
           '</div>' +
+          directReasonRowHtml +
           '<p class="meta split-direct-submeta">（最大' + q.maxStops + '回途中下車 / 上乗せ許容 +' + q.maxExtra + '円まで' + suicaModeLabel + directKm + revLabel + '）</p>' +
           directRouteBarHtml
         : '';
@@ -897,6 +990,7 @@ export const SEARCH_RESULTS_SCRIPT = `
           let bandKindCls = 'is-ic';
           let bandIconSvg = IC_CARD_ICON_SVG;
           let bandTitleText = '全区間Suica可';
+          let bandReasonChipsHtml = '';
           if (c.all_suica_ok === false) {
             const ngParts = [];
             const hasNon = Number(c.non_suica_leg_count || 0) > 0;
@@ -908,8 +1002,12 @@ export const SEARCH_RESULTS_SCRIPT = `
             const isAreaOnly = !hasNon && !hasOver200 && hasCross;
             bandKindCls = isAreaOnly ? 'is-area' : 'is-paper';
             bandIconSvg = isAreaOnly ? TICKET_GATE_ICON_SVG : PAPER_TICKET_ICON_SVG;
-            bandTitleText = (isAreaOnly ? 'エリア跨ぎ区間あり' : '紙のきっぷ区間あり') +
-              (ngParts.length ? '（' + ngParts.join('・') + '）' : '');
+            bandTitleText = isAreaOnly ? 'エリア跨ぎ区間あり' : '紙のきっぷ区間あり';
+            if (ngParts.length > 0) {
+              bandReasonChipsHtml = '<span class="suica-reason-inline">' +
+                renderSuicaReasonInline(ngParts, { hideGateIcon: isAreaOnly }) +
+                '</span>';
+            }
           }
           const cashDiff = Number(c.diff_from_direct || 0);
           const diffPillCls = cashDiff < 0 ? 'is-cheaper' : (cashDiff === 0 ? 'is-same' : 'is-higher');
@@ -918,7 +1016,10 @@ export const SEARCH_RESULTS_SCRIPT = `
             : (cashDiff === 0 ? '通しと同額' : ('+' + cashDiff + '円'));
           const splitTitleBandHtml =
             '<div class="split-card-band ' + bandKindCls + '">' +
-              '<span class="split-band-kind">' + bandIconSvg + '<span>' + escapeHtml(bandTitleText) + '</span></span>' +
+              '<span class="split-band-kind">' +
+                '<span class="split-band-lead">' + bandIconSvg + '<span>' + escapeHtml(bandTitleText) + '</span></span>' +
+                bandReasonChipsHtml +
+              '</span>' +
               '<span class="split-band-diff ' + diffPillCls + '" title="通し運賃との支払運賃差額">' + escapeHtml(diffPillText) + '</span>' +
             '</div>';
 

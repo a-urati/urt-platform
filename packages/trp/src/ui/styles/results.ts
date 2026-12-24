@@ -394,10 +394,27 @@ export const RESULTS_CSS = `
     .ic-seg-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
     .ic-seg-range { font-size: 0.76rem; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
     .ic-seg.is-ic {
+      overflow: hidden;
+      justify-content: flex-start;
+      gap: 0;
+      padding: 0 0 4px;
       background: #e8f5ee;
       color: #074f38;
       border: 1px solid #86efac;
       border-bottom: 3px solid #0b6e4f;
+    }
+    .ic-seg.is-ic .ic-seg-tag {
+      padding: 4px 10px 3px;
+    }
+    .ic-seg.is-ic .ic-seg-range {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      padding: 2.5px 10px 3px;
+      color: #064e3b;
+      background: linear-gradient(90deg, #c2e6d3 0%, #d8f3e5 32%, #ccecd9 68%, #c2e6d3 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.78);
+      border-bottom: 1px solid rgba(7, 79, 56, 0.16);
     }
     .ic-seg.is-paper {
       position: relative;
@@ -470,12 +487,12 @@ export const RESULTS_CSS = `
     .ic-seg-boundary.is-area-cross {
       background: #fef3c7;
       color: #78350f;
-      border: 1px solid #d97706;
+      border: 1px solid #f59e0b;
     }
     .ic-seg-boundary.is-ticket-switch {
       background: #fffbeb;
       color: #78350f;
-      border: 1px dashed #d97706;
+      border: 1px dashed #f59e0b;
     }
     .ic-seg-boundary.is-standalone { align-items: flex-start; white-space: normal; text-align: left; }
     .ic-bnd-lbl {
@@ -484,7 +501,7 @@ export const RESULTS_CSS = `
       justify-content: center;
       gap: 3px;
       padding: 1.5px 11px 1.5px 6px;
-      background: #fcd34d;
+      background: #f59e0b;
       color: #451a03;
       border-radius: 3px 0 0 3px;
       clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 0 100%);
@@ -493,7 +510,7 @@ export const RESULTS_CSS = `
       line-height: 1.15;
       letter-spacing: 0.01em;
     }
-    .ic-seg-boundary.is-area-cross .ic-bnd-lbl { background: #fbbf24; color: #451a03; }
+    .ic-seg-boundary.is-area-cross .ic-bnd-lbl { background: #f59e0b; color: #451a03; }
     .ic-seg-boundary.is-standalone .ic-bnd-lbl { justify-content: flex-start; }
     .ic-bnd-st {
       display: inline-flex;
@@ -520,43 +537,156 @@ export const RESULTS_CSS = `
     }
 
 
-    /* 通し運賃 1行スティッキーバー */
+    /* 通し運賃 1行スリムきっぷ／Suica スティッキーバー */
     .split-direct-sticky {
       position: sticky;
       top: 0;
       z-index: 20;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
       margin: 6px -14px 4px;
-      padding: 7px 14px;
+      padding: 5px 14px;
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
-      border-top: 1px solid #e2e8f0;
-      border-bottom: 1px solid #cbd5e1;
+      border-bottom: 1px solid #e2e8f0;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
     }
+    .split-direct-ticket {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .split-direct-ticket.is-ic {
+      background: #e8f5ee;
+      color: #074f38;
+      border: 1px solid #86efac;
+      border-bottom: 2.5px solid #0b6e4f;
+    }
+    .split-direct-ticket.is-area {
+      background: #fef3c7;
+      color: #78350f;
+      border: 1px solid #f59e0b;
+    }
+    .split-direct-ticket.is-paper {
+      padding: 5px 13px;
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          rgba(2, 132, 199, 0.055) 0,
+          rgba(2, 132, 199, 0.055) 3px,
+          transparent 3px,
+          transparent 7px
+        ),
+        #e0f2fe;
+      color: #0c4a6e;
+      border-top: 1px solid #38bdf8;
+      border-bottom: 1px solid #38bdf8;
+      border-left: 1.5px dashed #0284c7;
+      border-right: 1.5px dashed #0284c7;
+      border-radius: 3px;
+    }
+    .split-direct-ticket.is-paper::before,
+    .split-direct-ticket.is-paper::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      margin-top: -4.5px;
+      border-radius: 50%;
+      background: #fff;
+      border: 1px solid #38bdf8;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .split-direct-ticket.is-paper::before { left: -5.5px; }
+    .split-direct-ticket.is-paper::after { right: -5.5px; }
     .split-direct-sticky-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px 8px;
+      min-width: 0;
+      font-size: 0.8rem;
+      line-height: 1.25;
+    }
+    .split-direct-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+      font-size: 0.69rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      padding-right: 7px;
+      border-right: 1px solid rgba(15, 23, 42, 0.18);
+    }
+    .split-direct-core {
       display: inline-flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 5px;
-      font-size: 0.82rem;
-      color: #0f172a;
+      min-width: 0;
     }
     .split-direct-route {
       font-weight: 800;
-      color: #334155;
       font-size: 0.78rem;
-      padding-right: 4px;
-      border-right: 1px solid #cbd5e1;
+      padding-right: 5px;
+      border-right: 1px solid rgba(15, 23, 42, 0.2);
     }
-    .split-direct-price strong { font-size: 0.96rem; color: #0f172a; }
-    .split-direct-sticky-act { display: inline-flex; align-items: center; }
-    .split-direct-submeta { margin-top: 4px; margin-bottom: 6px; }
+    .split-direct-price {
+      white-space: nowrap;
+      font-weight: 700;
+    }
+    .split-direct-price strong {
+      font-size: 0.94rem;
+      color: #0f172a;
+    }
+    .split-direct-sticky-act {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+    }
+    .split-direct-sticky-act .verify-inline-btn {
+      padding: 2px 7px;
+      font-size: 0.68rem;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.85);
+    }
+    .split-direct-reason-row {
+      margin: 5px 0 3px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px 6px;
+      font-size: 0.68rem;
+      line-height: 1.3;
+      color: #0c4a6e;
+    }
+    .split-direct-reason-row.is-area { color: #78350f; }
+    .split-direct-reason-lbl {
+      font-weight: 800;
+      opacity: 0.78;
+      white-space: nowrap;
+    }
+    @media (max-width: 520px) {
+      .split-direct-sticky-main {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+      .split-direct-status {
+        padding-right: 0;
+        border-right: none;
+        font-size: 0.65rem;
+      }
+    }
+    .split-direct-submeta { margin-top: 2px; margin-bottom: 6px; }
 
     /* 自動再探索中のオーバーレイ感（スクロール位置・高さ維持） */
     .split-reloading-bar {
@@ -644,5 +774,64 @@ export const RESULTS_CSS = `
     .split-fare-summary { margin-top: 6px; font-size: 0.88rem; }
     .split-repeat-note { margin-top: 3px; }
     .split-repeat-note.is-confirmed { color: #074f38; font-weight: 700; }
+
+
+    /* 案A: 紙のきっぷ／エリア跨ぎ 1枚バッジ内の箇条書き記号＆改札アイコン枠 */
+    .badge.is-ico-badge {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 6px;
+      line-height: 1.3;
+    }
+    .suica-badge-lead {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .suica-reason-inline {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 7px;
+      font-weight: 700;
+      font-size: 0.67rem;
+    }
+    .suica-reason-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .suica-reason-dot {
+      opacity: 0.55;
+      font-weight: 800;
+    }
+    .suica-reason-gate-ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5px 3px;
+      border-radius: 3px;
+      background: #f59e0b;
+      color: #451a03;
+      box-shadow: 0 0 0 1px rgba(180, 83, 9, 0.25);
+    }
+    .suica-reason-gate-ico .ic-inline-ico {
+      width: 12px;
+      height: 10px;
+    }
+    .split-band-kind {
+      flex-wrap: wrap;
+      row-gap: 3px;
+      column-gap: 7px;
+    }
+    .split-band-lead {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
 
 `;
