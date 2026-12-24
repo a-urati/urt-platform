@@ -835,6 +835,20 @@ export const CORE_SCRIPT = `
       }).join(' ｜ ');
     }
 
+    const IC_CARD_ICON_SVG =
+      '<svg class="ic-inline-ico" viewBox="0 0 18 14" width="14" height="11" fill="none" aria-hidden="true">' +
+        '<rect x="1" y="1" width="16" height="12" rx="2.2" stroke="currentColor" stroke-width="1.5"/>' +
+        '<rect x="3.4" y="3.8" width="4.4" height="3.2" rx="0.7" fill="currentColor" opacity="0.28" stroke="currentColor" stroke-width="0.9"/>' +
+        '<path d="M10.4 5.1c.7.9.7 2.9 0 3.8M12.6 3.8c1.3 1.6 1.3 4.8 0 6.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
+      '</svg>';
+
+    const TICKET_GATE_ICON_SVG =
+      '<svg class="ic-inline-ico" viewBox="0 0 16 14" width="13" height="11" fill="none" aria-hidden="true">' +
+        '<rect x="1.2" y="2.2" width="3.4" height="9.6" rx="0.9" fill="currentColor" opacity="0.2" stroke="currentColor" stroke-width="1.35"/>' +
+        '<rect x="11.4" y="2.2" width="3.4" height="9.6" rx="0.9" fill="currentColor" opacity="0.2" stroke="currentColor" stroke-width="1.35"/>' +
+        '<path d="M6 5.2h4M8.5 3.6 10.2 5.2 8.5 6.8M10 8.8H6M7.5 7.2 5.8 8.8l1.7 1.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>';
+
     function renderSuicaRouteBar(suica, opts) {
       if (!suica || suica.ok !== false) return '';
       const o = opts || {};
@@ -861,11 +875,14 @@ export const CORE_SCRIPT = `
             const prev = segs[i - 1];
             const isAreaCross = prev.kind === 'ic' && seg.kind === 'ic' && prev.area !== seg.area;
             const bndCls = isAreaCross ? 'is-area-cross' : 'is-ticket-switch';
-            const bndLbl = isAreaCross ? 'エリア境界・切替' : '切替/通し券';
+            const bndLbl = isAreaCross ? 'エリア境界' : '改札出・入';
+            const bndTitle = isAreaCross
+              ? (seg.from_station_name + '（エリア境界・改札出・入または通し紙きっぷ）')
+              : (seg.from_station_name + '（改札出・入して切替、または通し紙きっぷ）');
             parts.push(
-              '<div class="ic-seg-boundary ' + bndCls + '" title="' + escapeHtml(seg.from_station_name + '（' + bndLbl + '）') + '">' +
+              '<div class="ic-seg-boundary ' + bndCls + '" title="' + escapeHtml(bndTitle) + '">' +
                 '<span class="ic-bnd-st">' + escapeHtml(seg.from_station_name) + '</span>' +
-                '<span class="ic-bnd-lbl">' + escapeHtml(bndLbl) + '</span>' +
+                '<span class="ic-bnd-lbl">' + TICKET_GATE_ICON_SVG + '<span>' + escapeHtml(bndLbl) + '</span></span>' +
               '</div>'
             );
           }
@@ -873,7 +890,7 @@ export const CORE_SCRIPT = `
             const areaLbl = (SUICA_AREA_LABELS[seg.area] || seg.area) + 'IC';
             parts.push(
               '<div class="ic-seg is-ic" title="' + escapeHtml(areaLbl + 'エリア: ' + seg.from_station_name + '〜' + seg.to_station_name) + '">' +
-                '<span class="ic-seg-tag">' + escapeHtml(areaLbl) + '</span>' +
+                '<span class="ic-seg-tag">' + IC_CARD_ICON_SVG + '<span>' + escapeHtml(areaLbl) + '</span></span>' +
                 '<span class="ic-seg-range">' + escapeHtml(seg.from_station_name) + ' → ' + escapeHtml(seg.to_station_name) + '</span>' +
               '</div>'
             );
@@ -893,7 +910,7 @@ export const CORE_SCRIPT = `
         trackInner =
           '<div class="ic-seg-boundary is-area-cross is-standalone">' +
             '<span class="ic-bnd-st">別エリア跨ぎ' + (aLbl ? '（' + escapeHtml(aLbl) + '）' : '') + '</span>' +
-            '<span class="ic-bnd-lbl">通し利用不可・境界で切替または通し券</span>' +
+            '<span class="ic-bnd-lbl">' + TICKET_GATE_ICON_SVG + '<span>通し不可・改札出・入または通し券</span></span>' +
           '</div>';
       } else if (kind === 'over200') {
         const kmStr = typeof suica.operating_km === 'number' ? '（' + suica.operating_km + 'km）' : '';
@@ -912,7 +929,7 @@ export const CORE_SCRIPT = `
 
       const noteHtml = o.showNote === false
         ? ''
-        : '<div class="ic-route-note">※IC非対応区間・別エリア跨ぎは<strong>通し乗車券（指定席券売機・みどりの窓口等）</strong>での購入、または境界駅での改札入出場が必要です。' +
+        : '<div class="ic-route-note">※買い方: <strong>① 境界駅で改札出・入</strong>して区間きっぷを使う ／ <strong>② 発〜着の通し紙きっぷ1枚</strong>（指定席券売機・みどりの窓口等）。' +
           (o.splitHint ? '<strong>通し紙きっぷの方が安い場合があります。</strong>' : '') +
           '</div>';
 

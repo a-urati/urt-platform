@@ -390,7 +390,8 @@ export const RESULTS_CSS = `
       font-size: 0.74rem;
       line-height: 1.25;
     }
-    .ic-seg-tag { font-size: 0.64rem; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
+    .ic-inline-ico { flex: 0 0 auto; display: block; }
+    .ic-seg-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
     .ic-seg-range { font-size: 0.76rem; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
     .ic-seg.is-ic {
       background: #e8f5ee;
@@ -401,14 +402,39 @@ export const RESULTS_CSS = `
     .ic-seg.is-paper {
       position: relative;
       overflow: hidden;
-      padding: 4px 13px;
-      background: #e0f2fe;
+      padding: 0;
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          rgba(2, 132, 199, 0.055) 0,
+          rgba(2, 132, 199, 0.055) 3px,
+          transparent 3px,
+          transparent 7px
+        ),
+        #e0f2fe;
       color: #0c4a6e;
       border-top: 1px solid #38bdf8;
       border-bottom: 1px solid #38bdf8;
       border-left: 1.5px dashed #0284c7;
       border-right: 1.5px dashed #0284c7;
       border-radius: 3px;
+    }
+    .ic-seg.is-paper .ic-seg-tag {
+      position: relative;
+      z-index: 1;
+      padding: 4px 13px 3px;
+    }
+    .ic-seg.is-paper .ic-seg-range {
+      position: relative;
+      z-index: 1;
+      flex: 1 0 auto;
+      display: flex;
+      align-items: center;
+      padding: 3px 13px 4px;
+      color: #0f172a;
+      background: linear-gradient(90deg, #dce6ee 0%, #f1f5f9 32%, #e6edf3 68%, #dce6ee 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.85);
+      border-bottom: 1px solid rgba(100, 116, 139, 0.22);
     }
     .ic-seg.is-paper::before,
     .ic-seg.is-paper::after {
@@ -421,6 +447,7 @@ export const RESULTS_CSS = `
       border-radius: 50%;
       background: var(--ic-notch-bg, #f8fafc);
       border: 1px solid #38bdf8;
+      z-index: 2;
       pointer-events: none;
     }
     .ic-seg.is-paper::before { left: -5.5px; }
@@ -449,7 +476,7 @@ export const RESULTS_CSS = `
     }
     .ic-seg-boundary.is-standalone { align-items: flex-start; white-space: normal; }
     .ic-bnd-st { font-weight: 800; }
-    .ic-bnd-lbl { font-size: 0.6rem; opacity: 0.92; }
+    .ic-bnd-lbl { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.6rem; opacity: 0.92; }
     .ic-route-note {
       margin-top: 5px;
       font-size: 0.7rem;

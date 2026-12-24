@@ -974,7 +974,7 @@ export const SEARCH_RESULTS_SCRIPT = `
             suicaBreakdownHtml =
               '<div class="ic-legs-breakdown">' +
                 barItems +
-                '<div class="ic-route-note">※IC非対応区間・別エリア跨ぎは<strong>通し乗車券（指定席券売機・みどりの窓口等）</strong>での購入、または境界駅での改札入出場が必要です。<strong>通し紙きっぷの方が安い場合があります。</strong></div>' +
+                '<div class="ic-route-note">※買い方: <strong>① 境界駅で改札出・入</strong>して区間きっぷを使う ／ <strong>② 発〜着の通し紙きっぷ1枚</strong>（指定席券売機・みどりの窓口等）。<strong>通し紙きっぷの方が安い場合があります。</strong></div>' +
               '</div>';
           }
 
