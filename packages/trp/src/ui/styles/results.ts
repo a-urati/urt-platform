@@ -457,11 +457,10 @@ export const RESULTS_CSS = `
     .ic-seg-boundary {
       display: flex;
       flex-direction: column;
-      justify-content: flex-start;
-      align-items: stretch;
-      gap: 0;
-      padding: 0;
-      overflow: hidden;
+      justify-content: center;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 8px;
       border-radius: 6px;
       font-size: 0.74rem;
       line-height: 1.25;
@@ -471,36 +470,38 @@ export const RESULTS_CSS = `
     .ic-seg-boundary.is-area-cross {
       background: #fef3c7;
       color: #78350f;
-      border: 1px solid #b45309;
+      border: 1px solid #d97706;
     }
     .ic-seg-boundary.is-ticket-switch {
       background: #fffbeb;
       color: #78350f;
       border: 1px dashed #d97706;
     }
-    .ic-seg-boundary.is-standalone { white-space: normal; text-align: left; }
+    .ic-seg-boundary.is-standalone { align-items: flex-start; white-space: normal; text-align: left; }
     .ic-bnd-lbl {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      padding: 3px 8px;
-      background: #b45309;
-      color: #fff;
-      font-size: 0.62rem;
+      gap: 3px;
+      padding: 1.5px 11px 1.5px 6px;
+      background: #fcd34d;
+      color: #451a03;
+      border-radius: 3px 0 0 3px;
+      clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 0 100%);
+      font-size: 0.61rem;
       font-weight: 800;
+      line-height: 1.15;
       letter-spacing: 0.01em;
     }
-    .ic-seg-boundary.is-area-cross .ic-bnd-lbl { background: #92400e; }
+    .ic-seg-boundary.is-area-cross .ic-bnd-lbl { background: #fbbf24; color: #451a03; }
     .ic-seg-boundary.is-standalone .ic-bnd-lbl { justify-content: flex-start; }
     .ic-bnd-st {
-      flex: 1 0 auto;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 3px 8px 4px;
       font-size: 0.76rem;
       font-weight: 800;
+      line-height: 1.2;
       color: #78350f;
     }
     .ic-seg-boundary.is-standalone .ic-bnd-st { justify-content: flex-start; }
@@ -513,9 +514,9 @@ export const RESULTS_CSS = `
     .ic-route-note strong { color: #0f172a; }
     @media (max-width: 480px) {
       .ic-seg { flex: 1 1 auto; }
-      .ic-seg-boundary { flex-direction: row; align-items: stretch; gap: 0; width: 100%; justify-content: flex-start; }
-      .ic-seg-boundary .ic-bnd-lbl { flex: 0 0 auto; padding: 4px 8px; }
-      .ic-seg-boundary .ic-bnd-st { flex: 1 1 auto; justify-content: flex-start; padding: 4px 8px; }
+      .ic-seg-boundary { flex-direction: row; align-items: center; gap: 6px; width: 100%; justify-content: flex-start; padding: 4px 8px; }
+      .ic-seg-boundary .ic-bnd-lbl { flex: 0 0 auto; padding: 1.5px 11px 1.5px 6px; }
+      .ic-seg-boundary .ic-bnd-st { flex: 1 1 auto; justify-content: flex-start; padding: 0; }
     }
 
 
