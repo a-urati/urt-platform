@@ -17,9 +17,10 @@ export const RESULTS_CSS = `
     .badge-hit { background: #fdebd0; color: #a04000; }
     .badge-combo { background: #fbeee6; color: #b03a2e; }
     .badge-save { background: #e8f6f3; color: #0e6251; }
-    .badge-suica-ok { background: #e8f8f0; color: #0a6e3d; border: 1px solid #b8e6cd; }
+    .badge-suica-ok { background: #e8f5ee; color: #074f38; border: 1px solid #a7dfc0; }
     .badge-suica-ng { background: #fff1f0; color: #b42318; border: 1px solid #f5c2c0; }
-    .leg-arrow-btn.non-suica { border-style: dashed; border-color: #d9534f; }
+    .badge-suica-paper { background: #e0f2fe; color: #0c4a6e; border: 1px dashed #0284c7; }
+    .badge-suica-area { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
     .timeline {
       display: flex;
       flex-wrap: wrap;
@@ -94,8 +95,12 @@ export const RESULTS_CSS = `
     .verify-inline-btn:hover { background: #e8f5ef; }
     .verify-inline-btn.warn { border-color: #d97706; color: #b45309; background: #fffbeb; }
     .verify-inline-btn.danger { border-color: #b42318; color: #b42318; background: #fef2f2; }
-    .leg-arrow-btn { border: none; background: transparent; padding: 2px 6px; border-radius: 6px; font: inherit; cursor: pointer; transition: background 0.15s; }
+    .leg-arrow-btn { border: 1px solid transparent; background: transparent; padding: 2px 6px; border-radius: 6px; font: inherit; cursor: pointer; transition: background 0.15s; }
     .leg-arrow-btn:hover { background: rgba(11, 110, 79, 0.12); }
+    .leg-arrow-btn.non-suica { background: #e0f2fe; color: #0c4a6e; border: 1px dashed #0284c7; font-weight: 700; }
+    .leg-arrow-btn.non-suica:hover { background: #bae6fd; }
+    .leg-arrow-btn.area-cross { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; font-weight: 700; }
+    .leg-arrow-btn.area-cross:hover { background: #fde68a; }
     .leg-arrow-btn.unverified { outline: 1px dashed #d97706; }
     .leg-arrow-btn.flagged { outline: 1px solid #b42318; background: #fef2f2; }
 
@@ -344,4 +349,117 @@ export const RESULTS_CSS = `
         padding: 4px 10px;
       }
     }
+
+    .ekimei-suica-paper { padding: 0.1em 0.4em; border-radius: 4px; background: #e0f2fe; color: #0c4a6e; border: 1px dashed #0284c7; font-size: 0.6rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+    .ekimei-suica-area { padding: 0.1em 0.4em; border-radius: 4px; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; font-size: 0.6rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+    .ekimei-board.is-suica-paper { border-color: #7dd3fc; }
+    .ekimei-board.is-suica-area { border-color: #fcd34d; }
+
+    /* IC区間 / 紙のきっぷ（磁気券） / エリア跨ぎ 共通ルートバー */
+    .ic-legs-breakdown { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 8px; }
+    .ic-route-bar {
+      --ic-notch-bg: #f8fafc;
+      margin: 6px 0;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--ic-notch-bg);
+      border: 1px solid #e2e8f0;
+    }
+    .ic-route-bar.is-compact { margin: 2px 0; padding: 6px 8px; }
+    .ic-route-head {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 5px;
+      line-height: 1.2;
+    }
+    .ic-route-track {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 5px;
+    }
+    .ic-seg {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      line-height: 1.25;
+    }
+    .ic-seg-tag { font-size: 0.64rem; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
+    .ic-seg-range { font-size: 0.76rem; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+    .ic-seg.is-ic {
+      background: #e8f5ee;
+      color: #074f38;
+      border: 1px solid #86efac;
+      border-bottom: 3px solid #0b6e4f;
+    }
+    .ic-seg.is-paper {
+      position: relative;
+      overflow: hidden;
+      padding: 4px 13px;
+      background: #e0f2fe;
+      color: #0c4a6e;
+      border-top: 1px solid #38bdf8;
+      border-bottom: 1px solid #38bdf8;
+      border-left: 1.5px dashed #0284c7;
+      border-right: 1.5px dashed #0284c7;
+      border-radius: 3px;
+    }
+    .ic-seg.is-paper::before,
+    .ic-seg.is-paper::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      margin-top: -4.5px;
+      border-radius: 50%;
+      background: var(--ic-notch-bg, #f8fafc);
+      border: 1px solid #38bdf8;
+      pointer-events: none;
+    }
+    .ic-seg.is-paper::before { left: -5.5px; }
+    .ic-seg.is-paper::after { right: -5.5px; }
+    .ic-seg-boundary {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 0.65rem;
+      line-height: 1.2;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .ic-seg-boundary.is-area-cross {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+    .ic-seg-boundary.is-ticket-switch {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px dashed #d97706;
+    }
+    .ic-seg-boundary.is-standalone { align-items: flex-start; white-space: normal; }
+    .ic-bnd-st { font-weight: 800; }
+    .ic-bnd-lbl { font-size: 0.6rem; opacity: 0.92; }
+    .ic-route-note {
+      margin-top: 5px;
+      font-size: 0.7rem;
+      line-height: 1.4;
+      color: #475569;
+    }
+    .ic-route-note strong { color: #0f172a; }
+    @media (max-width: 480px) {
+      .ic-seg { flex: 1 1 auto; }
+      .ic-seg-boundary { flex-direction: row; gap: 4px; width: 100%; justify-content: flex-start; }
+    }
+
 `;

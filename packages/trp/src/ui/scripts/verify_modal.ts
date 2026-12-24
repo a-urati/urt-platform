@@ -119,7 +119,7 @@ export const VERIFY_MODAL_SCRIPT = `
           ? ' / 営業キロ: ' + p.suica.operating_km + 'km'
           : '';
         const suicaCautionHtml = p.suica && !p.suica.ok
-          ? '<div class="caution-banner danger">✕ この区間はSuica利用不可です（理由: ' + escapeHtml(formatSuicaReasons(p.suica)) + '）。改札ではICカードを利用できないため、きっぷ等をご利用ください。</div>'
+          ? renderSuicaRouteBar(p.suica, { showNote: true, label: 'IC・紙のきっぷ区間（理由: ' + formatSuicaReasons(p.suica) + '）' })
           : '';
 
         pairBox.innerHTML =

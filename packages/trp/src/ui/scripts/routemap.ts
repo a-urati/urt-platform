@@ -652,6 +652,17 @@ export const ROUTEMAP_SCRIPT = `
       const overlayFare = (fareMapActive && rawOverlayFare != null) ? rawOverlayFare : null;
       const hitSummary = getRouteLineHitSummary(fromEntry, overlayFare);
       const getFareForStop = (st) => fareMapActive ? fareMapActive.get(String(st.station_id)) : undefined;
+      const getLineEdgeArea = (line, idA, idB) => {
+        if (!line || !line.edge_areas || !idA || !idB) return null;
+        const a = String(idA);
+        const b = String(idB);
+        const k = a < b ? a + '|' + b : b + '|' + a;
+        return line.edge_areas[k] || null;
+      };
+      const formatBoundarySide = (area) => {
+        if (!area || area === 'NONE') return { cls: 'is-paper', label: '紙' };
+        return { cls: 'is-ic', label: SUICA_AREA_LABELS[area] || area };
+      };
 
       const activeArea = classifyRouteArea(AppState.activeRouteLine);
       const capitalLines = [];
@@ -1427,13 +1438,52 @@ export const ROUTEMAP_SCRIPT = `
           ? '<div class="st-xfer-anchor-badge">乗換</div>'
           : '';
 
+        const rmLeftArea = !isLeftEnd ? getLineEdgeArea(currentLine, stations[idx - 1].station_id, st.station_id) : null;
+        const rmRightArea = !isRightEnd ? getLineEdgeArea(currentLine, st.station_id, stations[idx + 1].station_id) : null;
+        const rmLeftPaper = rmLeftArea === 'NONE';
+        const rmRightPaper = rmRightArea === 'NONE';
+        const rmEffLeft = rmLeftArea || (isLeftEnd && rmRightArea && st.suica_area && st.suica_area !== rmRightArea ? st.suica_area : null);
+        const rmEffRight = rmRightArea || (isRightEnd && rmLeftArea && st.suica_area && st.suica_area !== rmLeftArea ? st.suica_area : null);
+        let rmBoundaryHtml = '';
+        if (rmEffLeft && rmEffRight && rmEffLeft !== rmEffRight) {
+          const bl = formatBoundarySide(rmEffLeft);
+          const br = formatBoundarySide(rmEffRight);
+          rmBoundaryHtml =
+            '<div class="st-ic-boundary" title="ICエリア・紙きっぷ境界駅">' +
+              '<span class="bnd-side ' + bl.cls + '">' + escapeHtml(bl.label) + '</span>' +
+              '<span class="bnd-sep">｜</span>' +
+              '<span class="bnd-side ' + br.cls + '">' + escapeHtml(br.label) + '</span>' +
+            '</div>';
+        }
+        const rmPassOnly = Boolean(
+          st.suica_area === 'NONE' &&
+          ((rmLeftArea && rmLeftArea !== 'NONE') || (rmRightArea && rmRightArea !== 'NONE'))
+        );
+        const rmPassTagHtml = rmPassOnly
+          ? '<div class="st-ic-pass-tag" title="ICカードでの乗降不可（区間通過のみ可）">IC乗降不可</div>'
+          : '';
+        const rmBothPaper = (rmLeftPaper || isLeftEnd) && (rmRightPaper || isRightEnd) && (rmLeftPaper || rmRightPaper) && (!st.suica_area || st.suica_area === 'NONE');
+        if (rmBothPaper) stopEl.classList.add('is-non-suica-stop');
+        else if (rmPassOnly) stopEl.classList.add('is-pass-only-stop');
+        const rmLeftSegAttr = rmLeftPaper
+          ? 'class="st-rail-seg is-paper-rail' + leftEmpty + '" title="IC非対応区間（紙のきっぷ）"'
+          : 'class="st-rail-seg' + leftEmpty + '" style="background:' + lineColor + '"';
+        const rmRightSegAttr = rmRightPaper
+          ? 'class="st-rail-seg is-paper-rail' + rightEmpty + '" title="IC非対応区間（紙のきっぷ）"'
+          : 'class="st-rail-seg' + rightEmpty + '" style="background:' + lineColor + '"';
+        const rmCircleStyle = rmBothPaper
+          ? 'border-color:#0284c7'
+          : ('border-color:' + lineColor);
+
         stopEl.innerHTML =
           '<div class="st-rail-row">' +
-            '<div class="st-rail-seg' + leftEmpty + '" style="background:' + lineColor + '"></div>' +
-            '<div class="st-circle" style="border-color:' + lineColor + '"></div>' +
-            '<div class="st-rail-seg' + rightEmpty + '" style="background:' + lineColor + '"></div>' +
+            '<div ' + rmLeftSegAttr + '></div>' +
+            '<div class="st-circle" style="' + rmCircleStyle + '"></div>' +
+            '<div ' + rmRightSegAttr + '></div>' +
           '</div>' +
           labelBlockHtml +
+          rmBoundaryHtml +
+          rmPassTagHtml +
           xferAnchorTag +
           fareTag +
           '<div class="st-xfer-dots">' + xferDots + '</div>';
@@ -1622,7 +1672,9 @@ export const ROUTEMAP_SCRIPT = `
               '<div class="st-rail-row">' +
                 '<div class="st-rail-seg' + leftEmpty + '" style="background:' + lineColor + '"></div>' +
                 '<span class="st-fold-node" aria-hidden="true">▸</span>' +
-                '<div class="st-rail-seg' + rightEmpty + '" style="background:' + lineColor + '"></div>' +
+                (seg.endIdx < stations.length - 1 && getLineEdgeArea(currentLine, stations[seg.endIdx].station_id, stations[seg.endIdx + 1].station_id) === 'NONE'
+                  ? '<div class="st-rail-seg is-paper-rail' + rightEmpty + '" title="IC非対応区間（紙のきっぷ）"></div>'
+                  : '<div class="st-rail-seg' + rightEmpty + '" style="background:' + lineColor + '"></div>') +
               '</div>' +
               '<div class="st-fold-stack">' +
                 '<span class="st-fold-yen">' + escapeHtml(String(seg.fareVal)) + '<small>円</small></span>' +

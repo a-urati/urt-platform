@@ -183,6 +183,17 @@ export type SuicaIneligibleReason =
   | 'CROSSES_AREA'
   | 'EXCEEDS_200KM';
 
+export interface SuicaRouteSegment {
+  kind: 'ic' | 'paper';
+  area: SuicaArea;
+  reason?: 'non_suica';
+  from_station_id: string;
+  from_station_name: string;
+  to_station_id: string;
+  to_station_name: string;
+  stop_count: number;
+}
+
 export interface SuicaEligibility {
   ok: boolean;
   suica_areas: SuicaArea[];
@@ -191,4 +202,5 @@ export interface SuicaEligibility {
   exceeds_200km: boolean;
   reasons: SuicaIneligibleReason[];
   operating_km: number;
+  segments?: SuicaRouteSegment[];
 }

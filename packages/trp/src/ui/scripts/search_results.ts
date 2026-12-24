@@ -21,47 +21,18 @@ export const SEARCH_RESULTS_SCRIPT = `
         : '<span class="badge badge-warn">理論値（未検定）</span>';
     }
 
-    const SUICA_AREA_LABELS = {
-      CAPITAL: '首都圏',
-      SENDAI: '仙台',
-      NIIGATA: '新潟',
-      MORIOKA: '盛岡',
-      AKITA: '秋田',
-      AOMORI: '青森'
-    };
-
-    const SUICA_REASON_LABELS = {
-      SRC_NON_SUICA: '発駅非対応',
-      DST_NON_SUICA: '着駅非対応',
-      PATH_NON_SUICA: '非対応区間あり',
-      CROSSES_AREA: 'エリア跨ぎ',
-      EXCEEDS_200KM: '200km超'
-    };
-
-    function formatSuicaAreas(areas) {
-      if (!Array.isArray(areas) || areas.length === 0) return '';
-      return areas.map((a) => SUICA_AREA_LABELS[a] || a).join('・');
-    }
-
-    function formatSuicaReasons(suica) {
-      if (!suica) return '';
-      const reasons = Array.isArray(suica.reasons) ? suica.reasons : [];
-      if (reasons.length > 0) {
-        return reasons.map((r) => SUICA_REASON_LABELS[r] || r).join('・');
-      }
-      if (suica.exceeds_200km) return '200km超';
-      if (suica.crosses_area) return 'エリア跨ぎ';
-      if (suica.has_non_suica) return '非対応区間あり';
-      return 'IC対象外';
-    }
-
     function suicaBadge(suica) {
       if (!suica) return '';
       if (suica.ok) {
         const areaLabel = formatSuicaAreas(suica.suica_areas);
         return '<span class="badge badge-suica-ok">Suica可' + (areaLabel ? '・' + escapeHtml(areaLabel) : '') + '</span>';
       }
-      return '<span class="badge badge-suica-ng">✕ Suica不可（' + escapeHtml(formatSuicaReasons(suica)) + '）</span>';
+      const kind = classifySuicaDisplayKind(suica);
+      const reasonTxt = escapeHtml(formatSuicaReasons(suica));
+      if (kind === 'area_cross') {
+        return '<span class="badge badge-suica-area">⇄ エリア跨ぎ（' + reasonTxt + '）</span>';
+      }
+      return '<span class="badge badge-suica-paper">紙のきっぷ必要（' + reasonTxt + '）</span>';
     }
 
     function renderVerifyTriggerButton(fromId, toId, isVerified, discrepancyReports, customLabel) {
@@ -407,9 +378,21 @@ export const SEARCH_RESULTS_SCRIPT = `
         const verIcon = disc ? '⚠' : (ver ? '✓' : '△');
         const verLabel = disc ? '差異報告あり' : (ver ? '実運賃 確認済' : '理論値（未検定）');
         const kmText = s.suica && typeof s.suica.operating_km === 'number' ? s.suica.operating_km + 'km' : '';
-        const suicaNgHtml = suicaNg
-          ? '<span class="ekimei-suica-ng" title="' + escapeHtml(formatSuicaReasons(s.suica) || 'Suica利用不可') + '">Suica不可</span>'
-          : '';
+        const suicaKind = classifySuicaDisplayKind(s.suica);
+        const suicaSegHint = suicaNg ? formatSuicaSegmentsText(s.suica) : '';
+        const suicaTitleAttr = escapeHtml(
+          (formatSuicaReasons(s.suica) || 'Suica利用不可') + (suicaSegHint ? ' / ' + suicaSegHint : '')
+        );
+        const suicaNgHtml = !suicaNg
+          ? ''
+          : (suicaKind === 'area_cross'
+            ? '<span class="ekimei-suica-area" title="' + suicaTitleAttr + '">エリア跨ぎ</span>'
+            : (suicaKind === 'over200'
+              ? '<span class="ekimei-suica-paper" title="' + suicaTitleAttr + '">200km超</span>'
+              : '<span class="ekimei-suica-paper" title="' + suicaTitleAttr + '">きっぷ区間あり</span>'));
+        const suicaBoardCls = !suicaNg
+          ? ''
+          : (' is-suica-ng ' + (suicaKind === 'area_cross' ? 'is-suica-area' : 'is-suica-paper'));
         const xferLines = getStationLines({ station_id: s.station_id }).filter((ln) => ln !== groupLineName);
         const dotsHtml = xferLines.slice(0, 4).map((ln) =>
           '<span class="ekimei-dot" style="background:' + getLineColor(ln) + '" title="乗換: ' + escapeHtml(ln) + '"></span>'
@@ -462,8 +445,8 @@ export const SEARCH_RESULTS_SCRIPT = `
           }
         }
 
-        const titleText = stName + '（' + groupLineName + dirNote + (kmText ? ' / ' + kmText : '') + ' / ' + verLabel + verifiedDateNote + '）';
-        return '<div class="ekimei-board' + (disc ? ' is-discrepancy' : '') + (suicaNg ? ' is-suica-ng' : '') +
+        const titleText = stName + '（' + groupLineName + dirNote + (kmText ? ' / ' + kmText : '') + (suicaSegHint ? ' / ' + suicaSegHint : '') + ' / ' + verLabel + verifiedDateNote + '）';
+        return '<div class="ekimei-board' + (disc ? ' is-discrepancy' : '') + suicaBoardCls +
           '" style="--line-color:' + groupLineColor + ';" role="button" tabindex="0"' +
           ' data-station-id="' + escapeHtml(s.station_id) + '"' +
           ' data-station-name="' + escapeHtml(stName) + '"' +
@@ -809,9 +792,17 @@ export const SEARCH_RESULTS_SCRIPT = `
       );
       const revLabel = data.fareRevision ? ' / 改定版: ' + escapeHtml(data.fareRevision) : '';
       const suicaModeLabel = q.splitSuicaOnly ? ' / Suica可のみ' : '';
+      const directRouteBarHtml = (data.directSuica && !data.directSuica.ok)
+        ? renderSuicaRouteBar(data.directSuica, {
+            compact: true,
+            label: '通し経路のIC・きっぷ区間',
+            splitHint: false,
+            showNote: true
+          })
+        : '';
       const header = data.directFare
         ? '<p class="meta">通しIC運賃: <strong>' + data.directFare + '円</strong> ' + directSuicaHtml + directBadge + directBtn +
-          '<br>（最大' + q.maxStops + '回途中下車 / 上乗せ許容 +' + q.maxExtra + '円まで' + suicaModeLabel + directKm + revLabel + '）</p>'
+          '<br>（最大' + q.maxStops + '回途中下車 / 上乗せ許容 +' + q.maxExtra + '円まで' + suicaModeLabel + directKm + revLabel + '）</p>' + directRouteBarHtml
         : '';
 
       // 選択中のソート条件で並べ替えてから同額ルートを集約（差異報告有無も分離）
@@ -884,10 +875,15 @@ export const SEARCH_RESULTS_SCRIPT = `
             badges.push('<span class="badge badge-suica-ok">✓ 全区間Suica可</span>');
           } else if (c.all_suica_ok === false) {
             const ngParts = [];
-            if (Number(c.non_suica_leg_count || 0) > 0) ngParts.push('非対応 ' + c.non_suica_leg_count + '区間');
-            if (Number(c.suica_area_cross_leg_count || 0) > 0) ngParts.push('エリア跨ぎ ' + c.suica_area_cross_leg_count + '区間');
-            if (c.legs.some((l) => l.suica && l.suica.exceeds_200km)) ngParts.push('200km超あり');
-            badges.push('<span class="badge badge-suica-ng">✕ Suica不可区間あり' + (ngParts.length ? '（' + escapeHtml(ngParts.join('・')) + '）' : '') + '</span>');
+            const hasNon = Number(c.non_suica_leg_count || 0) > 0;
+            const hasCross = Number(c.suica_area_cross_leg_count || 0) > 0;
+            const hasOver200 = c.legs.some((l) => l.suica && l.suica.exceeds_200km);
+            if (hasNon) ngParts.push('非対応 ' + c.non_suica_leg_count + '区間');
+            if (hasCross) ngParts.push('エリア跨ぎ ' + c.suica_area_cross_leg_count + '区間');
+            if (hasOver200) ngParts.push('200km超あり');
+            const badgeCls = (!hasNon && !hasOver200 && hasCross) ? 'badge-suica-area' : 'badge-suica-paper';
+            const badgeLead = (!hasNon && !hasOver200 && hasCross) ? '⇄ エリア跨ぎ区間あり' : '紙のきっぷ区間あり';
+            badges.push('<span class="badge ' + badgeCls + '">' + badgeLead + (ngParts.length ? '（' + escapeHtml(ngParts.join('・')) + '）' : '') + '</span>');
           }
 
           if (hasDiscrepancy) {
@@ -907,11 +903,17 @@ export const SEARCH_RESULTS_SCRIPT = `
             const legFlagged = Number(leg.discrepancy_reports || 0) > 0;
             const legVerified = Number(leg.is_verified) === 1;
             const legSuicaNg = Boolean(leg.suica && !leg.suica.ok);
+            const legSuicaKind = classifySuicaDisplayKind(leg.suica);
             const legMark = legFlagged ? ' ⚠' : (legVerified ? ' ✓' : ' ?');
-            const legSuicaMark = legSuicaNg ? ' ✕IC不可' : '';
-            const legStateCls = (legFlagged ? ' flagged' : (legVerified ? '' : ' unverified')) + (legSuicaNg ? ' non-suica' : '');
+            const legSuicaMark = !legSuicaNg
+              ? ''
+              : (legSuicaKind === 'area_cross' ? ' ⇄エリア跨ぎ' : (legSuicaKind === 'over200' ? ' きっぷ(200km超)' : ' きっぷ'));
+            const legStateCls =
+              (legFlagged ? ' flagged' : (legVerified ? '' : ' unverified')) +
+              (!legSuicaNg ? '' : (legSuicaKind === 'area_cross' ? ' area-cross' : ' non-suica'));
+            const legSegHint = legSuicaNg ? formatSuicaSegmentsText(leg.suica) : '';
             const legTitle = legSuicaNg
-              ? 'Suica不可（' + formatSuicaReasons(leg.suica) + '） / クリックして実運賃を検定'
+              ? (formatSuicaReasons(leg.suica) + (legSegHint ? ' / ' + legSegHint : '') + ' / クリックして実運賃を検定')
               : 'クリックしてこの区間の実運賃を検定';
             timelineParts.push(
               '<button type="button" class="leg-arrow leg-arrow-btn' + (leg.is_target_hit ? ' hit' : '') + legStateCls +
@@ -959,10 +961,24 @@ export const SEARCH_RESULTS_SCRIPT = `
               '</div>';
           }
 
-          let routeNotice = '';
+          let suicaBreakdownHtml = '';
           if (c.all_suica_ok === false) {
-            routeNotice += '<div class="caution-banner danger">✕ Suica利用不可の区間を含みます（きっぷ等の利用が必要です）。各運賃ボタンから理由を確認できます。</div>';
+            const nonOkLegs = (c.legs || []).filter((l) => l.suica && !l.suica.ok);
+            const barItems = nonOkLegs.map((l) =>
+              renderSuicaRouteBar(l.suica, {
+                compact: true,
+                showNote: false,
+                label: l.from_station_name + '〜' + l.to_station_name
+              })
+            ).join('');
+            suicaBreakdownHtml =
+              '<div class="ic-legs-breakdown">' +
+                barItems +
+                '<div class="ic-route-note">※IC非対応区間・別エリア跨ぎは<strong>通し乗車券（指定席券売機・みどりの窓口等）</strong>での購入、または境界駅での改札入出場が必要です。<strong>通し紙きっぷの方が安い場合があります。</strong></div>' +
+              '</div>';
           }
+
+          let routeNotice = '';
           if (hasDiscrepancy) {
             routeNotice += '<div class="caution-banner danger">⚠ 差異報告が出ている区間を含みます。上の「⚠」付き運賃をタップして実運賃を確認してください。</div>';
           } else if (unverifiedCount > 0) {
@@ -972,6 +988,7 @@ export const SEARCH_RESULTS_SCRIPT = `
           return '<div class="result-item">' +
             '<div>' + badges.join('') + '</div>' +
             '<div class="timeline">' + timelineParts.join('') + '</div>' +
+            suicaBreakdownHtml +
             timingHtml +
             routeNotice +
             '<div>分割合計: <strong>' + c.total_split_fare + '円</strong>（' + diffStr + ' / 途中下車' + c.stop_count + '回' + reentryText + '）</div>' +

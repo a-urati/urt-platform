@@ -1049,4 +1049,52 @@ export const ROUTEMAP_CSS = `
         min-height: max(36px, 2.1rem);
       }
     }
+
+    .st-rail-seg.is-paper-rail:not(.empty) {
+      background: repeating-linear-gradient(
+        90deg,
+        #0284c7 0,
+        #0284c7 5px,
+        #e0f2fe 5px,
+        #e0f2fe 9px
+      ) !important;
+      box-shadow: inset 0 1px 0 rgba(12, 74, 110, 0.28), inset 0 -1px 0 rgba(12, 74, 110, 0.28);
+    }
+    .st-stop.is-non-suica-stop .st-circle {
+      background: #f0f9ff;
+      border-style: dashed;
+    }
+    .st-stop.is-pass-only-stop .st-circle {
+      background: #fff;
+      box-shadow: 0 0 0 2px #7dd3fc;
+    }
+    .st-ic-boundary {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 2px;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      font-size: 0.56rem;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .st-ic-boundary .bnd-side { padding: 0 3px; }
+    .st-ic-boundary .bnd-side.is-ic { background: #e8f5ee; color: #074f38; }
+    .st-ic-boundary .bnd-side.is-paper { background: #e0f2fe; color: #0c4a6e; }
+    .st-ic-boundary .bnd-sep { background: #fef3c7; color: #92400e; padding: 0 1px; font-weight: 700; }
+    .st-ic-pass-tag {
+      margin-top: 2px;
+      padding: 0 3px;
+      border-radius: 3px;
+      background: #e0f2fe;
+      color: #0c4a6e;
+      border: 1px dashed #38bdf8;
+      font-size: 0.52rem;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
 `;

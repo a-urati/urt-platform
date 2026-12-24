@@ -8,6 +8,8 @@ import {
   getHubStationIdsSortedByDegree,
   getPairBase,
   getPairBaseFromSssp,
+  getSuicaSegmentsForPair,
+  getSuicaSegmentsFromSssp,
   getSssp,
   getStationByIndex,
   getStationCount,
@@ -303,7 +305,9 @@ app.get('/api/reachable', async (c) => {
       verification_source: resolved.verification_source,
       fare_revision: resolved.fare_revision,
       discrepancy_reports: resolved.discrepancy_reports,
-      suica: resolved.suica,
+      suica: !resolved.suica.ok
+        ? { ...resolved.suica, segments: getSuicaSegmentsFromSssp(sssp, i, false) }
+        : resolved.suica,
     });
   }
 
@@ -337,12 +341,22 @@ app.get('/api/fares/check', async (c) => {
     .bind(from, to, to, from, pair.fare_revision)
     .all();
 
+  const pairOut = !pair.suica.ok
+    ? {
+        ...pair,
+        suica: {
+          ...pair.suica,
+          segments: getSuicaSegmentsForPair(from, to),
+        },
+      }
+    : pair;
+
   return c.json({
     from_station_id: from,
     from_station_name: fromName,
     to_station_id: to,
     to_station_name: toName,
-    pair,
+    pair: pairOut,
     lookup_links: buildOfficialLookupUrls(fromName, toName, { icEligible: pair.suica.ok }),
     recent_reports: recentReports,
   });
@@ -782,6 +796,29 @@ app.get('/api/split', async (c) => {
 
   candidates.sort((a, b) => b.score - a.score || a.total_split_fare - b.total_split_fare);
 
+  const topCandidates = candidates.slice(0, 60);
+  const segCache = new Map<string, ReturnType<typeof getSuicaSegmentsForPair>>();
+  const getCachedSegments = (a: string, b: string) => {
+    const k = a + '>' + b;
+    if (segCache.has(k)) return segCache.get(k);
+    const segs = getSuicaSegmentsForPair(a, b);
+    segCache.set(k, segs);
+    return segs;
+  };
+  for (const cand of topCandidates) {
+    if (cand.all_suica_ok) continue;
+    cand.legs = cand.legs.map((leg) => {
+      if (leg.suica.ok) return leg;
+      const segs = getCachedSegments(leg.from_station_id, leg.to_station_id);
+      return segs && segs.length > 0
+        ? { ...leg, suica: { ...leg.suica, segments: segs } }
+        : leg;
+    });
+  }
+  const directSuicaOut = !directRow.suica.ok
+    ? { ...directRow.suica, segments: getCachedSegments(from, to) }
+    : directRow.suica;
+
   return c.json({
     from,
     to,
@@ -789,13 +826,13 @@ app.get('/api/split', async (c) => {
     directVerified: directRow.is_verified,
     directVerifiedAt: directRow.verified_at,
     directDiscrepancyReports: directRow.discrepancy_reports,
-    directSuica: directRow.suica,
+    directSuica: directSuicaOut,
     suicaOnly,
     fareRevision: directRow.fare_revision,
     targetFares: Array.from(targetSet),
     maxStops,
     maxExtra,
-    candidates: candidates.slice(0, 60),
+    candidates: topCandidates,
   });
 });
 

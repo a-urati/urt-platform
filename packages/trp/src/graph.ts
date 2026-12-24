@@ -7,7 +7,7 @@ import {
   computeFareFromDistances,
   pairKey,
 } from './fare_rules.ts';
-import type { SuicaArea, SuicaEligibility, SuicaIneligibleReason, TrpEdge, TrpStation, ZoneType } from './types.ts';
+import type { SuicaArea, SuicaEligibility, SuicaIneligibleReason, SuicaRouteSegment, TrpEdge, TrpStation, ZoneType } from './types.ts';
 
 interface OverrideEntry {
   fromId: string;
@@ -59,6 +59,8 @@ export interface SsspResult {
   distChihouOpU: Int32Array;
   distChihouPsU: Int32Array;
   suicaAreaMask: Uint8Array;
+  prevNode: Int32Array;
+  prevEdgeArea: Uint8Array;
 }
 
 export interface SuicaLegCheck {
@@ -359,6 +361,8 @@ function runSssp(srcIdx: number): SsspResult {
   const distChihouOpU = new Int32Array(stationCount);
   const distChihouPsU = new Int32Array(stationCount);
   const suicaAreaMask = new Uint8Array(stationCount);
+  const prevNode = new Int32Array(stationCount).fill(-1);
+  const prevEdgeArea = new Uint8Array(stationCount);
   const settled = new Uint8Array(stationCount);
 
   heapSize = 0;
@@ -410,11 +414,13 @@ function runSssp(srcIdx: number): SsspResult {
       distChihouOpU[v] = candCO;
       distChihouPsU[v] = candCP;
       suicaAreaMask[v] = candMask;
+      prevNode[v] = u;
+      prevEdgeArea[v] = edgeAreaMask[ei];
       heapPush(v, candCalc);
     }
   }
 
-  return { srcIdx, distTotalOpU, distKansenOpU, distChihouOpU, distChihouPsU, suicaAreaMask };
+  return { srcIdx, distTotalOpU, distKansenOpU, distChihouOpU, distChihouPsU, suicaAreaMask, prevNode, prevEdgeArea };
 }
 
 const ssspCache = new Map<number, SsspResult>();
@@ -542,6 +548,102 @@ export function getPairBaseFromSssp(
   };
 }
 
+function bitToSuicaArea(bit: number): SuicaArea {
+  if (bit === 0 || (bit & SUICA_AREA_BIT.NONE) !== 0) return 'NONE';
+  for (const area of SUICA_AREA_ORDER) {
+    if ((bit & SUICA_AREA_BIT[area]) !== 0) return area;
+  }
+  return 'NONE';
+}
+
+function isStationNonSuicaMask(mask: number): boolean {
+  return mask === 0 || (mask & SUICA_AREA_BIT.NONE) !== 0;
+}
+
+export function getSuicaSegmentsFromSssp(
+  sssp: SsspResult,
+  dstIdx: number,
+  reverseDirection = false
+): SuicaRouteSegment[] | undefined {
+  const srcIdx = sssp.srcIdx;
+  if (srcIdx === dstIdx || dstIdx < 0 || dstIdx >= stationCount) return undefined;
+  if (sssp.distTotalOpU[dstIdx] >= INF) return undefined;
+
+  const revNodes: number[] = [];
+  const revAreaBits: number[] = [];
+  let cur = dstIdx;
+  let guard = 0;
+  while (cur !== srcIdx) {
+    const p = sssp.prevNode[cur];
+    if (p < 0 || guard++ > stationCount) return undefined;
+    revNodes.push(cur);
+    revAreaBits.push(sssp.prevEdgeArea[cur]);
+    cur = p;
+  }
+  revNodes.push(srcIdx);
+  if (revAreaBits.length === 0) return undefined;
+
+  const nodes = reverseDirection ? revNodes : revNodes.reverse();
+  const edgeAreas: SuicaArea[] = (reverseDirection ? revAreaBits : revAreaBits.reverse()).map(bitToSuicaArea);
+
+  // 発駅がIC非対応駅の場合、最初のIC対応駅までのエッジを紙のきっぷ区間に寄せる
+  if (isStationNonSuicaMask(stationList[nodes[0]].suica_mask)) {
+    for (let i = 0; i < edgeAreas.length; i++) {
+      if (!isStationNonSuicaMask(stationList[nodes[i]].suica_mask)) break;
+      edgeAreas[i] = 'NONE';
+    }
+  }
+  // 着駅がIC非対応駅の場合、最後のIC対応駅から着駅までのエッジを紙のきっぷ区間に寄せる
+  if (isStationNonSuicaMask(stationList[nodes[nodes.length - 1]].suica_mask)) {
+    for (let i = edgeAreas.length - 1; i >= 0; i--) {
+      if (!isStationNonSuicaMask(stationList[nodes[i + 1]].suica_mask)) break;
+      edgeAreas[i] = 'NONE';
+    }
+  }
+
+  const segments: SuicaRouteSegment[] = [];
+  let segStart = 0;
+  let segArea = edgeAreas[0];
+
+  const pushSeg = (startEdge: number, endEdgeExclusive: number, area: SuicaArea) => {
+    const fromMeta = stationList[nodes[startEdge]];
+    const toMeta = stationList[nodes[endEdgeExclusive]];
+    const isPaper = area === 'NONE';
+    segments.push({
+      kind: isPaper ? 'paper' : 'ic',
+      area,
+      ...(isPaper ? { reason: 'non_suica' as const } : {}),
+      from_station_id: fromMeta.station_id,
+      from_station_name: fromMeta.station_name,
+      to_station_id: toMeta.station_id,
+      to_station_name: toMeta.station_name,
+      stop_count: endEdgeExclusive - startEdge,
+    });
+  };
+
+  for (let i = 1; i < edgeAreas.length; i++) {
+    if (edgeAreas[i] !== segArea) {
+      pushSeg(segStart, i, segArea);
+      segStart = i;
+      segArea = edgeAreas[i];
+    }
+  }
+  pushSeg(segStart, edgeAreas.length, segArea);
+  return segments;
+}
+
+export function getSuicaSegmentsForPair(
+  fromId: string,
+  toId: string
+): SuicaRouteSegment[] | undefined {
+  if (fromId === toId) return undefined;
+  const dstIdx = stationIndexMap.get(toId);
+  if (dstIdx === undefined) return undefined;
+  const sssp = getSssp(fromId);
+  if (!sssp) return undefined;
+  return getSuicaSegmentsFromSssp(sssp, dstIdx, false);
+}
+
 export function getPairBase(fromId: string, toId: string): FareDetail | null {
   if (fromId === toId) return null;
   const dstIdx = stationIndexMap.get(toId);
@@ -606,7 +708,8 @@ export interface BundledStationSummary {
 
 export interface BundledLineGroup {
   line_name: string;
-  stations: Array<{ station_id: string; station_name: string }>;
+  stations: Array<{ station_id: string; station_name: string; suica_area?: SuicaArea }>;
+  edge_areas?: Record<string, SuicaArea>;
 }
 
 let cachedStationsSummary: BundledStationSummary[] | null = null;
@@ -631,18 +734,38 @@ export function getAllStations(): BundledStationSummary[] {
 export function getBundledLines(): BundledLineGroup[] {
   if (cachedBundledLines) return cachedBundledLines;
   const stationNames = new Map((stationsJson as TrpStation[]).map((s) => [s.station_id, s.station_name]));
+  const stationAreas = new Map(
+    (stationsJson as TrpStation[]).map((s) => [
+      s.station_id,
+      (s.suica_areas && s.suica_areas.length > 0 ? s.suica_areas[0] : 'NONE') as SuicaArea,
+    ])
+  );
   const grouped = new Map<
     string,
-    { edgeCount: number; adj: Map<string, string[]>; names: Map<string, string>; order: string[] }
+    {
+      edgeCount: number;
+      adj: Map<string, string[]>;
+      names: Map<string, string>;
+      order: string[];
+      edgeAreas: Map<string, SuicaArea>;
+    }
   >();
 
   for (const e of edgesJson as TrpEdge[]) {
     let g = grouped.get(e.line_name);
     if (!g) {
-      g = { edgeCount: 0, adj: new Map(), names: new Map(), order: [] };
+      g = { edgeCount: 0, adj: new Map(), names: new Map(), order: [], edgeAreas: new Map() };
       grouped.set(e.line_name, g);
     }
     g.edgeCount += 1;
+    const ek =
+      e.from_station_id < e.to_station_id
+        ? e.from_station_id + '|' + e.to_station_id
+        : e.to_station_id + '|' + e.from_station_id;
+    const eArea: SuicaArea = e.suica_area ?? 'CAPITAL';
+    if (!g.edgeAreas.has(ek) || (g.edgeAreas.get(ek) === 'NONE' && eArea !== 'NONE')) {
+      g.edgeAreas.set(ek, eArea);
+    }
     if (!g.names.has(e.from_station_id)) {
       g.names.set(e.from_station_id, stationNames.get(e.from_station_id) ?? e.from_station_id);
       g.order.push(e.from_station_id);
@@ -688,7 +811,12 @@ export function getBundledLines(): BundledLineGroup[] {
       }
       return {
         line_name: lineName,
-        stations: orderedIds.map((id) => ({ station_id: id, station_name: g.names.get(id) || id })),
+        stations: orderedIds.map((id) => ({
+          station_id: id,
+          station_name: g.names.get(id) || id,
+          suica_area: stationAreas.get(id) || 'NONE',
+        })),
+        edge_areas: Object.fromEntries(g.edgeAreas.entries()),
       };
     });
 

@@ -782,4 +782,145 @@ export const CORE_SCRIPT = `
       { key: 'TOHOKU', label: '東北・南東北' }
     ];
 
+
+    const SUICA_AREA_LABELS = {
+      CAPITAL: '首都圏',
+      SENDAI: '仙台',
+      NIIGATA: '新潟',
+      MORIOKA: '盛岡',
+      AKITA: '秋田',
+      AOMORI: '青森'
+    };
+
+    const SUICA_REASON_LABELS = {
+      SRC_NON_SUICA: '発駅非対応',
+      DST_NON_SUICA: '着駅非対応',
+      PATH_NON_SUICA: '非対応区間あり',
+      CROSSES_AREA: 'エリア跨ぎ',
+      EXCEEDS_200KM: '200km超'
+    };
+
+    function formatSuicaAreas(areas) {
+      if (!Array.isArray(areas) || areas.length === 0) return '';
+      return areas.map((a) => SUICA_AREA_LABELS[a] || a).join('・');
+    }
+
+    function formatSuicaReasons(suica) {
+      if (!suica) return '';
+      const reasons = Array.isArray(suica.reasons) ? suica.reasons : [];
+      if (reasons.length > 0) {
+        return reasons.map((r) => SUICA_REASON_LABELS[r] || r).join('・');
+      }
+      if (suica.exceeds_200km) return '200km超';
+      if (suica.crosses_area) return 'エリア跨ぎ';
+      if (suica.has_non_suica) return '非対応区間あり';
+      return 'IC対象外';
+    }
+
+    function classifySuicaDisplayKind(suica) {
+      if (!suica || suica.ok !== false) return 'ok';
+      if (suica.has_non_suica) return 'paper';
+      if (suica.exceeds_200km) return 'over200';
+      if (suica.crosses_area) return 'area_cross';
+      return 'paper';
+    }
+
+    function formatSuicaSegmentsText(suica) {
+      if (!suica || !Array.isArray(suica.segments) || suica.segments.length === 0) return '';
+      return suica.segments.map((seg) => {
+        const tag = seg.kind === 'paper'
+          ? '紙のきっぷ'
+          : ((SUICA_AREA_LABELS[seg.area] || seg.area) + 'IC');
+        return tag + '(' + seg.from_station_name + '〜' + seg.to_station_name + ')';
+      }).join(' ｜ ');
+    }
+
+    function renderSuicaRouteBar(suica, opts) {
+      if (!suica || suica.ok !== false) return '';
+      const o = opts || {};
+      const segs = Array.isArray(suica.segments) ? suica.segments : [];
+      const kind = classifySuicaDisplayKind(suica);
+      const compactCls = o.compact ? ' is-compact' : '';
+      const headHtml = o.label
+        ? '<div class="ic-route-head">' + escapeHtml(o.label) + '</div>'
+        : '';
+
+      let trackInner = '';
+      if (segs.length === 1 && segs[0].kind === 'ic' && suica.exceeds_200km) {
+        const s0 = segs[0];
+        const kmStr = typeof suica.operating_km === 'number' ? '・' + suica.operating_km + 'km' : '';
+        trackInner =
+          '<div class="ic-seg is-paper">' +
+            '<span class="ic-seg-tag">紙のきっぷ（200km超' + escapeHtml(kmStr) + '）</span>' +
+            '<span class="ic-seg-range">' + escapeHtml(s0.from_station_name) + ' → ' + escapeHtml(s0.to_station_name) + '</span>' +
+          '</div>';
+      } else if (segs.length > 0) {
+        const parts = [];
+        segs.forEach((seg, i) => {
+          if (i > 0) {
+            const prev = segs[i - 1];
+            const isAreaCross = prev.kind === 'ic' && seg.kind === 'ic' && prev.area !== seg.area;
+            const bndCls = isAreaCross ? 'is-area-cross' : 'is-ticket-switch';
+            const bndLbl = isAreaCross ? 'エリア境界・切替' : '切替/通し券';
+            parts.push(
+              '<div class="ic-seg-boundary ' + bndCls + '" title="' + escapeHtml(seg.from_station_name + '（' + bndLbl + '）') + '">' +
+                '<span class="ic-bnd-st">' + escapeHtml(seg.from_station_name) + '</span>' +
+                '<span class="ic-bnd-lbl">' + escapeHtml(bndLbl) + '</span>' +
+              '</div>'
+            );
+          }
+          if (seg.kind === 'ic') {
+            const areaLbl = (SUICA_AREA_LABELS[seg.area] || seg.area) + 'IC';
+            parts.push(
+              '<div class="ic-seg is-ic" title="' + escapeHtml(areaLbl + 'エリア: ' + seg.from_station_name + '〜' + seg.to_station_name) + '">' +
+                '<span class="ic-seg-tag">' + escapeHtml(areaLbl) + '</span>' +
+                '<span class="ic-seg-range">' + escapeHtml(seg.from_station_name) + ' → ' + escapeHtml(seg.to_station_name) + '</span>' +
+              '</div>'
+            );
+          } else {
+            const stopLbl = seg.stop_count > 1 ? '（' + seg.stop_count + '駅間）' : '';
+            parts.push(
+              '<div class="ic-seg is-paper" title="' + escapeHtml('紙のきっぷ（磁気券）区間: ' + seg.from_station_name + '〜' + seg.to_station_name + stopLbl) + '">' +
+                '<span class="ic-seg-tag">紙のきっぷ（磁気券）' + escapeHtml(stopLbl) + '</span>' +
+                '<span class="ic-seg-range">' + escapeHtml(seg.from_station_name) + ' → ' + escapeHtml(seg.to_station_name) + '</span>' +
+              '</div>'
+            );
+          }
+        });
+        trackInner = parts.join('');
+      } else if (kind === 'area_cross') {
+        const aLbl = formatSuicaAreas(suica.suica_areas);
+        trackInner =
+          '<div class="ic-seg-boundary is-area-cross is-standalone">' +
+            '<span class="ic-bnd-st">別エリア跨ぎ' + (aLbl ? '（' + escapeHtml(aLbl) + '）' : '') + '</span>' +
+            '<span class="ic-bnd-lbl">通し利用不可・境界で切替または通し券</span>' +
+          '</div>';
+      } else if (kind === 'over200') {
+        const kmStr = typeof suica.operating_km === 'number' ? '（' + suica.operating_km + 'km）' : '';
+        trackInner =
+          '<div class="ic-seg is-paper">' +
+            '<span class="ic-seg-tag">紙のきっぷ（200km超' + escapeHtml(kmStr) + '）</span>' +
+            '<span class="ic-seg-range">Suica通し利用不可</span>' +
+          '</div>';
+      } else {
+        trackInner =
+          '<div class="ic-seg is-paper">' +
+            '<span class="ic-seg-tag">紙のきっぷ（磁気券）</span>' +
+            '<span class="ic-seg-range">' + escapeHtml(formatSuicaReasons(suica) || 'IC非対応区間あり') + '</span>' +
+          '</div>';
+      }
+
+      const noteHtml = o.showNote === false
+        ? ''
+        : '<div class="ic-route-note">※IC非対応区間・別エリア跨ぎは<strong>通し乗車券（指定席券売機・みどりの窓口等）</strong>での購入、または境界駅での改札入出場が必要です。' +
+          (o.splitHint ? '<strong>通し紙きっぷの方が安い場合があります。</strong>' : '') +
+          '</div>';
+
+      return '<div class="ic-route-bar' + compactCls + '">' +
+        headHtml +
+        '<div class="ic-route-track">' + trackInner + '</div>' +
+        noteHtml +
+      '</div>';
+    }
+
 `;
