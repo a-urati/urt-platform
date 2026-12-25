@@ -78,6 +78,7 @@ export const APP_BODY_HTML = `
           </div>
           <button class="btn btn-sub btn-kana" id="btn-s-to-kana" type="button" aria-expanded="false" aria-controls="kp-s-to">50音</button>
         </div>
+        <div class="split-origin-hint hidden" id="s-to-origin-hint" role="note">※先に出発駅を選択すると、到着駅を入力できます</div>
         <div class="kana-picker hidden" id="kp-s-to"></div>
       </div>
       <div class="field">
@@ -107,6 +108,13 @@ export const APP_BODY_HTML = `
         <div class="seg-group" id="seg-split-suica">
           <button type="button" class="seg-btn active" data-val="0">すべて表示（非対応含む）</button>
           <button type="button" class="seg-btn" data-val="1">Suica利用可能ルートのみ</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>折り返し・往復ルート</label>
+        <div class="seg-group" id="seg-split-backtrack">
+          <button type="button" class="seg-btn active" data-val="0">避ける（通常・おすすめ）</button>
+          <button type="button" class="seg-btn" data-val="1">往復も含める（回数稼ぎ）</button>
         </div>
       </div>
       <button class="btn" id="btn-s-search" type="button" style="width:100%">分割ルートを探索</button>

@@ -236,6 +236,7 @@ export const CORE_SCRIPT = `
       selectedLineFilter: 'ALL',
       reachableSuicaOnly: false,
       splitSuicaOnly: false,
+      splitAllowBacktrack: false,
       selectedTargetFares: new Set(),
       maxStops: 2,
       maxExtra: 100,

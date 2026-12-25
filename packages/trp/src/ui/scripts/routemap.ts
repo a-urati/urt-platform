@@ -1519,9 +1519,17 @@ export const ROUTEMAP_SCRIPT = `
             if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
           } else {
             AppState.routeMapPendingStation = null;
-            document.getElementById('s-to').value = stName;
-            renderRouteMap(false);
-            if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+            if (typeof hasResolvedSplitOrigin === 'function' && !hasResolvedSplitOrigin()) {
+              document.getElementById('s-from').value = stName;
+              renderRouteMap(false);
+              await syncSplitFares(true);
+              if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+              if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+            } else {
+              document.getElementById('s-to').value = stName;
+              renderRouteMap(false);
+              if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+            }
           }
         });
         return stopEl;

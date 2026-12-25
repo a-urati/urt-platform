@@ -1027,5 +1027,21 @@ export const RESULTS_CSS = `
         padding: 3px 4px 3px 8px;
       }
     }
+    .badge-backtrack {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+    .split-origin-hint {
+      margin-top: 5px;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+    #s-to:disabled,
+    #btn-s-to-kana:disabled,
+    #routemap-split-target button:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
 
 `;

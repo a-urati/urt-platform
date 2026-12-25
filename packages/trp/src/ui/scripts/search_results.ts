@@ -804,9 +804,18 @@ export const SEARCH_RESULTS_SCRIPT = `
       });
     }
 
+    let reachableSearchAbortCtrl = null;
+
     async function runReachableSearch(fareVal) {
       const rawInput = document.getElementById('r-from').value;
       if (!rawInput.trim() || !fareVal) return;
+
+      if (reachableSearchAbortCtrl) {
+        try { reachableSearchAbortCtrl.abort(); } catch (e) {}
+        reachableSearchAbortCtrl = null;
+      }
+      const abortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      reachableSearchAbortCtrl = abortCtrl;
 
       const seq = ++AppState.searchSeq;
       const box = document.getElementById('results');
@@ -821,7 +830,8 @@ export const SEARCH_RESULTS_SCRIPT = `
           return;
         }
 
-        const data = await apiGet('/api/reachable?from=' + encodeURIComponent(station.id) + '&fare=' + encodeURIComponent(fareVal));
+        const fetchOpts = abortCtrl ? { signal: abortCtrl.signal } : undefined;
+        const data = await apiGet('/api/reachable?from=' + encodeURIComponent(station.id) + '&fare=' + encodeURIComponent(fareVal), fetchOpts);
         if (seq !== AppState.searchSeq) return;
 
         const list = Array.isArray(data.stations) ? data.stations : [];
@@ -842,8 +852,13 @@ export const SEARCH_RESULTS_SCRIPT = `
         AppState.lastReachableHeader = fromLabel + '駅から IC ' + fareVal + '円 で到達できる駅（' + list.length + '駅）';
         renderReachableResults();
       } catch (err) {
+        if (err && err.name === 'AbortError') return;
         if (seq !== AppState.searchSeq) return;
         box.innerHTML = '<div class="error-banner">到達可能駅の検索中にエラーが発生しました: ' + escapeHtml(err.message) + '</div>';
+      } finally {
+        if (seq === AppState.searchSeq && reachableSearchAbortCtrl === abortCtrl) {
+          reachableSearchAbortCtrl = null;
+        }
       }
     }
 
@@ -860,12 +875,28 @@ export const SEARCH_RESULTS_SCRIPT = `
       return '深夜/早朝';
     }
 
+    function getCurrentSplitTargetSignature() {
+      const combined = new Set(AppState.selectedTargetFares || []);
+      const customEl = document.getElementById('s-target-custom');
+      const customRaw = (customEl ? customEl.value : '').trim();
+      if (customRaw && typeof parseFareEntries === 'function') {
+        const parsed = parseFareEntries(customRaw);
+        for (const n of (parsed.nums || [])) combined.add(n);
+      }
+      return Array.from(combined).sort((a, b) => a - b).join(',');
+    }
+
     function isSplitQueryDirty() {
       const q = AppState.lastSplitQuery;
       if (!q || AppState.lastSearchMode !== 'split') return false;
+      const prevTargetsSig = Array.isArray(q.targets)
+        ? q.targets.slice().sort((a, b) => a - b).join(',')
+        : '';
       return q.maxStops !== AppState.maxStops
         || q.maxExtra !== AppState.maxExtra
-        || q.splitSuicaOnly !== Boolean(AppState.splitSuicaOnly);
+        || q.splitSuicaOnly !== Boolean(AppState.splitSuicaOnly)
+        || Boolean(q.allowBacktrack) !== Boolean(AppState.splitAllowBacktrack)
+        || prevTargetsSig !== getCurrentSplitTargetSignature();
     }
 
     function markSplitConditionsDirty() {
@@ -907,6 +938,7 @@ export const SEARCH_RESULTS_SCRIPT = `
         maxStops: AppState.maxStops,
         maxExtra: AppState.maxExtra,
         splitSuicaOnly: Boolean(AppState.splitSuicaOnly),
+        allowBacktrack: Boolean(AppState.splitAllowBacktrack),
         invalidCustom: []
       };
       const dirtyBannerHtml = isSplitQueryDirty()
@@ -945,7 +977,7 @@ export const SEARCH_RESULTS_SCRIPT = `
         '通し運賃を検定'
       );
       const revLabel = data.fareRevision ? ' / 改定版: ' + escapeHtml(data.fareRevision) : '';
-      const suicaModeLabel = q.splitSuicaOnly ? ' / Suica可のみ' : '';
+      const suicaModeLabel = (q.splitSuicaOnly ? ' / Suica可のみ' : '') + (q.allowBacktrack ? ' / 往復含む' : '');
       const directRouteBarHtml = (data.directSuica && !data.directSuica.ok)
         ? renderSuicaRouteBar(data.directSuica, {
             compact: true,
@@ -1025,7 +1057,8 @@ export const SEARCH_RESULTS_SCRIPT = `
           cand.target_hits,
           cand.all_suica_ok ? 1 : 0,
           cand.unverified_count || 0,
-          candDisc ? 1 : 0
+          candDisc ? 1 : 0,
+          cand.is_backtrack ? 1 : 0
         ].join('|');
         let g = groupedMap.get(key);
         if (!g) {
@@ -1059,6 +1092,9 @@ export const SEARCH_RESULTS_SCRIPT = `
         groupedList.map((grp) => {
           const c = grp.representative;
           const badges = [];
+          if (c.is_backtrack) {
+            badges.push('<span class="badge badge-backtrack">🔄 折り返し・往復</span>');
+          }
           if (c.target_hits >= 2) {
             badges.push('<span class="badge badge-hit">🎯 指定運賃 ×' + c.target_hits + '回回収</span>');
           } else if (c.target_hits === 1) {
@@ -1164,9 +1200,12 @@ export const SEARCH_RESULTS_SCRIPT = `
             : (c.diff_from_direct > 0 ? '+' + c.diff_from_direct + '円' : c.diff_from_direct + '円');
 
           const earnedCount = c.target_hits > 0 ? c.target_hits : (c.dominant_same_count >= 2 ? c.dominant_same_count : 1);
-          const reentryText = typeof c.total_reentry_minutes === 'number' && c.total_reentry_minutes > 0
-            ? ' / 改札タッチ目安 約' + c.total_reentry_minutes + '分'
+          const kmText = typeof c.total_operating_km === 'number' && c.total_operating_km > 0
+            ? (' / 営業 ' + c.total_operating_km + 'km' + (typeof c.detour_km === 'number' && c.detour_km >= 0.5 ? '（遠回り +' + c.detour_km + 'km）' : ''))
             : '';
+          const reentryText = (typeof c.total_reentry_minutes === 'number' && c.total_reentry_minutes > 0
+            ? ' / 改札タッチ目安 約' + c.total_reentry_minutes + '分'
+            : '') + kmText;
 
           let timingHtml = '';
           if (c.transfer_timing) {
@@ -1407,6 +1446,7 @@ export const SEARCH_RESULTS_SCRIPT = `
           maxStops: AppState.maxStops,
           maxExtra: AppState.maxExtra,
           splitSuicaOnly: Boolean(AppState.splitSuicaOnly),
+          allowBacktrack: Boolean(AppState.splitAllowBacktrack),
           targets: Array.from(combinedTargets),
           invalidCustom
         };
@@ -1423,6 +1463,9 @@ export const SEARCH_RESULTS_SCRIPT = `
         }
         if (querySnapshot.splitSuicaOnly) {
           qs.set('suicaOnly', '1');
+        }
+        if (querySnapshot.allowBacktrack) {
+          qs.set('allowBacktrack', '1');
         }
 
         const fetchOpts = abortCtrl ? { signal: abortCtrl.signal } : undefined;

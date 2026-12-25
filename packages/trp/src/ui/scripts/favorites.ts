@@ -263,9 +263,19 @@ export const FAVORITES_SCRIPT = `
           compare: (a, b) => (a.effective_net_diff - b.effective_net_diff) || (a.total_split_fare - b.total_split_fare)
         },
         {
+          key: 'total_fare',
+          label: '支払運賃が安い順',
+          compare: (a, b) => (a.total_split_fare - b.total_split_fare) || (a.effective_net_diff - b.effective_net_diff) || (b.score - a.score)
+        },
+        {
           key: 'target_hits',
           label: '狙い目ヒット順',
           compare: (a, b) => (b.target_hits - a.target_hits) || (b.dominant_same_count - a.dominant_same_count) || (b.score - a.score)
+        },
+        {
+          key: 'detour',
+          label: '遠回りが少ない順',
+          compare: (a, b) => ((Number(a.detour_km) || 0) - (Number(b.detour_km) || 0)) || (b.score - a.score)
         },
         {
           key: 'stops',

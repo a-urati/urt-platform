@@ -85,6 +85,42 @@ export const BOOTSTRAP_SCRIPT = `
     bindSegmentGroup('seg-stops', (val) => { AppState.maxStops = val; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
     bindSegmentGroup('seg-extra', (val) => { AppState.maxExtra = val; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
     bindSegmentGroup('seg-split-suica', (val) => { AppState.splitSuicaOnly = val === 1; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
+    bindSegmentGroup('seg-split-backtrack', (val) => { AppState.splitAllowBacktrack = val === 1; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
+
+    function hasResolvedSplitOrigin() {
+      const sFromEl = document.getElementById('s-from');
+      const raw = (sFromEl ? sFromEl.value : '').trim();
+      if (!raw) return false;
+      if (AppState.loadedSplitStationId) return true;
+      return Boolean(findStationByInputValue(raw));
+    }
+
+    function syncSplitOriginGuard() {
+      const ready = hasResolvedSplitOrigin();
+      const sToEl = document.getElementById('s-to');
+      const sToKanaBtn = document.getElementById('btn-s-to-kana');
+      const sToHint = document.getElementById('s-to-origin-hint');
+      const toTargetBtn = document.querySelector('#routemap-split-target button[data-target="to"]');
+      const fromTargetBtn = document.querySelector('#routemap-split-target button[data-target="from"]');
+
+      if (sToEl) {
+        sToEl.disabled = !ready;
+        sToEl.placeholder = ready
+          ? '例: 横浜 / よこはま / 八王子'
+          : '先に出発駅を選択してください';
+      }
+      if (sToKanaBtn) sToKanaBtn.disabled = !ready;
+      if (sToHint) sToHint.classList.toggle('hidden', ready);
+      if (toTargetBtn) {
+        toTargetBtn.disabled = !ready;
+        toTargetBtn.title = ready ? '' : '先に出発駅を選択してください';
+      }
+      if (!ready && AppState.splitPickTarget === 'to') {
+        AppState.splitPickTarget = 'from';
+        if (toTargetBtn) toTargetBtn.classList.remove('active');
+        if (fromTargetBtn) fromTargetBtn.classList.add('active');
+      }
+    }
 
     document.querySelectorAll('#routemap-split-target button').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -116,7 +152,16 @@ export const BOOTSTRAP_SCRIPT = `
     setupKanaPicker('s-to', 'btn-s-to-kana', 'kp-s-to', onSplitToPicked, '.st-stop.selected-to');
 
     document.getElementById('r-from').addEventListener('input', () => renderFrequentOriginsFor('r-freq-origins', 'r-from', syncReachableFares));
-    document.getElementById('s-from').addEventListener('input', () => renderFrequentOriginsFor('s-freq-origins', 's-from', onSplitFromPicked));
+    document.getElementById('s-from').addEventListener('input', () => {
+      renderFrequentOriginsFor('s-freq-origins', 's-from', onSplitFromPicked);
+      syncSplitOriginGuard();
+    });
+    const sTargetCustomEl = document.getElementById('s-target-custom');
+    if (sTargetCustomEl) {
+      sTargetCustomEl.addEventListener('input', () => {
+        if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
+      });
+    }
     setupAutocomplete('r-from', 'ac-r-from', syncReachableFares, '.st-stop.selected-from');
     setupAutocomplete('s-from', 'ac-s-from', onSplitFromPicked, '.st-stop.selected-from');
     setupAutocomplete('s-to', 'ac-s-to', onSplitToPicked, '.st-stop.selected-to');
@@ -126,6 +171,7 @@ export const BOOTSTRAP_SCRIPT = `
     document.getElementById('btn-s-search').addEventListener('click', runSplitSearch);
 
 
+    syncSplitOriginGuard();
     const nearLineBtn = document.getElementById('btn-routemap-near-line');
     if (nearLineBtn) nearLineBtn.addEventListener('click', switchToNearestRouteLine);
     renderFrequentOriginsChips();

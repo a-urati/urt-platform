@@ -1197,6 +1197,7 @@ export const FARES_SCRIPT = `
         container.innerHTML = '';
         hint.className = 'chips-hint';
         hint.textContent = '※出発駅を選ぶと、利用可能なIC運賃チップが表示されます（直接入力も可）';
+        if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
         return;
       }
 
@@ -1222,6 +1223,7 @@ export const FARES_SCRIPT = `
         AppState.selectedTargetFares.clear();
       }
       AppState.loadedSplitStationId = station.id;
+      if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
       hint.className = 'chips-hint';
       hint.textContent = station.name + '駅のIC運賃を取得中...';
       container.innerHTML = '';
@@ -1252,6 +1254,7 @@ export const FARES_SCRIPT = `
               AppState.selectedTargetFares.add(fareVal);
               chip.classList.add('active');
             }
+            if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
           });
           container.appendChild(chip);
         }
