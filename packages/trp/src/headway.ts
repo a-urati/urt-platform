@@ -41,9 +41,19 @@ const LINE_HEADWAY_RULES: Array<{ match: RegExp; weekday: HeadwayTriple; holiday
   { match: /^山手線/, weekday: { morning: 3, daytime: 4, night: 4 }, holiday: { morning: 4, daytime: 4, night: 5 } },
   { match: /^中央線（東京〜高尾）|^京浜東北線|^埼京線/, weekday: { morning: 3, daytime: 5, night: 5 }, holiday: { morning: 5, daytime: 6, night: 7 } },
   { match: /^中央・総武線|^総武快速線|^総武線/, weekday: { morning: 4, daytime: 6, night: 6 }, holiday: { morning: 6, daytime: 8, night: 8 } },
+  // 鶴見線支線・常磐線郊外区間など区間差が大きい路線を先に評価
+  { match: /^鶴見線・大川支線/, weekday: { morning: 25, daytime: 60, night: 35 }, holiday: { morning: 45, daytime: 60, night: 45 } },
+  { match: /^鶴見線・海芝浦支線/, weekday: { morning: 18, daytime: 40, night: 30 }, holiday: { morning: 30, daytime: 45, night: 35 } },
+  { match: /^鶴見線/, weekday: { morning: 8, daytime: 20, night: 15 }, holiday: { morning: 15, daytime: 25, night: 20 } },
+  { match: /^常磐線（大津港〜岩沼）/, weekday: { morning: 30, daytime: 60, night: 45 }, holiday: { morning: 35, daytime: 60, night: 50 } },
+  { match: /^常磐線（取手〜大津港）/, weekday: { morning: 12, daytime: 20, night: 18 }, holiday: { morning: 15, daytime: 25, night: 22 } },
+  { match: /^南武線・南武支線/, weekday: { morning: 12, daytime: 30, night: 20 }, holiday: { morning: 20, daytime: 35, night: 25 } },
   { match: /^東海道線|^横須賀線|^湘南新宿ライン|^上野東京ライン|^宇都宮線|^高崎線|^常磐線|^京葉線|^武蔵野線|^南武線|^横浜線|^根岸線/, weekday: { morning: 5, daytime: 8, night: 8 }, holiday: { morning: 8, daytime: 10, night: 10 } },
+  { match: /^仙石線|^白新線|^越後線（柏崎〜新潟）/, weekday: { morning: 10, daytime: 18, night: 15 }, holiday: { morning: 12, daytime: 20, night: 18 } },
+  { match: /^東北本線（仙台〜一ノ関）|^東北本線（豊原〜仙台）|^東北本線・利府支線|^仙山線/, weekday: { morning: 12, daytime: 22, night: 20 }, holiday: { morning: 15, daytime: 28, night: 24 } },
   { match: /^青梅線|^五日市線|^川越線|^相模線|^伊東線|^内房線|^外房線|^成田線|^総武本線|^東金線/, weekday: { morning: 12, daytime: 20, night: 18 }, holiday: { morning: 15, daytime: 25, night: 22 } },
-  { match: /^八高線|^中央本線|^久留里線|^鹿島線|^小海線|^篠ノ井線|^信越本線|^上越線|^吾妻線|^両毛線|^水戸線|^日光線|^烏山線/, weekday: { morning: 20, daytime: 40, night: 30 }, holiday: { morning: 25, daytime: 45, night: 35 } },
+  { match: /^八高線|^中央本線|^久留里線|^鹿島線|^小海線|^篠ノ井線|^信越本線|^上越線|^吾妻線|^両毛線|^水戸線|^日光線|^烏山線|^東北本線|^奥羽本線|^羽越本線|^水郡線|^弥彦線|^磐越西線|^磐越東線|^大糸線|^男鹿線|^田沢湖線/, weekday: { morning: 20, daytime: 40, night: 30 }, holiday: { morning: 25, daytime: 45, night: 35 } },
+  { match: /^五能線|^八戸線|^北上線|^只見線|^大湊線|^大船渡線|^山田線|^左沢線|^気仙沼線|^津軽線|^石巻線|^米坂線|^花輪線|^釜石線|^陸羽東線|^陸羽西線|^飯山線/, weekday: { morning: 45, daytime: 75, night: 60 }, holiday: { morning: 50, daytime: 80, night: 65 } },
 ];
 
 const ZONE_FALLBACK_HEADWAY: Record<'YAMANOTE' | 'DENSHA' | 'KANSEN' | 'CHIHOU', { weekday: HeadwayTriple; holiday: HeadwayTriple }> = {
@@ -206,8 +216,9 @@ export function computeSplitTransferTiming(params: {
   pathIds: string[];
   lookup: HeadwayLookup;
   getStationMeta: (id: string) => Partial<Pick<TrpStation, 'zone_type' | 'reentry_minutes'>> | undefined;
+  resolveEdgeLine?: (fromId: string, toId: string, end: 'enter' | 'exit') => string | null;
 }): SplitTransferTiming {
-  const { pathIds, lookup, getStationMeta } = params;
+  const { pathIds, lookup, getStationMeta, resolveEdgeLine } = params;
   const slots: Array<TimeSlot | 'current'> = ['morning', 'daytime', 'night', 'current'];
   const waitTotals = { morning: 0, daytime: 0, night: 0, current: 0 };
   const overheadTotals = { morning: 0, daytime: 0, night: 0, current: 0 };
@@ -223,8 +234,12 @@ export function computeSplitTransferTiming(params: {
     const reentry = meta?.reentry_minutes ?? 4;
     reentryTotal += reentry;
 
-    const incomingLine = pickSharedLine(prevId, viaId, lookup);
-    const outgoingLine = pickSharedLine(viaId, nextId, lookup);
+    const incomingLine =
+      (resolveEdgeLine ? resolveEdgeLine(prevId, viaId, 'exit') : null) ??
+      pickSharedLine(prevId, viaId, lookup);
+    const outgoingLine =
+      (resolveEdgeLine ? resolveEdgeLine(viaId, nextId, 'enter') : null) ??
+      pickSharedLine(viaId, nextId, lookup);
     const sameLine = Boolean(incomingLine && outgoingLine && incomingLine === outgoingLine);
 
     for (const s of slots) {

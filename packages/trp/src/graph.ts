@@ -61,6 +61,13 @@ export interface SsspResult {
   suicaAreaMask: Uint8Array;
   prevNode: Int32Array;
   prevEdgeArea: Uint8Array;
+  prevEdgeIdx: Int32Array;
+}
+
+export interface ShortestPathTrace {
+  edgeKeys: number[];
+  firstLineName: string | null;
+  lastLineName: string | null;
 }
 
 export interface SuicaLegCheck {
@@ -243,6 +250,8 @@ const validEdges: Array<{
   areaBit: number;
 }> = [];
 
+const validEdgeLines: string[] = [];
+
 for (const e of EDGES_RAW) {
   const u = stationIndexMap.get(e.from_station_id);
   const v = stationIndexMap.get(e.to_station_id);
@@ -276,6 +285,7 @@ for (const e of EDGES_RAW) {
     isChihou,
     areaBit,
   });
+  validEdgeLines.push(e.line_name || '');
   degrees[u] += 1;
   degrees[v] += 1;
 }
@@ -288,6 +298,7 @@ const edgeOpU = new Int32Array(dirEdgeCount);
 const edgePsU = new Int32Array(dirEdgeCount);
 const edgeIsChihou = new Uint8Array(dirEdgeCount);
 const edgeAreaMask = new Uint8Array(dirEdgeCount);
+const edgeLineName = new Array<string>(dirEdgeCount);
 
 let writePtr = 0;
 const addDirEdge = (
@@ -296,21 +307,25 @@ const addDirEdge = (
   opU: number,
   psU: number,
   isChihou: 0 | 1,
-  areaBit: number
+  areaBit: number,
+  lineName: string
 ) => {
   to[writePtr] = v;
   edgeOpU[writePtr] = opU;
   edgePsU[writePtr] = psU;
   edgeIsChihou[writePtr] = isChihou;
   edgeAreaMask[writePtr] = areaBit;
+  edgeLineName[writePtr] = lineName;
   next[writePtr] = head[u];
   head[u] = writePtr;
   writePtr++;
 };
 
-for (const e of validEdges) {
-  addDirEdge(e.u, e.v, e.opU, e.psU, e.isChihou, e.areaBit);
-  addDirEdge(e.v, e.u, e.opU, e.psU, e.isChihou, e.areaBit);
+for (let i = 0; i < validEdges.length; i++) {
+  const e = validEdges[i];
+  const ln = validEdgeLines[i] || '';
+  addDirEdge(e.u, e.v, e.opU, e.psU, e.isChihou, e.areaBit, ln);
+  addDirEdge(e.v, e.u, e.opU, e.psU, e.isChihou, e.areaBit, ln);
 }
 
 // 同期実行専用の最小ヒープ作業バッファ（最大 push 数は dirEdgeCount + 1）
@@ -363,6 +378,7 @@ function runSssp(srcIdx: number): SsspResult {
   const suicaAreaMask = new Uint8Array(stationCount);
   const prevNode = new Int32Array(stationCount).fill(-1);
   const prevEdgeArea = new Uint8Array(stationCount);
+  const prevEdgeIdx = new Int32Array(stationCount).fill(-1);
   const settled = new Uint8Array(stationCount);
 
   heapSize = 0;
@@ -416,11 +432,12 @@ function runSssp(srcIdx: number): SsspResult {
       suicaAreaMask[v] = candMask;
       prevNode[v] = u;
       prevEdgeArea[v] = edgeAreaMask[ei];
+      prevEdgeIdx[v] = ei;
       heapPush(v, candCalc);
     }
   }
 
-  return { srcIdx, distTotalOpU, distKansenOpU, distChihouOpU, distChihouPsU, suicaAreaMask, prevNode, prevEdgeArea };
+  return { srcIdx, distTotalOpU, distKansenOpU, distChihouOpU, distChihouPsU, suicaAreaMask, prevNode, prevEdgeArea, prevEdgeIdx };
 }
 
 const ssspCache = new Map<number, SsspResult>();
@@ -630,6 +647,41 @@ export function getSuicaSegmentsFromSssp(
   }
   pushSeg(segStart, edgeAreas.length, segArea);
   return segments;
+}
+
+export function getShortestPathTraceFromSssp(
+  sssp: SsspResult,
+  dstIdx: number,
+  reverseDirection = false
+): ShortestPathTrace | null {
+  const srcIdx = sssp.srcIdx;
+  if (srcIdx === dstIdx || dstIdx < 0 || dstIdx >= stationCount) return null;
+  if (sssp.distTotalOpU[dstIdx] >= INF) return null;
+
+  const edgeKeys: number[] = [];
+  let nearDstLine: string | null = null;
+  let nearSrcLine: string | null = null;
+
+  let cur = dstIdx;
+  let guard = 0;
+  while (cur !== srcIdx) {
+    const p = sssp.prevNode[cur];
+    const ei = sssp.prevEdgeIdx[cur];
+    if (p < 0 || ei < 0 || guard++ > stationCount) return null;
+    const lo = p < cur ? p : cur;
+    const hi = p < cur ? cur : p;
+    edgeKeys.push(lo * stationCount + hi);
+    const ln = edgeLineName[ei] || null;
+    if (nearDstLine === null) nearDstLine = ln;
+    nearSrcLine = ln;
+    cur = p;
+  }
+
+  return {
+    edgeKeys,
+    firstLineName: reverseDirection ? nearDstLine : nearSrcLine,
+    lastLineName: reverseDirection ? nearSrcLine : nearDstLine,
+  };
 }
 
 export function getSuicaSegmentsForPair(

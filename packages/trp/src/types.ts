@@ -172,6 +172,9 @@ export interface SplitCandidate {
   non_suica_leg_count: number;
   suica_area_cross_leg_count: number;
   total_reentry_minutes: number;
+  total_operating_km: number;
+  detour_km: number;
+  is_backtrack: boolean;
   transfer_timing?: SplitTransferTiming;
   score: number;
 }
