@@ -69,11 +69,12 @@ export interface ViaStationCandidate {
   suicaOk: boolean;
   fromOpKm?: number;
   toOpKm?: number;
+  isMajorHub?: boolean;
 }
 
 /**
- * 途中下車候補駅を「優先上位枠（ターゲット・ゾロ目・上乗せ少・遠回り少）」＋「距離帯4分割バケット」で
- * 最大48駅（D1バインド上限 48*2+1=97 <= 100）に絞り込み、DFS用に fromFare 昇順へ整列して返す。
+ * 途中下車候補駅を「必須経由駅」＋「優先上位枠（ターゲット・同一運賃・主要拠点・上乗せ少・遠回り少）」＋「距離帯4分割バケット」で
+ * 最大48駅（D1バインド上限 48*2+1=97 <= 100）に絞り込み、DFS用に距離（未指定時は fromFare）昇順へ整列して返す。
  */
 export function selectPrunedViaStations(params: {
   viaStations: ViaStationCandidate[];
@@ -82,11 +83,20 @@ export function selectPrunedViaStations(params: {
   targetSet: ReadonlySet<number>;
   suicaOnly: boolean;
   limit?: number;
+  pinnedIds?: ReadonlySet<string>;
 }): ViaStationCandidate[] {
-  const { viaStations, directFare, directOpKm, targetSet, suicaOnly, limit = 48 } = params;
+  const { viaStations, directFare, directOpKm, targetSet, suicaOnly, limit = 48, pinnedIds } = params;
   const pool = suicaOnly ? viaStations.filter((v) => v.suicaOk) : viaStations.slice();
+  const sortForDfs = (list: ViaStationCandidate[]): ViaStationCandidate[] => {
+    const hasOpKm = list.every((v) => v.fromOpKm !== undefined);
+    return list.sort((a, b) =>
+      hasOpKm
+        ? a.fromOpKm! - b.fromOpKm! || a.fromFare - b.fromFare || b.toFare - a.toFare
+        : a.fromFare - b.fromFare || b.toFare - a.toFare
+    );
+  };
   if (pool.length <= limit) {
-    return pool.sort((a, b) => a.fromFare - b.fromFare || b.toFare - a.toFare);
+    return sortForDfs(pool);
   }
 
   const priorityScore = (v: ViaStationCandidate): number => {
@@ -98,6 +108,7 @@ export function selectPrunedViaStations(params: {
     } else {
       score -= 300;
     }
+    if (v.isMajorHub) score += 35;
     const extra = v.fromFare + v.toFare - directFare;
     score -= extra * 3;
     if (
@@ -117,6 +128,14 @@ export function selectPrunedViaStations(params: {
     .sort((a, b) => b.score - a.score || a.v.fromFare - b.v.fromFare);
 
   const selected = new Map<string, ViaStationCandidate>();
+  if (pinnedIds && pinnedIds.size > 0) {
+    for (const item of scored) {
+      if (selected.size >= limit) break;
+      if (pinnedIds.has(item.v.id)) {
+        selected.set(item.v.id, item.v);
+      }
+    }
+  }
   const topQuota = Math.floor(limit / 2);
   for (const item of scored) {
     if (selected.size >= topQuota) break;
@@ -150,13 +169,11 @@ export function selectPrunedViaStations(params: {
     if (!selected.has(item.v.id)) selected.set(item.v.id, item.v);
   }
 
-  return Array.from(selected.values()).sort(
-    (a, b) => a.fromFare - b.fromFare || b.toFare - a.toFare
-  );
+  return sortForDfs(Array.from(selected.values()));
 }
 
 /**
- * 複数ソート軸（おすすめ／実質節約／合計運賃／遠回り最小／乗換最小／所要ロス最小）の
+ * 複数ソート軸（おすすめ／狙い目ヒット／実質節約／合計運賃／遠回り最小／乗換最小／所要ロス最小）の
  * 各上位候補をバランスよくプーリングして最大 limit 件へ絞り込む。
  * フロント側で並び順を切り替えた際の優良候補取りこぼしを防止する。
  */
@@ -164,10 +181,16 @@ export function selectDiverseTopCandidates(
   candidates: SplitCandidate[],
   limit = 60
 ): SplitCandidate[] {
+  const overheadOf = (c: SplitCandidate): number =>
+    c.transfer_timing ? c.transfer_timing.total_overhead_minutes.avg_all_day : c.total_reentry_minutes;
+  const compareByScore = (a: SplitCandidate, b: SplitCandidate): number =>
+    b.score - a.score ||
+    overheadOf(a) - overheadOf(b) ||
+    a.detour_km - b.detour_km ||
+    a.total_split_fare - b.total_split_fare;
+
   if (candidates.length <= limit) {
-    return candidates
-      .slice()
-      .sort((a, b) => b.score - a.score || a.total_split_fare - b.total_split_fare);
+    return candidates.slice().sort(compareByScore);
   }
 
   const keyOf = (c: SplitCandidate): string => {
@@ -178,22 +201,55 @@ export function selectDiverseTopCandidates(
       c.legs[c.legs.length - 1].to_station_id
     );
   };
+  const patternKeyOf = (c: SplitCandidate): string =>
+    [
+      c.stop_count,
+      c.legs.map((l) => l.fare).join('-'),
+      c.total_split_fare,
+      c.target_hits,
+      c.all_suica_ok ? 1 : 0,
+      c.is_backtrack ? 1 : 0,
+    ].join('|');
 
   const selected = new Map<string, SplitCandidate>();
-  const takeFrom = (sorted: SplitCandidate[], quota: number) => {
+  const takeFrom = (
+    sorted: SplitCandidate[],
+    quota: number,
+    maxPerPattern = Number.POSITIVE_INFINITY
+  ) => {
     let added = 0;
-    for (const cand of sorted) {
-      if (selected.size >= limit || added >= quota) break;
-      const k = keyOf(cand);
-      if (selected.has(k)) continue;
-      selected.set(k, cand);
-      added += 1;
+    const patternCounts = new Map<string, number>();
+    const pass = (enforceCap: boolean) => {
+      for (const cand of sorted) {
+        if (selected.size >= limit || added >= quota) break;
+        const k = keyOf(cand);
+        if (selected.has(k)) continue;
+        const pk = patternKeyOf(cand);
+        const cnt = patternCounts.get(pk) || 0;
+        if (enforceCap && cnt >= maxPerPattern) continue;
+        selected.set(k, cand);
+        patternCounts.set(pk, cnt + 1);
+        added += 1;
+      }
+    };
+    pass(Number.isFinite(maxPerPattern));
+    if (added < quota && selected.size < limit && Number.isFinite(maxPerPattern)) {
+      pass(false);
     }
   };
 
-  const byScore = candidates
-    .slice()
-    .sort((a, b) => b.score - a.score || a.total_split_fare - b.total_split_fare);
+  const byScore = candidates.slice().sort(compareByScore);
+  const hasTargetHits = candidates.some((c) => c.target_hits > 0);
+  const byTargetHits = hasTargetHits
+    ? candidates
+        .slice()
+        .sort(
+          (a, b) =>
+            b.target_hits - a.target_hits ||
+            b.dominant_same_count - a.dominant_same_count ||
+            compareByScore(a, b)
+        )
+    : [];
   const bySaving = candidates
     .slice()
     .sort((a, b) => a.effective_net_diff - b.effective_net_diff || a.total_split_fare - b.total_split_fare);
@@ -215,17 +271,18 @@ export function selectDiverseTopCandidates(
     });
 
   const q = (ratio: number) => Math.max(1, Math.round(limit * ratio));
-  takeFrom(byScore, q(0.4));
-  takeFrom(bySaving, q(0.17));
-  takeFrom(byTotalFare, q(0.13));
-  takeFrom(byDetour, q(0.13));
-  takeFrom(byStops, q(0.085));
-  takeFrom(byOverhead, q(0.085));
+  takeFrom(byScore, q(hasTargetHits ? 0.3 : 0.4), 2);
+  if (hasTargetHits) {
+    takeFrom(byTargetHits, q(0.18), 2);
+  }
+  takeFrom(bySaving, q(0.14), 2);
+  takeFrom(byTotalFare, q(0.1), 2);
+  takeFrom(byDetour, q(0.1), 2);
+  takeFrom(byStops, q(0.08), 2);
+  takeFrom(byOverhead, q(0.08), 2);
   takeFrom(byScore, limit - selected.size);
 
-  return Array.from(selected.values()).sort(
-    (a, b) => b.score - a.score || a.total_split_fare - b.total_split_fare
-  );
+  return Array.from(selected.values()).sort(compareByScore);
 }
 
 async function computeStationFareDistribution(
@@ -829,7 +886,7 @@ app.get('/api/split', async (c) => {
     const fromOpKm = rStart.suica.operating_km;
     const toOpKm = rGoal.suica.operating_km;
     if (!allowBacktrack) {
-      if (rStart.ic_fare >= directFare || rGoal.ic_fare >= directFare) continue;
+      if (rStart.ic_fare > directFare || rGoal.ic_fare > directFare) continue;
       if (fromOpKm >= directOpKm || toOpKm >= directOpKm) continue;
       if (fromOpKm + toOpKm > maxNormalTotalOpKm) continue;
     } else {
@@ -842,6 +899,7 @@ app.get('/api/split', async (c) => {
       suicaOk: rStart.suica.ok && rGoal.suica.ok,
       fromOpKm,
       toOpKm,
+      isMajorHub: getStationMeta(sid)?.is_major_hub === 1,
     });
   }
 
@@ -1086,6 +1144,18 @@ app.get('/api/split', async (c) => {
     const effectiveNetFare = totalFare - bonusEquivalent;
     const effectiveNetDiff = effectiveNetFare - directFare;
 
+    let viaHubCount = 0;
+    for (let i = 1; i < pathIds.length - 1; i++) {
+      if (getStationMeta(pathIds[i])?.is_major_hub === 1) viaHubCount += 1;
+    }
+    const transferTiming = computeSplitTransferTiming({
+      pathIds,
+      lookup: headwayLookup,
+      getStationMeta,
+      resolveEdgeLine,
+    });
+    const hubTieBreak = viaHubCount * 2;
+
     let score = 0;
     const detourPenalty = Math.round(detourKm * 2);
     if (mode === 'saving') {
@@ -1094,14 +1164,16 @@ app.get('/api/split', async (c) => {
         targetHits * 40 +
         (dominantSameCount >= 2 ? dominantSameCount * 15 : 0) -
         (legs.length - 1) * 5 -
-        detourPenalty;
+        detourPenalty +
+        hubTieBreak;
     } else {
       score =
         targetHits * 1000 +
         (dominantSameCount >= 2 ? dominantSameCount * 220 : 0) -
         effectiveNetDiff * 4 -
         (legs.length - 1) * 12 -
-        detourPenalty;
+        detourPenalty +
+        hubTieBreak;
     }
 
     candidates.push({
@@ -1126,12 +1198,7 @@ app.get('/api/split', async (c) => {
       total_operating_km: roundedTotalOpKm,
       detour_km: detourKm,
       is_backtrack: isBacktrack,
-      transfer_timing: computeSplitTransferTiming({
-        pathIds,
-        lookup: headwayLookup,
-        getStationMeta,
-        resolveEdgeLine,
-      }),
+      transfer_timing: transferTiming,
       score,
     });
   }
@@ -1154,7 +1221,7 @@ app.get('/api/split', async (c) => {
       const nextFromKm = nextNode.fromOpKm ?? 0;
       const nextGoalKm = nextNode.toOpKm ?? 0;
       if (!allowBacktrack) {
-        if (nextNode.toFare >= prevGoalFare) continue;
+        if (nextNode.toFare > prevGoalFare) continue;
         if (nextGoalKm >= prevGoalOpKm || nextFromKm <= prevFromOpKm) continue;
       } else {
         if (nextNode.toFare > prevGoalFare) continue;
