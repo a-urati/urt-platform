@@ -34,8 +34,13 @@ export const MODAL_CSS = `
     /* Combobox & Line-grouped station pickers */
     .ac-combo-shell { position: relative; display: flex; align-items: center; flex: 1 1 auto; min-width: 0; }
     .ac-combo-shell > input { width: 100%; padding-right: 32px !important; box-sizing: border-box; }
+    .ac-combo-shell.has-clear > input { padding-right: 58px !important; }
+    .ac-input-clear-btn { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: none; border-radius: 999px; background: #e2e8f0; color: #475569; font-size: 0.9rem; font-weight: 700; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+    .ac-input-clear-btn:hover:not(:disabled) { background: #cbd5e1; color: #0f172a; }
+    .ac-input-clear-btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
     .ac-combo-btn { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; border: none; border-radius: 6px; background: transparent; color: #475569; font-size: 0.86rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-    .ac-combo-btn:hover { background: #eef5f1; color: var(--primary-dark); }
+    .ac-combo-btn:hover:not(:disabled) { background: #eef5f1; color: var(--primary-dark); }
+    .ac-combo-btn:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
     .ac-head-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 0.72rem; color: var(--muted); position: sticky; top: 0; z-index: 2; }
     .ac-group-toggle { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 2px 8px; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
     .ac-group-toggle.active { border-color: var(--primary); background: #e8f5ee; color: var(--primary-dark); }
@@ -79,6 +84,8 @@ export const MODAL_CSS = `
     .ac-history-switch[aria-checked="true"] { border-color: var(--primary); background: #e8f5ee; color: var(--primary-dark); }
     .ac-history-switch-dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; display: inline-block; }
     .ac-history-switch[aria-checked="true"] .ac-history-switch-dot { background: var(--primary); }
+    .ac-history-switch:disabled { opacity: 0.6; cursor: not-allowed; }
+    .ac-history-storage-note { flex-basis: 100%; margin-top: 1px; font-size: 0.66rem; line-height: 1.35; color: #64748b; }
     .ac-item { position: relative; gap: 8px; }
     .ac-item-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 1 1 auto; min-width: 0; }
     .ac-station { min-width: 0; flex-wrap: wrap; row-gap: 2px; }
@@ -149,6 +156,8 @@ export const MODAL_CSS = `
     }
     @media (max-width: 640px) {
       .ac-combo-shell > input { padding-right: max(40px, 2.5rem) !important; }
+      .ac-combo-shell.has-clear > input { padding-right: max(74px, 4.5rem) !important; }
+      .ac-input-clear-btn { width: max(30px, 1.85rem); height: max(30px, 1.85rem); right: max(38px, 2.3rem); font-size: 1rem; }
       .ac-combo-btn { width: max(36px, 2.2rem); height: max(36px, 2.2rem); right: 2px; font-size: 0.96rem; }
 
       .ac-dropdown.is-sheet-open {

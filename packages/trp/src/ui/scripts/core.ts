@@ -118,18 +118,62 @@ export const CORE_SCRIPT = `
         return fallback;
       }
     }
+    let storageProbeOk = null;
+    let storageWriteFailed = false;
+    let storageErrorKind = '';
+    function classifyStorageError(e) {
+      const name = e && e.name ? String(e.name) : '';
+      if (name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED') return 'quota';
+      return 'blocked';
+    }
+    function getStorageIssue() {
+      if (storageWriteFailed) return storageErrorKind || 'blocked';
+      if (storageProbeOk === null) {
+        try {
+          const probeKey = '__trp_storage_probe__';
+          localStorage.setItem(probeKey, '1');
+          localStorage.removeItem(probeKey);
+          storageProbeOk = true;
+        } catch (e) {
+          storageProbeOk = false;
+          storageErrorKind = classifyStorageError(e);
+        }
+      }
+      return storageProbeOk ? '' : (storageErrorKind || 'blocked');
+    }
     function writeStorage(key, value) {
-      try { localStorage.setItem(key, value); } catch (_) {}
+      try {
+        localStorage.setItem(key, value);
+        storageProbeOk = true;
+        storageWriteFailed = false;
+        storageErrorKind = '';
+        return true;
+      } catch (e) {
+        storageWriteFailed = true;
+        storageErrorKind = classifyStorageError(e);
+        console.warn('[TRP] localStorageへの書き込みに失敗:', key, e);
+        return false;
+      }
     }
     function removeStorage(key) {
-      try { localStorage.removeItem(key); } catch (_) {}
+      try {
+        localStorage.removeItem(key);
+        if (storageErrorKind === 'quota') {
+          storageWriteFailed = false;
+          storageErrorKind = '';
+        }
+        return true;
+      } catch (e) {
+        console.warn('[TRP] localStorageからの削除に失敗:', key, e);
+        return false;
+      }
     }
     function readStorageBool(key, defaultTrue) {
       const raw = readStorage(key, defaultTrue ? '1' : '0');
       return !(raw === '0' || raw === 'false');
     }
     function writeStorageBool(key, enabled) {
-      writeStorage(key, enabled ? '1' : '0');
+      return writeStorage(key, enabled ? '1' : '0');
     }
     function readStorageJson(key, fallback) {
       const raw = readStorage(key, null);
@@ -137,7 +181,12 @@ export const CORE_SCRIPT = `
       try { return JSON.parse(raw); } catch (_) { return fallback; }
     }
     function writeStorageJson(key, value) {
-      writeStorage(key, JSON.stringify(value));
+      try {
+        return writeStorage(key, JSON.stringify(value));
+      } catch (e) {
+        console.warn('[TRP] JSON直列化に失敗:', key, e);
+        return false;
+      }
     }
 
     // 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:POLICY_REGISTRY]
@@ -290,17 +339,24 @@ export const CORE_SCRIPT = `
       const countAsOrigin = isOrigin !== false;
       try {
         const usage = loadStationUsage();
+        const nowTs = Date.now();
         const prev = usage[stationId] || { name: stationName, count: 0, originCount: 0, lastUsed: 0 };
         const prevOrigin = prev.originCount != null ? Number(prev.originCount || 0) : Number(prev.count || 0);
+        const isBurstDup = Number(prev.count || 0) > 0 && Number(prev.lastUsed || 0) > 0 && (nowTs - Number(prev.lastUsed || 0)) < 2500;
         usage[stationId] = {
           name: cleanDisplayStation(stationName),
-          count: Number(prev.count || 0) + 1,
-          originCount: prevOrigin + (countAsOrigin ? 1 : 0),
-          lastUsed: Date.now()
+          count: Number(prev.count || 0) + (isBurstDup ? 0 : 1),
+          originCount: prevOrigin + (countAsOrigin && !isBurstDup ? 1 : 0),
+          lastUsed: nowTs
         };
-        writeStorageJson(STATION_USAGE_STORAGE_KEY, usage);
+        const saved = writeStorageJson(STATION_USAGE_STORAGE_KEY, usage);
+        if (!saved) {
+          console.warn('[TRP] 検索履歴をlocalStorageに保存できませんでした（プライベート閲覧または容量制限の可能性があります）');
+        }
         renderFrequentOriginsChips();
-      } catch (e) {}
+      } catch (e) {
+        console.warn('[TRP] 検索履歴の保存処理で例外:', e);
+      }
     }
     function getFrequentOrigins(limit) {
       const usage = loadStationUsage();

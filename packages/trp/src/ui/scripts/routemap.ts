@@ -412,7 +412,7 @@ export const ROUTEMAP_SCRIPT = `
         const fareChipHtml = fareKnown
           ? '<span class="routemap-action-fare">' + escapeHtml(currentFromName || '出発駅') + 'から IC ' + pending.fare + '円</span>'
           : '';
-        const matchBadgeHtml = (overlayFare != null && pending.fare === overlayFare)
+        const matchBadgeHtml = (overlayFare != null && pending.fare != null && Number(pending.fare) === Number(overlayFare))
           ? '<span class="badge badge-hit">🎯 目標運賃</span>'
           : '';
         infoEl.innerHTML = '<span>📍 ' + escapeHtml(pending.name) + '</span>' + fareChipHtml + matchBadgeHtml;
@@ -420,8 +420,15 @@ export const ROUTEMAP_SCRIPT = `
         const splitBtn = document.createElement('button');
         splitBtn.type = 'button';
         splitBtn.className = 'rm-act-btn primary';
-        splitBtn.textContent = overlayFare != null
-          ? '✂️ ' + overlayFare + '円回収で分割プラン'
+        const rawHandoffFare = overlayFare != null
+          ? overlayFare
+          : (AppState.selectedReachableFare != null
+              ? AppState.selectedReachableFare
+              : AppState.lastReachableFare);
+        const handoffFareNum = Number(rawHandoffFare);
+        const handoffFare = Number.isFinite(handoffFareNum) && handoffFareNum > 0 ? handoffFareNum : null;
+        splitBtn.textContent = handoffFare != null
+          ? '✂️ ' + handoffFare + '円回収で分割プラン'
           : '✂️ ここまでの分割プランを見る';
         splitBtn.addEventListener('click', async () => {
           if (splitBtn.disabled) return;
@@ -429,24 +436,18 @@ export const ROUTEMAP_SCRIPT = `
           splitBtn.textContent = '探索中...';
           const fromName = currentFromName;
           const toName = pending.name;
-          const targetOverlay = overlayFare;
+          const targetOverlay = handoffFare;
           AppState.routeMapPendingStation = null;
-          switchTab('split');
+          switchTab('split', { skipAutoSync: true });
           const sFromEl = document.getElementById('s-from');
           const sToEl = document.getElementById('s-to');
           if (sFromEl && fromName) sFromEl.value = fromName;
           if (sToEl) sToEl.value = toName;
-          await syncSplitFares(true);
-          if (targetOverlay != null) {
-            const targetChip = document.querySelector('#s-target-chips .chip-target[data-fare="' + String(targetOverlay) + '"]');
-            if (targetChip) {
-              if (!targetChip.classList.contains('active')) targetChip.click();
-            } else if (AppState.selectedTargetFares instanceof Set) {
-              AppState.selectedTargetFares.add(targetOverlay);
-            } else if (Array.isArray(AppState.selectedTargetFares)) {
-              if (!AppState.selectedTargetFares.includes(targetOverlay)) AppState.selectedTargetFares.push(targetOverlay);
-            }
-          }
+          if (typeof clearSplitTargetSelection === 'function') clearSplitTargetSelection({ silent: true });
+          await syncSplitFares(true, { initialTargetFare: targetOverlay, replaceTargetFare: true });
+          if (typeof renderSplitPinnedSummary === 'function') renderSplitPinnedSummary();
+          if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+          if (typeof syncAllAcControls === 'function') syncAllAcControls();
           await runSplitSearch();
           const resBox = document.getElementById('results');
           if (resBox && resBox.scrollIntoView) {
@@ -465,9 +466,12 @@ export const ROUTEMAP_SCRIPT = `
               name: currentFromName
             };
           }
+          const nextId = pending.id || '';
           const nextName = pending.name;
           AppState.routeMapPendingStation = null;
           if (rFromInput) rFromInput.value = nextName;
+          if (nextId && typeof recordStationUsage === 'function') recordStationUsage(nextId, nextName, true);
+          if (typeof syncAllAcControls === 'function') syncAllAcControls();
           renderRouteMap(true, '.st-stop.selected-from');
           await syncReachableFares(true);
         });
@@ -1489,10 +1493,13 @@ export const ROUTEMAP_SCRIPT = `
           '<div class="st-xfer-dots">' + xferDots + '</div>';
 
         stopEl.addEventListener('click', async () => {
+          const pickedId = String(st.station_id || '');
           if (AppState.currentTab === 'reachable') {
             if (!selectedFromNorm) {
               AppState.routeMapPendingStation = null;
               document.getElementById('r-from').value = stName;
+              if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
+              if (typeof syncAllAcControls === 'function') syncAllAcControls();
               renderRouteMap(false);
               await syncReachableFares(true);
               return;
@@ -1504,7 +1511,7 @@ export const ROUTEMAP_SCRIPT = `
             }
             recordRouteMapDirectionFromElement(stopEl);
             AppState.routeMapPendingStation = {
-              id: String(st.station_id || ''),
+              id: pickedId,
               name: stName,
               fare: fareVal,
               lineName: currentLine.line_name
@@ -1514,19 +1521,27 @@ export const ROUTEMAP_SCRIPT = `
           } else if (AppState.splitPickTarget === 'from') {
             AppState.routeMapPendingStation = null;
             document.getElementById('s-from').value = stName;
+            if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
+            if (typeof syncAllAcControls === 'function') syncAllAcControls();
             renderRouteMap(false);
             await syncSplitFares(true);
+            if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
             if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
           } else {
             AppState.routeMapPendingStation = null;
             if (typeof hasResolvedSplitOrigin === 'function' && !hasResolvedSplitOrigin()) {
               document.getElementById('s-from').value = stName;
+              if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
+              if (typeof syncAllAcControls === 'function') syncAllAcControls();
               renderRouteMap(false);
               await syncSplitFares(true);
               if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
               if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
             } else {
               document.getElementById('s-to').value = stName;
+              if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, false);
+              if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+              if (typeof syncAllAcControls === 'function') syncAllAcControls();
               renderRouteMap(false);
               if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
             }

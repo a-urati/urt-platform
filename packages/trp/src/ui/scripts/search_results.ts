@@ -899,12 +899,50 @@ export const SEARCH_RESULTS_SCRIPT = `
         || prevTargetsSig !== getCurrentSplitTargetSignature();
     }
 
+    function syncSplitSearchButtonDirty(isDirty, opts) {
+      const btn = document.getElementById('btn-s-search');
+      if (!btn) return;
+      if (!btn.dataset.dirtyPulseBound) {
+        btn.dataset.dirtyPulseBound = '1';
+        btn.addEventListener('animationend', (ev) => {
+          if (ev.animationName === 'splitDirtyBtnPulse') {
+            btn.classList.remove('is-dirty-pulse');
+          }
+        });
+      }
+      const nextDirty = Boolean(isDirty);
+      const wasDirty = btn.classList.contains('is-dirty');
+      const shouldPulse = nextDirty && !wasDirty && !(opts && opts.skipPulse);
+      btn.classList.toggle('is-dirty', nextDirty);
+      btn.textContent = nextDirty ? '変更した条件で再探索' : '分割ルートを探索';
+      if (nextDirty) {
+        btn.title = '検索条件が変更されています（押すとこの条件で再探索します）';
+      } else {
+        btn.removeAttribute('title');
+      }
+      if (shouldPulse) {
+        btn.classList.remove('is-dirty-pulse');
+        void btn.offsetWidth;
+        btn.classList.add('is-dirty-pulse');
+      } else if (!nextDirty) {
+        btn.classList.remove('is-dirty-pulse');
+      }
+    }
+
     function markSplitConditionsDirty() {
-      if (AppState.currentTab !== 'split' || AppState.lastSearchMode !== 'split' || !AppState.lastSplitQuery) return;
+      if (AppState.currentTab !== 'split' || AppState.lastSearchMode !== 'split' || !AppState.lastSplitQuery) {
+        syncSplitSearchButtonDirty(false);
+        return;
+      }
       const box = document.getElementById('results');
-      if (!box || box.classList.contains('hidden')) return;
+      if (!box || box.classList.contains('hidden')) {
+        syncSplitSearchButtonDirty(false);
+        return;
+      }
+      const dirty = isSplitQueryDirty();
+      syncSplitSearchButtonDirty(dirty);
       const existing = box.querySelector('#split-dirty-banner');
-      if (isSplitQueryDirty()) {
+      if (dirty) {
         if (existing) return;
         const banner = document.createElement('div');
         banner.id = 'split-dirty-banner';
@@ -941,7 +979,9 @@ export const SEARCH_RESULTS_SCRIPT = `
         allowBacktrack: Boolean(AppState.splitAllowBacktrack),
         invalidCustom: []
       };
-      const dirtyBannerHtml = isSplitQueryDirty()
+      const splitDirty = isSplitQueryDirty();
+      syncSplitSearchButtonDirty(splitDirty, { skipPulse: true });
+      const dirtyBannerHtml = splitDirty
         ? '<div id="split-dirty-banner" class="split-dirty-banner" role="status">' +
             '<span>検索条件が変更されています</span>' +
             '<button type="button" class="split-dirty-btn" id="btn-split-dirty-rerun">この条件で再検索</button>' +
@@ -1366,6 +1406,7 @@ export const SEARCH_RESULTS_SCRIPT = `
         if (isAuto) return;
         const box = document.getElementById('results');
         box.classList.remove('hidden', 'is-reloading');
+        syncSplitSearchButtonDirty(false);
         box.innerHTML = '<div class="error-banner">出発駅と到着駅の両方を入力してください。</div>';
         return;
       }
@@ -1395,6 +1436,7 @@ export const SEARCH_RESULTS_SCRIPT = `
         }
       } else {
         box.classList.remove('is-reloading');
+        syncSplitSearchButtonDirty(false);
         box.innerHTML = '<p class="meta">多段分割ルートを探索中...</p>';
       }
 

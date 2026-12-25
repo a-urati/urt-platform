@@ -51,37 +51,101 @@ export const FARES_SCRIPT = `
       }
     }
 
+    function renderSplitTargetSelectedBar() {
+      const bar = document.getElementById('s-target-selected-bar');
+      if (!bar) return;
+      const combined = new Set();
+      if (AppState.selectedTargetFares) {
+        AppState.selectedTargetFares.forEach((v) => {
+          const n = Number(v);
+          if (Number.isFinite(n) && n > 0) combined.add(n);
+        });
+      }
+      const customEl = document.getElementById('s-target-custom');
+      const customRaw = (customEl ? customEl.value : '').trim();
+      if (customRaw && typeof parseFareEntries === 'function') {
+        const parsed = parseFareEntries(customRaw);
+        for (const n of (parsed.nums || [])) {
+          if (Number.isFinite(n) && n > 0) combined.add(n);
+        }
+      }
+      const list = Array.from(combined).sort((a, b) => a - b);
+      if (list.length === 0 && !customRaw) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      const labelText = list.length > 0
+        ? '選択中の回収運賃: ' + list.map((f) => f + '円').join('・')
+        : '直接指定に入力あり: ' + customRaw;
+      bar.classList.remove('hidden');
+      bar.innerHTML =
+        '<span class="split-target-selected-text">' + escapeHtml(labelText) + '</span>' +
+        '<button type="button" class="split-target-clear-btn" id="btn-s-target-clear">すべて解除</button>';
+      const clearBtn = bar.querySelector('#btn-s-target-clear');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          clearSplitTargetSelection();
+        });
+      }
+    }
+
+    function clearSplitTargetSelection(opts) {
+      if (AppState.selectedTargetFares && typeof AppState.selectedTargetFares.clear === 'function') {
+        AppState.selectedTargetFares.clear();
+      }
+      const customEl = document.getElementById('s-target-custom');
+      if (customEl) customEl.value = '';
+      document.querySelectorAll('#s-target-chips .chip-target.active').forEach((el) => {
+        el.classList.remove('active');
+      });
+      renderSplitPinnedSummary();
+      if (!opts || !opts.silent) {
+        if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
+      }
+    }
+
     function renderSplitPinnedSummary() {
+      renderSplitTargetSelectedBar();
       const targetChips = document.getElementById('s-target-chips');
       const hint = document.getElementById('s-target-hint');
       if (!targetChips || !hint) return;
       if (!AppState.loadedSplitStationId) return;
 
       const pinnedSet = new Set(AppState.pinnedFares);
+      const selectedSet = new Set();
+      if (AppState.selectedTargetFares) {
+        AppState.selectedTargetFares.forEach((v) => {
+          const n = Number(v);
+          if (Number.isFinite(n) && n > 0) selectedSet.add(n);
+        });
+      }
       const chips = Array.from(targetChips.querySelectorAll('.chip-target'));
       if (chips.length === 0) return;
 
-      const shortChips = chips.filter((el) => {
+      const visibleChips = chips.filter((el) => {
         const fv = Number(el.dataset.fare);
-        return isShortDistanceFare(fv) || pinnedSet.has(fv);
+        return isShortDistanceFare(fv) || pinnedSet.has(fv) || selectedSet.has(fv);
       });
       chips.forEach((el) => {
         const fv = Number(el.dataset.fare);
-        const keep = isShortDistanceFare(fv) || pinnedSet.has(fv);
+        const isSelected = selectedSet.has(fv);
+        const keep = isShortDistanceFare(fv) || pinnedSet.has(fv) || isSelected;
         el.classList.toggle('hidden', !keep);
+        el.classList.toggle('active', isSelected);
         const isPin = pinnedSet.has(fv);
         el.classList.toggle('chip-pinned', isPin);
         el.textContent = (isPin ? '🎯 ' : '') + fv + '円';
       });
-      shortChips.sort((a, b) => {
+      visibleChips.sort((a, b) => {
         const fa = Number(a.dataset.fare);
         const fb = Number(b.dataset.fare);
-        const pa = pinnedSet.has(fa) ? 0 : 1;
-        const pb = pinnedSet.has(fb) ? 0 : 1;
+        const pa = (pinnedSet.has(fa) || (!isShortDistanceFare(fa) && selectedSet.has(fa))) ? 0 : 1;
+        const pb = (pinnedSet.has(fb) || (!isShortDistanceFare(fb) && selectedSet.has(fb))) ? 0 : 1;
         if (pa !== pb) return pa - pb;
         return fa - fb;
       });
-      shortChips.forEach((el) => targetChips.appendChild(el));
+      visibleChips.forEach((el) => targetChips.appendChild(el));
 
       const pinNote = AppState.pinnedFares.length > 0
         ? ' / 狙い目固定: ' + AppState.pinnedFares.map((f) => f + '円').join('・')
@@ -1176,14 +1240,17 @@ export const FARES_SCRIPT = `
       }
     }
 
-    async function syncSplitFares(forceReload) {
+    async function syncSplitFares(forceReload, opts) {
+      const rawInitialFare = opts && opts.initialTargetFare != null ? Number(opts.initialTargetFare) : null;
+      const initialTargetFare = (rawInitialFare != null && Number.isFinite(rawInitialFare) && rawInitialFare > 0) ? rawInitialFare : null;
+      const replaceTargetFare = Boolean(opts && opts.replaceTargetFare);
       const rawInput = document.getElementById('s-from').value;
       const hint = document.getElementById('s-target-hint');
       const container = document.getElementById('s-target-chips');
 
       if (!rawInput.trim()) {
         AppState.loadedSplitStationId = '';
-        AppState.selectedTargetFares.clear();
+        clearSplitTargetSelection({ silent: true });
         AppState.lastSplitData = null;
         AppState.lastSplitFromStation = null;
         AppState.lastSplitToStation = null;
@@ -1194,6 +1261,7 @@ export const FARES_SCRIPT = `
           const resBox = document.getElementById('results');
           if (resBox) resBox.classList.add('hidden');
         }
+        if (typeof syncSplitSearchButtonDirty === 'function') syncSplitSearchButtonDirty(false);
         container.innerHTML = '';
         hint.className = 'chips-hint';
         hint.textContent = '※出発駅を選ぶと、利用可能なIC運賃チップが表示されます（直接入力も可）';
@@ -1217,10 +1285,31 @@ export const FARES_SCRIPT = `
         return;
       }
 
-      if (!forceReload && station.id === AppState.loadedSplitStationId) return;
+      if (!forceReload && station.id === AppState.loadedSplitStationId) {
+        if (initialTargetFare != null) {
+          const customEl = document.getElementById('s-target-custom');
+          const hasCustom = Boolean(customEl && customEl.value.trim());
+          const hasSelected = Boolean(AppState.selectedTargetFares && AppState.selectedTargetFares.size > 0);
+          if (replaceTargetFare || (!hasSelected && !hasCustom)) {
+            clearSplitTargetSelection({ silent: true });
+            if (AppState.selectedTargetFares && typeof AppState.selectedTargetFares.add === 'function') {
+              AppState.selectedTargetFares.add(initialTargetFare);
+            }
+            renderSplitPinnedSummary();
+            if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
+          }
+        }
+        return;
+      }
 
       if (station.id !== AppState.loadedSplitStationId) {
-        AppState.selectedTargetFares.clear();
+        clearSplitTargetSelection({ silent: true });
+      }
+      if (initialTargetFare != null) {
+        clearSplitTargetSelection({ silent: true });
+        if (AppState.selectedTargetFares && typeof AppState.selectedTargetFares.add === 'function') {
+          AppState.selectedTargetFares.add(initialTargetFare);
+        }
       }
       AppState.loadedSplitStationId = station.id;
       if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
@@ -1241,7 +1330,8 @@ export const FARES_SCRIPT = `
         hint.className = 'chips-hint';
         hint.textContent = station.name + '発のIC運賃（近距離〜' + SHORT_DISTANCE_MAX_FARE + '円・複数タップで回収指定）';
         for (const f of faresList) {
-          const fareVal = f.ic_fare;
+          const fareVal = Number(f.ic_fare);
+          if (!Number.isFinite(fareVal) || fareVal <= 0) continue;
           const chip = document.createElement('span');
           chip.className = 'chip chip-target' + (AppState.selectedTargetFares.has(fareVal) ? ' active' : '');
           chip.dataset.fare = String(fareVal);
@@ -1254,6 +1344,7 @@ export const FARES_SCRIPT = `
               AppState.selectedTargetFares.add(fareVal);
               chip.classList.add('active');
             }
+            renderSplitPinnedSummary();
             if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
           });
           container.appendChild(chip);

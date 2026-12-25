@@ -1,5 +1,6 @@
 export const BOOTSTRAP_SCRIPT = `
-    function switchTab(mode) {
+    function switchTab(mode, opts) {
+      const skipAutoSync = Boolean(opts && opts.skipAutoSync);
       const prevMode = AppState.currentTab;
       AppState.currentTab = mode;
       document.getElementById('tab-reachable').classList.toggle('active', mode === 'reachable');
@@ -12,19 +13,35 @@ export const BOOTSTRAP_SCRIPT = `
 
       syncPinnedFaresAcrossViews();
       let originChangedOnSwitch = false;
-      if (prevMode !== mode) {
+      if (!skipAutoSync && prevMode !== mode) {
         const rFromEl = document.getElementById('r-from');
         const sFromEl = document.getElementById('s-from');
         if (mode === 'split') {
           const srcVal = rFromEl ? rFromEl.value.trim() : '';
+          const rawCarryFare = AppState.selectedReachableFare != null
+            ? AppState.selectedReachableFare
+            : AppState.lastReachableFare;
+          const carryNum = Number(rawCarryFare);
+          const carryFare = (Number.isFinite(carryNum) && carryNum > 0) ? carryNum : null;
           if (srcVal && sFromEl) {
             const changed = normalizeStationKey(sFromEl.value) !== normalizeStationKey(srcVal);
             if (changed) {
               originChangedOnSwitch = true;
               sFromEl.value = srcVal;
-              syncSplitFares(true);
+              syncSplitFares(true, { initialTargetFare: carryFare, replaceTargetFare: true });
             } else if (!AppState.loadedSplitStationId) {
-              syncSplitFares(false);
+              syncSplitFares(false, { initialTargetFare: carryFare });
+            } else if (carryFare != null) {
+              const customEl = document.getElementById('s-target-custom');
+              const hasCustom = Boolean(customEl && customEl.value.trim());
+              const hasSelected = Boolean(AppState.selectedTargetFares && AppState.selectedTargetFares.size > 0);
+              if (!hasSelected && !hasCustom) {
+                if (AppState.selectedTargetFares && typeof AppState.selectedTargetFares.add === 'function') {
+                  AppState.selectedTargetFares.add(carryFare);
+                }
+                if (typeof renderSplitPinnedSummary === 'function') renderSplitPinnedSummary();
+                if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
+              }
             }
           }
         } else if (mode === 'reachable') {
@@ -43,7 +60,7 @@ export const BOOTSTRAP_SCRIPT = `
       }
 
       const resBox = document.getElementById('results');
-      if (originChangedOnSwitch) {
+      if (skipAutoSync || originChangedOnSwitch) {
         if (resBox) resBox.classList.add('hidden');
       } else if (mode === 'reachable') {
         const rVal = (document.getElementById('r-from').value || '').trim();
@@ -69,6 +86,8 @@ export const BOOTSTRAP_SCRIPT = `
       const activeSt = findStationByInputValue(activeFromVal);
       if (activeSt) syncRouteMapToStation(activeSt, '.st-stop.selected-from');
       else renderRouteMap(false);
+      if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+      if (typeof syncAllAcControls === 'function') syncAllAcControls();
     }
 
 
@@ -97,29 +116,73 @@ export const BOOTSTRAP_SCRIPT = `
 
     function syncSplitOriginGuard() {
       const ready = hasResolvedSplitOrigin();
+      const sFromEl = document.getElementById('s-from');
       const sToEl = document.getElementById('s-to');
+      const sToField = document.getElementById('s-to-field');
       const sToKanaBtn = document.getElementById('btn-s-to-kana');
       const sToHint = document.getElementById('s-to-origin-hint');
+      const swapBtn = document.getElementById('btn-s-swap');
       const toTargetBtn = document.querySelector('#routemap-split-target button[data-target="to"]');
       const fromTargetBtn = document.querySelector('#routemap-split-target button[data-target="from"]');
 
+      if (sToField) sToField.classList.toggle('is-origin-pending', !ready);
       if (sToEl) {
         sToEl.disabled = !ready;
         sToEl.placeholder = ready
           ? '例: 横浜 / よこはま / 八王子'
           : '先に出発駅を選択してください';
+        if (ready) sToEl.removeAttribute('aria-describedby');
+        else sToEl.setAttribute('aria-describedby', 's-to-origin-hint');
       }
+      if (!ready && typeof syncSplitSearchButtonDirty === 'function') syncSplitSearchButtonDirty(false);
       if (sToKanaBtn) sToKanaBtn.disabled = !ready;
       if (sToHint) sToHint.classList.toggle('hidden', ready);
       if (toTargetBtn) {
         toTargetBtn.disabled = !ready;
         toTargetBtn.title = ready ? '' : '先に出発駅を選択してください';
       }
+      if (!ready) {
+        const sToAc = typeof AutocompleteControllers !== 'undefined' ? AutocompleteControllers.get('s-to') : null;
+        if (sToAc && typeof sToAc.close === 'function') sToAc.close();
+        const sToKp = typeof KanaPickerControllers !== 'undefined' ? KanaPickerControllers.get('s-to') : null;
+        if (sToKp && typeof sToKp.close === 'function') sToKp.close();
+      }
       if (!ready && AppState.splitPickTarget === 'to') {
         AppState.splitPickTarget = 'from';
         if (toTargetBtn) toTargetBtn.classList.remove('active');
         if (fromTargetBtn) fromTargetBtn.classList.add('active');
       }
+      if (swapBtn) {
+        const canSwap = Boolean(sFromEl && sFromEl.value.trim() && sToEl && sToEl.value.trim());
+        swapBtn.disabled = !canSwap;
+        swapBtn.title = canSwap
+          ? '出発駅と到着駅を入れ替え'
+          : '出発駅と到着駅の両方を入力すると入れ替えできます';
+      }
+      if (typeof syncAllAcControls === 'function') syncAllAcControls();
+    }
+
+    async function swapSplitStations() {
+      const sFromEl = document.getElementById('s-from');
+      const sToEl = document.getElementById('s-to');
+      if (!sFromEl || !sToEl) return;
+      const fromVal = sFromEl.value.trim();
+      const toVal = sToEl.value.trim();
+      if (!fromVal || !toVal) return;
+
+      closeAllKanaPickers();
+      if (typeof closeAllAutocompletes === 'function') closeAllAutocompletes();
+      sFromEl.value = toVal;
+      sToEl.value = fromVal;
+      syncSplitOriginGuard();
+      if (typeof syncAllAcControls === 'function') syncAllAcControls();
+      renderFrequentOriginsFor('s-freq-origins', 's-from', onSplitFromPicked);
+      const nextFromSt = findStationByInputValue(sFromEl.value);
+      if (nextFromSt) syncRouteMapToStation(nextFromSt, '.st-stop.selected-from');
+      else renderRouteMap(false);
+      await syncSplitFares(true);
+      syncSplitOriginGuard();
+      if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
     }
 
     document.querySelectorAll('#routemap-split-target button').forEach((btn) => {
@@ -141,9 +204,24 @@ export const BOOTSTRAP_SCRIPT = `
 
     const onSplitFromPicked = async (forceReload) => {
       await syncSplitFares(forceReload);
+      syncSplitOriginGuard();
       if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
     };
     const onSplitToPicked = () => {
+      const sToEl = document.getElementById('s-to');
+      if (sToEl && !sToEl.value.trim()) {
+        AppState.lastSplitData = null;
+        AppState.lastSplitToStation = null;
+        AppState.lastSplitQuery = null;
+        if (AppState.lastSplitAltSwapMap) AppState.lastSplitAltSwapMap.clear();
+        if (AppState.lastSearchMode === 'split') {
+          AppState.lastSearchMode = '';
+          const resBox = document.getElementById('results');
+          if (resBox) resBox.classList.add('hidden');
+        }
+        if (typeof syncSplitSearchButtonDirty === 'function') syncSplitSearchButtonDirty(false);
+      }
+      syncSplitOriginGuard();
       if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
     };
 
@@ -156,9 +234,17 @@ export const BOOTSTRAP_SCRIPT = `
       renderFrequentOriginsFor('s-freq-origins', 's-from', onSplitFromPicked);
       syncSplitOriginGuard();
     });
+    document.getElementById('s-to').addEventListener('input', () => {
+      syncSplitOriginGuard();
+    });
+    const sSwapBtn = document.getElementById('btn-s-swap');
+    if (sSwapBtn) {
+      sSwapBtn.addEventListener('click', swapSplitStations);
+    }
     const sTargetCustomEl = document.getElementById('s-target-custom');
     if (sTargetCustomEl) {
       sTargetCustomEl.addEventListener('input', () => {
+        if (typeof renderSplitTargetSelectedBar === 'function') renderSplitTargetSelectedBar();
         if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
       });
     }

@@ -422,6 +422,7 @@ export const STATION_PICKER_SCRIPT = `
       }
 
       async function open(useInputKana) {
+        if (inputEl.disabled || btnEl.disabled) return;
         closeAllKanaPickers(inputId);
         closeAllAutocompletes();
         if (isMobileSheetViewport() && document.activeElement && document.activeElement.blur) {
@@ -444,6 +445,7 @@ export const STATION_PICKER_SCRIPT = `
       }
 
       btnEl.addEventListener('click', () => {
+        if (inputEl.disabled || btnEl.disabled) return;
         if (state.open) close();
         else open(true);
       });
@@ -522,6 +524,8 @@ export const STATION_PICKER_SCRIPT = `
           const st = sid ? StationRegistry.byId.get(sid) : null;
           if (st) {
             inputEl.value = st.name;
+            if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, inputId !== 's-to');
+            if (typeof syncAllAcControls === 'function') syncAllAcControls();
             close();
             syncRouteMapToStation(st, focusSelector);
             if (onSelectCallback) onSelectCallback(true);
@@ -602,13 +606,66 @@ export const STATION_PICKER_SCRIPT = `
       const dropEl = document.getElementById(dropdownId);
       if (!inputEl || !dropEl) return;
 
-      // Wrap input with combobox toggle button
-      if (!inputEl.parentElement || !inputEl.parentElement.classList.contains('ac-combo-shell')) {
-        const shell = document.createElement('span');
-        shell.className = 'ac-combo-shell';
-        inputEl.parentNode.insertBefore(shell, inputEl);
-        shell.appendChild(inputEl);
-        const comboBtn = document.createElement('button');
+      let shellEl = inputEl.parentElement && inputEl.parentElement.classList.contains('ac-combo-shell')
+        ? inputEl.parentElement
+        : null;
+      let inputClearBtn = null;
+      let comboBtn = null;
+
+      function syncComboControls() {
+        const isDisabled = Boolean(inputEl.disabled);
+        const hasVal = Boolean((inputEl.value || '').trim());
+        const showClear = hasVal && !isDisabled;
+        if (shellEl) shellEl.classList.toggle('has-clear', showClear);
+        if (inputClearBtn) {
+          inputClearBtn.classList.toggle('hidden', !showClear);
+          inputClearBtn.disabled = isDisabled;
+        }
+        if (comboBtn) {
+          comboBtn.disabled = isDisabled;
+          comboBtn.title = isDisabled ? '先に出発駅を選択してください' : '候補・検索履歴を開く';
+        }
+        if (isDisabled) {
+          closeDropdown();
+          const kp = KanaPickerControllers.get(inputId);
+          if (kp && kp.close) kp.close();
+        }
+      }
+
+      // Wrap input with clear button & combobox toggle button
+      if (!shellEl) {
+        shellEl = document.createElement('span');
+        shellEl.className = 'ac-combo-shell';
+        inputEl.parentNode.insertBefore(shellEl, inputEl);
+        shellEl.appendChild(inputEl);
+
+        inputClearBtn = document.createElement('button');
+        inputClearBtn.type = 'button';
+        inputClearBtn.className = 'ac-input-clear-btn hidden';
+        inputClearBtn.setAttribute('aria-label', '入力をクリア');
+        inputClearBtn.title = '入力をクリア';
+        inputClearBtn.textContent = '×';
+        inputClearBtn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+        });
+        inputClearBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (inputEl.disabled) return;
+          inputEl.value = '';
+          if (sheetSearchInput) sheetSearchInput.value = '';
+          if (sheetClearBtn) sheetClearBtn.classList.add('hidden');
+          closeDropdown();
+          closeAllKanaPickers();
+          syncComboControls();
+          renderRouteMap(false);
+          if (typeof renderFrequentOriginsChips === 'function') renderFrequentOriginsChips();
+          if (onSelectCallback) onSelectCallback(true);
+          if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+        });
+        shellEl.appendChild(inputClearBtn);
+
+        comboBtn = document.createElement('button');
         comboBtn.type = 'button';
         comboBtn.className = 'ac-combo-btn';
         comboBtn.setAttribute('aria-label', '候補・検索履歴を開く');
@@ -620,6 +677,7 @@ export const STATION_PICKER_SCRIPT = `
         comboBtn.addEventListener('click', async (e) => {
           e.preventDefault();
           e.stopPropagation();
+          if (inputEl.disabled || comboBtn.disabled) return;
           const isHidden = dropEl.classList.contains('hidden');
           if (!isHidden) {
             closeDropdown();
@@ -642,7 +700,10 @@ export const STATION_PICKER_SCRIPT = `
           if (!StationRegistry.loaded) await ensureStationsLoaded();
           renderDropdown(true);
         });
-        shell.appendChild(comboBtn);
+        shellEl.appendChild(comboBtn);
+      } else {
+        inputClearBtn = shellEl.querySelector('.ac-input-clear-btn');
+        comboBtn = shellEl.querySelector('.ac-combo-btn');
       }
 
       let lastBrowseMode = false;
@@ -669,8 +730,10 @@ export const STATION_PICKER_SCRIPT = `
 
       AutocompleteControllers.set(inputId, {
         close: closeDropdown,
-        isOpen: () => !dropEl.classList.contains('hidden')
+        isOpen: () => !dropEl.classList.contains('hidden'),
+        syncControls: syncComboControls
       });
+      syncComboControls();
 
       dropEl.addEventListener('mousedown', (e) => {
         if (dropEl.classList.contains('is-sheet-open')) return;
@@ -685,6 +748,8 @@ export const STATION_PICKER_SCRIPT = `
       function selectStationFromDropdown(st) {
         inputEl.value = st.name;
         if (sheetSearchInput) sheetSearchInput.value = st.name;
+        if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, inputId !== 's-to');
+        syncComboControls();
         closeDropdown();
         closeAllKanaPickers();
         syncRouteMapToStation(st, focusSelector);
@@ -1000,6 +1065,10 @@ export const STATION_PICKER_SCRIPT = `
       }
 
       function renderDropdown(browseMode, opts) {
+        if (inputEl.disabled) {
+          closeDropdown();
+          return;
+        }
         lastBrowseMode = Boolean(browseMode);
         const useSheet = isMobileSheetViewport();
         closeAllAutocompletes(inputId);
@@ -1096,9 +1165,18 @@ export const STATION_PICKER_SCRIPT = `
             }
           }
 
-          const historyItems = getRecentStationHistory(10)
+          const rawHistoryItems = getRecentStationHistory(10)
             .map((h) => ({ st: resolveStoredStation(h), count: h.count }))
-            .filter((x) => x.st && !seenIds.has(x.st.id) && (seenIds.add(x.st.id), true));
+            .filter((x) => x.st);
+          const historyItems = rawHistoryItems
+            .filter((x) => !seenIds.has(x.st.id) && (seenIds.add(x.st.id), true));
+
+          if (historyItems.length === 0 && rawHistoryItems.length > 0) {
+            const dupHint = document.createElement('div');
+            dupHint.className = 'ac-empty-hint';
+            dupHint.textContent = '🕒 検索履歴（' + rawHistoryItems.length + '駅）は上の「📌 固定駅」に含まれています';
+            activeListTarget.appendChild(dupHint);
+          }
 
           if (historyItems.length > 0) {
             appendSectionHeader('🕒 検索履歴', historyItems.length + '駅', '', {
@@ -1204,8 +1282,13 @@ export const STATION_PICKER_SCRIPT = `
         }
 
         // History recording ON/OFF & Clear controls
-        const histCount = getRecentStationHistory(50).length;
-        const histEnabled = isHistoryEnabled();
+        const allRawHist = getRecentStationHistory(50);
+        const histCount = StationRegistry.loaded
+          ? allRawHist.filter((h) => Boolean(resolveStoredStation(h))).length
+          : allRawHist.length;
+        const storageIssue = typeof getStorageIssue === 'function' ? getStorageIssue() : '';
+        const storageBlocked = Boolean(storageIssue);
+        const histEnabled = !storageBlocked && isHistoryEnabled();
         const histBar = document.createElement('div');
         histBar.className = 'ac-history-bar';
 
@@ -1214,10 +1297,12 @@ export const STATION_PICKER_SCRIPT = `
         toggleBtn.className = 'ac-history-switch';
         toggleBtn.setAttribute('role', 'switch');
         toggleBtn.setAttribute('aria-checked', histEnabled ? 'true' : 'false');
-        toggleBtn.innerHTML = '<span class="ac-history-switch-dot"></span><span>' + (histEnabled ? '履歴記録: ON' : '履歴記録: OFF') + '</span>';
+        toggleBtn.disabled = storageBlocked;
+        toggleBtn.innerHTML = '<span class="ac-history-switch-dot"></span><span>' + (storageBlocked ? '履歴記録: 保存不可' : (histEnabled ? '履歴記録: ON' : '履歴記録: OFF')) + '</span>';
         toggleBtn.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
+          if (toggleBtn.disabled) return;
           setHistoryEnabled(!isHistoryEnabled());
           renderDropdown(lastBrowseMode);
         });
@@ -1225,8 +1310,10 @@ export const STATION_PICKER_SCRIPT = `
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';
         clearBtn.className = 'ac-history-clear';
-        clearBtn.disabled = histCount === 0;
-        clearBtn.textContent = histCount > 0 ? '履歴クリア (' + histCount + ')' : '履歴なし';
+        clearBtn.disabled = allRawHist.length === 0;
+        clearBtn.textContent = histCount > 0
+          ? '履歴クリア (' + histCount + ')'
+          : (allRawHist.length > 0 ? '旧履歴をクリア' : '履歴なし');
         clearBtn.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -1237,6 +1324,15 @@ export const STATION_PICKER_SCRIPT = `
 
         histBar.appendChild(toggleBtn);
         histBar.appendChild(clearBtn);
+        if (storageBlocked) {
+          const storageNote = document.createElement('div');
+          storageNote.className = 'ac-history-storage-note';
+          storageNote.setAttribute('role', 'note');
+          storageNote.textContent = storageIssue === 'quota'
+            ? '※ブラウザの保存容量上限のため、履歴・固定駅を保存できません'
+            : '※ブラウザの制限により履歴・固定駅を保存できません（サイトデータ許可で有効）';
+          histBar.appendChild(storageNote);
+        }
         activeListTarget.appendChild(histBar);
 
         if (KanaPickerControllers.has(inputId)) {
@@ -1265,6 +1361,7 @@ export const STATION_PICKER_SCRIPT = `
       }
 
       inputEl.addEventListener('input', () => {
+        syncComboControls();
         if (sheetSearchInput && document.activeElement !== sheetSearchInput) {
           sheetSearchInput.value = inputEl.value;
           if (sheetClearBtn) sheetClearBtn.classList.toggle('hidden', !inputEl.value);
@@ -1280,6 +1377,7 @@ export const STATION_PICKER_SCRIPT = `
         if (onSelectCallback) onSelectCallback(false);
       });
       inputEl.addEventListener('focus', async () => {
+        if (inputEl.disabled) return;
         if (isMobileSheetViewport()) {
           closeAllKanaPickers();
           const curVal = inputEl.value.trim();
@@ -1296,10 +1394,13 @@ export const STATION_PICKER_SCRIPT = `
           return;
         }
         if (!StationRegistry.loaded) await ensureStationsLoaded();
-        if (inputEl.value.trim()) {
-          renderDropdown(false);
-        } else if (loadPinnedOrigins().length > 0 || getRecentStationHistory(1).length > 0) {
+        if (inputEl.disabled) return;
+        const curVal = inputEl.value.trim();
+        const curExact = Boolean(curVal && findStationByInputValue(curVal));
+        if (!curVal || curExact) {
           renderDropdown(true);
+        } else {
+          renderDropdown(false);
         }
       });
       inputEl.addEventListener('blur', () => {
@@ -1314,6 +1415,12 @@ export const STATION_PICKER_SCRIPT = `
       });
     }
 
+
+    function syncAllAcControls() {
+      AutocompleteControllers.forEach((ctrl) => {
+        if (ctrl && typeof ctrl.syncControls === 'function') ctrl.syncControls();
+      });
+    }
 
     // 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:PINNED_ORIGINS_CAP]
     // 固定始点の上限到達案内（3.5秒自動消去）。将来ランク別拡張時に上限値と案内文を連動させる。
@@ -1490,7 +1597,11 @@ export const STATION_PICKER_SCRIPT = `
         inputEl.value = name;
         await ensureStationsLoaded();
         const st = findStationByInputValue(name);
-        if (st) syncRouteMapToStation(st, '.st-stop.selected-from');
+        if (st) {
+          if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, true);
+          syncRouteMapToStation(st, '.st-stop.selected-from');
+        }
+        if (typeof syncAllAcControls === 'function') syncAllAcControls();
         renderFrequentOriginsChips();
         if (onPicked) await onPicked(true);
       });
@@ -1532,10 +1643,15 @@ export const STATION_PICKER_SCRIPT = `
             const regEntry = (stObj.id && StationRegistry.byId.get(stObj.id))
               || findStationByInputValue(stObj.name)
               || { id: stObj.id, name: stObj.name };
+            if (regEntry && regEntry.id && typeof recordStationUsage === 'function') {
+              recordStationUsage(regEntry.id, regEntry.name, true);
+            }
+            if (typeof syncAllAcControls === 'function') syncAllAcControls();
             syncRouteMapToStation(regEntry, '.st-stop.selected-from');
             if (inputId === 'r-from') await syncReachableFares(true);
             else if (inputId === 's-from') {
               await syncSplitFares(true);
+              if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
               if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
             }
           };

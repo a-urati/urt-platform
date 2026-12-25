@@ -69,8 +69,14 @@ export const APP_BODY_HTML = `
         <div class="freq-origins-bar hidden" id="s-freq-origins"></div>
         <div class="chips hidden" id="s-nearest-chips"></div>
       </div>
-      <div class="field">
-        <label>到着駅</label>
+      <div class="split-swap-row">
+        <button class="btn-swap-stations" id="btn-s-swap" type="button" disabled title="出発駅と到着駅の両方を入力すると入れ替えできます">⇅ 出発駅と到着駅を入れ替え</button>
+      </div>
+      <div class="field" id="s-to-field">
+        <div class="split-field-head">
+          <label for="s-to" id="s-to-label">到着駅</label>
+          <span class="split-origin-hint hidden" id="s-to-origin-hint" role="note" title="先に出発駅を選択すると、到着駅を入力できます"><span class="split-origin-hint-lamp" aria-hidden="true"></span><span>発駅指定待ち</span></span>
+        </div>
         <div class="row">
           <div class="input-wrap">
             <input id="s-to" autocomplete="off" placeholder="例: 横浜 / よこはま / 八王子" />
@@ -78,12 +84,12 @@ export const APP_BODY_HTML = `
           </div>
           <button class="btn btn-sub btn-kana" id="btn-s-to-kana" type="button" aria-expanded="false" aria-controls="kp-s-to">50音</button>
         </div>
-        <div class="split-origin-hint hidden" id="s-to-origin-hint" role="note">※先に出発駅を選択すると、到着駅を入力できます</div>
         <div class="kana-picker hidden" id="kp-s-to"></div>
       </div>
       <div class="field">
         <label>回収したいIC運賃（複数タップ可・未選択ならゾロ目/節約を自動探索）</label>
         <div class="chips-hint" id="s-target-hint">※出発駅を選ぶと、利用可能なIC運賃チップが表示されます（直接入力も可）</div>
+        <div class="split-target-selected-bar hidden" id="s-target-selected-bar" role="status" aria-live="polite"></div>
         <div class="chips" id="s-target-chips"></div>
         <input id="s-target-custom" type="text" placeholder="直接指定（カンマ区切り可 例: 155, 199, 209）" style="margin-top:6px; padding:9px 10px;" />
       </div>
