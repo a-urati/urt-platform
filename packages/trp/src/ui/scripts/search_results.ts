@@ -89,6 +89,106 @@ export const SEARCH_RESULTS_SCRIPT = `
       '</span>';
     }
 
+    const FARE_TYPE_ICON_PREF_KEY = 'trp_show_fare_type_icon';
+    const LEGACY_IC_ICON_PREF_KEY = 'trp_show_ic_leg_icon';
+    let showFareTypeIconState = null;
+
+    function getShowFareTypeIconPref() {
+      if (typeof showFareTypeIconState === 'boolean') return showFareTypeIconState;
+      let initial = true;
+      try {
+        const v = localStorage.getItem(FARE_TYPE_ICON_PREF_KEY);
+        if (v === '0' || v === '1') {
+          initial = v === '1';
+        } else {
+          const legacy = localStorage.getItem(LEGACY_IC_ICON_PREF_KEY);
+          if (legacy === '0' || legacy === '1') initial = legacy === '1';
+        }
+      } catch (_e) {
+        initial = true;
+      }
+      showFareTypeIconState = initial;
+      return showFareTypeIconState;
+    }
+
+    function setShowFareTypeIconPref(show) {
+      showFareTypeIconState = Boolean(show);
+      try {
+        localStorage.setItem(FARE_TYPE_ICON_PREF_KEY, showFareTypeIconState ? '1' : '0');
+      } catch (_e) {}
+    }
+
+    function renderFareTypeToggleButton(opts) {
+      const o = opts || {};
+      const show = getShowFareTypeIconPref();
+      const cls = 'fare-type-toggle-btn js-toggle-fare-type-ico' +
+        (o.inBand ? ' is-in-band' : '') +
+        (show ? ' is-on' : '');
+      const idAttr = o.id ? ' id="' + escapeHtml(o.id) + '"' : '';
+      return '<button type="button"' + idAttr + ' class="' + cls + '" aria-pressed="' + (show ? 'true' : 'false') +
+        '" title="運賃チップの種別アイコン（IC・きっぷ・改札）の表示を切り替え">' +
+        '<span class="fare-type-toggle-lbl">種別アイコン</span>' +
+        '<span class="fare-type-toggle-state">' + (show ? 'ON' : 'OFF') + '</span>' +
+      '</button>';
+    }
+
+    function applyShowFareTypeIconClass(box, show) {
+      if (!box) return;
+      const isOn = Boolean(show);
+      box.classList.toggle('hide-fare-type-ico', !isOn);
+      box.querySelectorAll('.js-toggle-fare-type-ico').forEach((btn) => {
+        btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+        btn.classList.toggle('is-on', isOn);
+        const stEl = btn.querySelector('.fare-type-toggle-state');
+        if (stEl) stEl.textContent = isOn ? 'ON' : 'OFF';
+      });
+    }
+
+    function renderLegFareButton(leg, opts) {
+      const o = opts || {};
+      const legFlagged = Number(leg.discrepancy_reports || 0) > 0;
+      const legVerified = Number(leg.is_verified) === 1;
+      const legSuicaNg = Boolean(leg.suica && !leg.suica.ok);
+      const legSuicaKind = classifySuicaDisplayKind(leg.suica);
+      const legStateCls =
+        (leg.is_target_hit ? ' hit' : '') +
+        (legFlagged ? ' flagged' : (legVerified ? ' verified' : ' unverified')) +
+        (!legSuicaNg ? ' is-ic' : (legSuicaKind === 'area_cross' ? ' area-cross' : ' non-suica')) +
+        (o.compact ? ' is-compact' : '');
+
+      let mediaIcoHtml = '';
+      if (!legSuicaNg) {
+        mediaIcoHtml = '<span class="leg-ico leg-ico-ic" aria-hidden="true">' + IC_CARD_ICON_SVG + '</span>';
+      } else if (legSuicaKind === 'area_cross') {
+        mediaIcoHtml = '<span class="leg-ico leg-ico-area" aria-hidden="true">' + TICKET_GATE_ICON_SVG + '</span>';
+      } else {
+        mediaIcoHtml = '<span class="leg-ico leg-ico-paper" aria-hidden="true">' + PAPER_TICKET_ICON_SVG + '</span>';
+      }
+
+      const subTagHtml = (legSuicaNg && legSuicaKind === 'over200' && !o.compact)
+        ? '<span class="leg-sub-tag">200km超</span>'
+        : '';
+      const hitHtml = leg.is_target_hit ? '<span class="leg-hit-ico" title="狙い運賃一致">🎯</span>' : '';
+      const verifyDotHtml = legFlagged
+        ? '<span class="leg-verify-dot ng" aria-label="差異報告あり">⚠</span>'
+        : (legVerified
+            ? '<span class="leg-verify-dot ok" aria-label="実運賃確認済">✓</span>'
+            : '<span class="leg-verify-dot warn" aria-label="未検定">?</span>');
+
+      const legSegHint = legSuicaNg ? formatSuicaSegmentsText(leg.suica) : '';
+      const legTitle = legSuicaNg
+        ? (formatSuicaReasons(leg.suica) + (legSegHint ? ' / ' + legSegHint : '') + ' / クリックして実運賃を検定')
+        : 'クリックしてこの区間の実運賃を検定';
+
+      return '<button type="button" class="leg-arrow leg-arrow-btn' + legStateCls +
+        ' js-open-verify" data-from-id="' + escapeHtml(leg.from_station_id) + '" data-to-id="' + escapeHtml(leg.to_station_id) +
+        '" title="' + escapeHtml(legTitle) + '">' +
+        mediaIcoHtml +
+        '<span class="leg-fare-val">' + leg.fare + '円</span>' +
+        hitHtml + subTagHtml + verifyDotHtml +
+      '</button>';
+    }
+
     function renderVerifyTriggerButton(fromId, toId, isVerified, discrepancyReports, customLabel) {
       const reports = Number(discrepancyReports || 0);
       const cls = reports > 0 ? ' danger' : (Number(isVerified) === 1 ? '' : ' warn');
@@ -903,7 +1003,10 @@ export const SEARCH_RESULTS_SCRIPT = `
             '</div>' +
           '</div>' +
           directReasonRowHtml +
-          '<p class="meta split-direct-submeta">（最大' + q.maxStops + '回途中下車 / 上乗せ許容 +' + q.maxExtra + '円まで' + suicaModeLabel + directKm + revLabel + '）</p>' +
+          '<div class="split-direct-meta-row">' +
+            '<p class="meta split-direct-submeta">（最大' + q.maxStops + '回途中下車 / 上乗せ許容 +' + q.maxExtra + '円まで' + suicaModeLabel + directKm + revLabel + '）</p>' +
+            renderFareTypeToggleButton({ id: 'btn-toggle-fare-type-ico', inBand: false }) +
+          '</div>' +
           directRouteBarHtml
         : '';
 
@@ -1020,7 +1123,10 @@ export const SEARCH_RESULTS_SCRIPT = `
                 '<span class="split-band-lead">' + bandIconSvg + '<span>' + escapeHtml(bandTitleText) + '</span></span>' +
                 bandReasonChipsHtml +
               '</span>' +
-              '<span class="split-band-diff ' + diffPillCls + '" title="通し運賃との支払運賃差額">' + escapeHtml(diffPillText) + '</span>' +
+              '<span class="split-band-right">' +
+                renderFareTypeToggleButton({ inBand: true }) +
+                '<span class="split-band-diff ' + diffPillCls + '" title="通し運賃との支払運賃差額">' + escapeHtml(diffPillText) + '</span>' +
+              '</span>' +
             '</div>';
 
           if (hasDiscrepancy) {
@@ -1036,26 +1142,12 @@ export const SEARCH_RESULTS_SCRIPT = `
             if (idx === 0) {
               timelineParts.push('<span class="st-node">' + escapeHtml(leg.from_station_name) + '</span>');
             }
-            const hitMark = leg.is_target_hit ? ' 🎯' : '';
-            const legFlagged = Number(leg.discrepancy_reports || 0) > 0;
-            const legVerified = Number(leg.is_verified) === 1;
-            const legSuicaNg = Boolean(leg.suica && !leg.suica.ok);
-            const legSuicaKind = classifySuicaDisplayKind(leg.suica);
-            const legMark = legFlagged ? ' ⚠' : (legVerified ? ' ✓' : ' ?');
-            const legSuicaMark = !legSuicaNg
-              ? ''
-              : (legSuicaKind === 'area_cross' ? ' ⇄エリア跨ぎ' : (legSuicaKind === 'over200' ? ' きっぷ(200km超)' : ' きっぷ'));
-            const legStateCls =
-              (legFlagged ? ' flagged' : (legVerified ? '' : ' unverified')) +
-              (!legSuicaNg ? '' : (legSuicaKind === 'area_cross' ? ' area-cross' : ' non-suica'));
-            const legSegHint = legSuicaNg ? formatSuicaSegmentsText(leg.suica) : '';
-            const legTitle = legSuicaNg
-              ? (formatSuicaReasons(leg.suica) + (legSegHint ? ' / ' + legSegHint : '') + ' / クリックして実運賃を検定')
-              : 'クリックしてこの区間の実運賃を検定';
             timelineParts.push(
-              '<button type="button" class="leg-arrow leg-arrow-btn' + (leg.is_target_hit ? ' hit' : '') + legStateCls +
-              ' js-open-verify" data-from-id="' + escapeHtml(leg.from_station_id) + '" data-to-id="' + escapeHtml(leg.to_station_id) +
-              '" title="' + escapeHtml(legTitle) + '">─ ' + leg.fare + '円' + hitMark + legMark + legSuicaMark + ' →</button>'
+              '<span class="leg-hop">' +
+                '<span class="leg-conn" aria-hidden="true"></span>' +
+                renderLegFareButton(leg, { compact: false }) +
+                '<span class="leg-conn is-arrow" aria-hidden="true"></span>' +
+              '</span>'
             );
             const isLast = idx === c.legs.length - 1;
             if (isLast) {
@@ -1101,13 +1193,16 @@ export const SEARCH_RESULTS_SCRIPT = `
           let suicaBreakdownHtml = '';
           if (c.all_suica_ok === false) {
             const nonOkLegs = (c.legs || []).filter((l) => l.suica && !l.suica.ok);
-            const barItems = nonOkLegs.map((l) =>
-              renderSuicaRouteBar(l.suica, {
+            const barItems = nonOkLegs.map((l) => {
+              const lKind = classifySuicaDisplayKind(l.suica);
+              return renderSuicaRouteBar(l.suica, {
                 compact: true,
                 showNote: false,
-                label: l.from_station_name + '〜' + l.to_station_name
-              })
-            ).join('');
+                label: l.from_station_name + ' 〜 ' + l.to_station_name + ' のきっぷ内訳',
+                accentKind: lKind === 'area_cross' ? 'area' : 'paper',
+                headRightHtml: renderLegFareButton(l, { compact: true })
+              });
+            }).join('');
             suicaBreakdownHtml =
               '<div class="ic-legs-breakdown">' +
                 barItems +
@@ -1171,6 +1266,16 @@ export const SEARCH_RESULTS_SCRIPT = `
         });
       });
 
+      applyShowFareTypeIconClass(box, getShowFareTypeIconPref());
+      box.querySelectorAll('.js-toggle-fare-type-ico').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const next = !getShowFareTypeIconPref();
+          setShowFareTypeIconPref(next);
+          applyShowFareTypeIconClass(box, next);
+        });
+      });
       box.classList.remove('is-reloading');
       SortableUI.bindSortSelect(box, SplitResultsSort);
     }

@@ -863,8 +863,17 @@ export const CORE_SCRIPT = `
       const segs = Array.isArray(suica.segments) ? suica.segments : [];
       const kind = classifySuicaDisplayKind(suica);
       const compactCls = o.compact ? ' is-compact' : '';
-      const headHtml = o.label
-        ? '<div class="ic-route-head">' + escapeHtml(o.label) + '</div>'
+      const accentCls = o.accentKind === 'area'
+        ? ' is-accent-area'
+        : (o.accentKind === 'paper' ? ' is-accent-paper' : '');
+      const headRightHtml = o.headRightHtml
+        ? '<span class="ic-route-head-right">' + o.headRightHtml + '</span>'
+        : '';
+      const headHtml = (o.label || headRightHtml)
+        ? '<div class="ic-route-head">' +
+            '<span class="ic-route-head-lbl">' + escapeHtml(o.label || '') + '</span>' +
+            headRightHtml +
+          '</div>'
         : '';
 
       let trackInner = '';
@@ -941,7 +950,7 @@ export const CORE_SCRIPT = `
           (o.splitHint ? '<strong>通し紙きっぷの方が安い場合があります。</strong>' : '') +
           '</div>';
 
-      return '<div class="ic-route-bar' + compactCls + '">' +
+      return '<div class="ic-route-bar' + compactCls + accentCls + '">' +
         headHtml +
         '<div class="ic-route-track">' + trackInner + '</div>' +
         noteHtml +
