@@ -452,6 +452,7 @@ export const RESULTS_CSS = `
     }
     @media (max-width: 640px), (pointer: coarse) {
       .reachable-swipe-hint { display: inline-block; }
+      .reachable-filter-nav,
       .reachable-swipe-region { touch-action: pan-y; }
       .reachable-step-btn {
         min-height: max(38px, 2.2rem);

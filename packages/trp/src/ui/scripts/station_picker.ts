@@ -418,7 +418,7 @@ export const STATION_PICKER_SCRIPT = `
           '<div class="kana-rows">' + rowBtnsHtml + '</div>' +
           '<div class="kana-chars">' + charBtnsHtml + '</div>' +
           swipeNavHtml +
-          '<div class="kana-stations' + slideCls + '">' + priorityHtml + stationsHtml + '</div>';
+          '<div class="kana-stations kana-swipe-body' + slideCls + '">' + priorityHtml + stationsHtml + '</div>';
       }
 
       async function open(useInputKana) {

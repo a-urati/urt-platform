@@ -548,6 +548,7 @@ export const MODAL_CSS = `
     }
     @media (max-width: 640px), (pointer: coarse) {
       .kana-swipe-hint { display: inline-block; }
+      .kana-swipe-nav,
       .kana-swipe-body { touch-action: pan-y; }
       .kana-step-btn {
         min-height: max(38px, 2.2rem);

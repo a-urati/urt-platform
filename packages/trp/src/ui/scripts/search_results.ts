@@ -348,7 +348,7 @@ export const SEARCH_RESULTS_SCRIPT = `
         if (!Array.isArray(order) || order.length <= 1) return;
         if (!ev.touches || ev.touches.length !== 1) return;
         const target = ev.target && ev.target.closest ? ev.target : null;
-        if (!target || !target.closest('#reachable-swipe-region')) return;
+        if (!target || !target.closest('#reachable-swipe-region, .reachable-filter-nav')) return;
         const t = ev.touches[0];
         const vw = window.innerWidth || document.documentElement.clientWidth || 375;
         if (t.clientX < 28 || t.clientX > vw - 28) return;
@@ -405,6 +405,8 @@ export const SEARCH_RESULTS_SCRIPT = `
       box.classList.remove('hidden');
 
       if (!AppState.lastReachableStations || AppState.lastReachableStations.length === 0) {
+        box._reachableFilterOrder = [];
+        reachableFilterSlideDir = 0;
         box.innerHTML = '<h3>' + escapeHtml(AppState.lastReachableHeader) + '</h3><p>該当する駅が見つかりませんでした。</p>';
         return;
       }
@@ -736,16 +738,31 @@ export const SEARCH_RESULTS_SCRIPT = `
         : rawHeaderEsc;
 
       const reachSortHtml = SortableUI.renderSortSelectHtml(ReachableResultsSort, { ariaLabel: '到達駅の並び順' });
+      const slideCls = reachableFilterSlideDir > 0
+        ? ' is-slide-next'
+        : (reachableFilterSlideDir < 0 ? ' is-slide-prev' : '');
+      reachableFilterSlideDir = 0;
+      box._reachableFilterOrder = filterOrder;
+
       box.innerHTML = '<div class="reachable-results-head">' +
           '<h3>' + headerHtml + '</h3>' +
           '<div class="reachable-head-controls">' + reachSortHtml + suicaFilterHtml + '</div>' +
         '</div>' +
         noticeHtml +
         filterHtml +
-        listHtml;
+        filterNavHtml +
+        '<div id="reachable-swipe-region" class="reachable-swipe-region' + slideCls + '">' + listHtml + '</div>';
 
+      bindReachableSwipe(box);
       SortableUI.bindSortSelect(box, ReachableResultsSort);
       updateSelectedFareBanner();
+
+      box.querySelectorAll('[data-reachable-line-step]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const delta = Number(el.getAttribute('data-reachable-line-step')) || 0;
+          if (delta !== 0) stepReachableLineFilter(box, delta);
+        });
+      });
 
       const onlyBtn = document.getElementById('btn-reachable-active-line-only');
       if (onlyBtn) {

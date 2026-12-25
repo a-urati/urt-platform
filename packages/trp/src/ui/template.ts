@@ -23,7 +23,7 @@ export const APP_BODY_HTML = `
   </header>
   <main>
     <div class="tabs">
-      <button class="tab-btn active" id="tab-reachable" type="button">◯円で行ける駅を探す</button>
+      <button class="tab-btn active" id="tab-reachable" type="button">IC運賃から駅を逆引き</button>
       <button class="tab-btn" id="tab-split" type="button">途中下車・分割ルート</button>
     </div>
 
@@ -44,7 +44,7 @@ export const APP_BODY_HTML = `
       </div>
       <div class="field">
         <div class="fare-field-head">
-          <label class="fare-field-label">2. 行きたいIC運賃</label>
+          <label class="fare-field-label">2. 押さえたいIC運賃（額面ちょうど）</label>
           <span class="fare-head-status hidden" id="r-fare-status" aria-live="polite"></span>
         </div>
         <div class="fare-selector-box">
