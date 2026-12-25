@@ -185,8 +185,9 @@ export const VERIFY_MODAL_SCRIPT = `
       }
 
       const token = tokenInput ? tokenInput.value.trim() : '';
+      const reqHeaders = { 'Content-Type': 'application/json' };
       if (token) {
-        payload.admin_token = token;
+        reqHeaders['x-admin-token'] = token;
         try { sessionStorage.setItem(ADMIN_TOKEN_SESSION_KEY, token); } catch (_) {}
       }
 
@@ -194,7 +195,7 @@ export const VERIFY_MODAL_SCRIPT = `
       try {
         const data = await apiJson('/api/fares/verify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: reqHeaders,
           body: JSON.stringify(payload)
         });
 

@@ -48,9 +48,10 @@ ${styles}
   </style>
 </head>
 ${APP_BODY_HTML}
+${VERIFY_MODAL_HTML}
   <script>
 ${scripts}
   </script>
-${VERIFY_MODAL_HTML}
+</body>
 </html>`;
 }

@@ -59,15 +59,36 @@ export function buildOfficialLookupUrls(
   ];
 }
 
-export function isAdminAuthorized(req: Request, env: VerifierEnv, bodyToken?: string): boolean {
+async function timingSafeTokenEqual(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [hashA, hashB] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const bytesA = new Uint8Array(hashA);
+  const bytesB = new Uint8Array(hashB);
+  let diff = 0;
+  for (let i = 0; i < bytesA.length; i++) {
+    diff |= bytesA[i] ^ bytesB[i];
+  }
+  return diff === 0;
+}
+
+export function extractAdminTokenFromRequest(req: Request): string {
+  const headerToken = (req.headers.get('x-admin-token') || '').trim();
+  if (headerToken) return headerToken;
+  const authHeader = (req.headers.get('authorization') || '').trim();
+  return authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+}
+
+export async function isAdminAuthorized(req: Request, env: VerifierEnv): Promise<boolean> {
   const configuredToken = (env.ADMIN_TOKEN || '').trim();
   if (configuredToken.length === 0) return false;
 
-  const headerToken = (req.headers.get('x-admin-token') || '').trim();
-  const authHeader = (req.headers.get('authorization') || '').trim();
-  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const candidate = headerToken || bearerToken || (bodyToken || '').trim();
-  return candidate.length > 0 && candidate === configuredToken;
+  const candidate = extractAdminTokenFromRequest(req);
+  if (candidate.length === 0) return false;
+
+  return timingSafeTokenEqual(candidate, configuredToken);
 }
 
 const VERIF_SELECT = `station_a, station_b, override_fare, fare_category, is_verified, verified_at, verification_source, fare_revision, discrepancy_reports`;

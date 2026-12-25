@@ -218,5 +218,4 @@ export const VERIFY_MODAL_HTML = `
       <div id="verify-modal-history" class="verify-history"></div>
     </div>
   </div>
-</body>
 `;

@@ -24,9 +24,10 @@ import {
   type SsspResult,
 } from './graph.ts';
 import { computeSplitTransferTiming, fetchHeadwayLookup } from './headway.ts';
-import { renderAppHtml } from './ui';
+import { renderAppHtml } from './ui.ts';
 import {
   buildOfficialLookupUrls,
+  extractAdminTokenFromRequest,
   getAllCurrentVerifications,
   getCurrentRevisionOverrideFares,
   getPairDetail,
@@ -35,7 +36,7 @@ import {
   getVerificationsForStations,
   isAdminAuthorized,
   submitFareVerification,
-} from './verifier';
+} from './verifier.ts';
 
 import type { Env, LegDetail, ReachableStation, SplitCandidate } from './types.ts';
 
@@ -45,6 +46,99 @@ const app = new Hono<{ Bindings: Env }>();
 
 function isTruthyQuery(val: string | undefined): boolean {
   return val === '1' || val === 'true';
+}
+
+export function parseClampedInt(
+  raw: string | undefined,
+  fallback: number,
+  min: number,
+  max: number
+): number {
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(n)));
+}
+
+export interface ViaStationCandidate {
+  id: string;
+  fromFare: number;
+  toFare: number;
+  suicaOk: boolean;
+}
+
+/**
+ * 途中下車候補駅を「優先上位枠（ターゲット・ゾロ目・上乗せ少）」＋「距離帯4分割バケット」で
+ * 最大48駅（D1バインド上限 48*2+1=97 <= 100）に絞り込み、DFS用に fromFare 昇順へ整列して返す。
+ */
+export function selectPrunedViaStations(params: {
+  viaStations: ViaStationCandidate[];
+  directFare: number;
+  targetSet: ReadonlySet<number>;
+  suicaOnly: boolean;
+  limit?: number;
+}): ViaStationCandidate[] {
+  const { viaStations, directFare, targetSet, suicaOnly, limit = 48 } = params;
+  const pool = suicaOnly ? viaStations.filter((v) => v.suicaOk) : viaStations.slice();
+  if (pool.length <= limit) {
+    return pool.sort((a, b) => a.fromFare - b.fromFare || b.toFare - a.toFare);
+  }
+
+  const priorityScore = (v: ViaStationCandidate): number => {
+    let score = 0;
+    if (v.suicaOk) {
+      if (targetSet.has(v.fromFare)) score += 1000;
+      if (targetSet.has(v.toFare)) score += 1000;
+      if (v.fromFare === v.toFare) score += 450;
+    } else {
+      score -= 300;
+    }
+    const extra = v.fromFare + v.toFare - directFare;
+    score -= extra * 3;
+    return score;
+  };
+
+  const scored = pool
+    .map((v) => ({ v, score: priorityScore(v) }))
+    .sort((a, b) => b.score - a.score || a.v.fromFare - b.v.fromFare);
+
+  const selected = new Map<string, ViaStationCandidate>();
+  const topQuota = Math.floor(limit / 2);
+  for (const item of scored) {
+    if (selected.size >= topQuota) break;
+    selected.set(item.v.id, item.v);
+  }
+
+  const bucketCount = 4;
+  const buckets: Array<Array<{ v: ViaStationCandidate; score: number }>> = Array.from(
+    { length: bucketCount },
+    () => []
+  );
+  for (const item of scored) {
+    if (selected.has(item.v.id)) continue;
+    const ratio = directFare > 0 ? item.v.fromFare / directFare : 0.5;
+    const bIdx = Math.min(bucketCount - 1, Math.max(0, Math.floor(ratio * bucketCount)));
+    buckets[bIdx].push(item);
+  }
+
+  const perBucket = Math.ceil((limit - selected.size) / bucketCount);
+  for (const bucket of buckets) {
+    let taken = 0;
+    for (const item of bucket) {
+      if (selected.size >= limit || taken >= perBucket) break;
+      selected.set(item.v.id, item.v);
+      taken += 1;
+    }
+  }
+
+  for (const item of scored) {
+    if (selected.size >= limit) break;
+    if (!selected.has(item.v.id)) selected.set(item.v.id, item.v);
+  }
+
+  return Array.from(selected.values()).sort(
+    (a, b) => a.fromFare - b.fromFare || b.toFare - a.toFare
+  );
 }
 
 async function computeStationFareDistribution(
@@ -395,7 +489,50 @@ app.post('/api/fares/verify', async (c) => {
     return c.json({ error: 'action must be CONFIRM or DISCREPANCY' }, 400);
   }
 
-  const isAdmin = isAdminAuthorized(c.req.raw, c.env, body.admin_token);
+  const suppliedAdminToken = extractAdminTokenFromRequest(c.req.raw);
+  let isAdmin = false;
+  if (suppliedAdminToken) {
+    const cache = getDefaultCache();
+    const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || 'local-dev';
+    const ua = c.req.header('User-Agent') || 'unknown';
+    const hash = await computeClientHash(ip, ua, 'urt-trp-admin-rl-v1');
+    const rlKey = new Request(`https://admin-rl.urt-lab.internal/${hash}`);
+
+    let failCount = 0;
+    if (cache) {
+      try {
+        const hit = await cache.match(rlKey);
+        if (hit) {
+          failCount = Number(await hit.text()) || 0;
+          if (failCount >= 10) {
+            return c.json(
+              { error: '管理者認証の試行回数が上限を超えました。10分後に再試行してください。' },
+              429
+            );
+          }
+        }
+      } catch {
+        // キャッシュ読取失敗時は認証処理を継続
+      }
+    }
+
+    isAdmin = await isAdminAuthorized(c.req.raw, c.env);
+    if (!isAdmin) {
+      if (cache) {
+        try {
+          await cache.put(
+            rlKey,
+            new Response(String(failCount + 1), {
+              headers: { 'Cache-Control': 'public, max-age=600' },
+            })
+          );
+        } catch {
+          // キャッシュ書込失敗時は403返却のみ継続
+        }
+      }
+      return c.json({ error: '管理者トークンが正しくありません' }, 403);
+    }
+  }
   const result = await submitFareVerification({
     db: c.env.DB,
     fromId,
@@ -542,8 +679,8 @@ app.get('/api/split', async (c) => {
 
   // 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:SPLIT_EXTRA_AND_STOPS]
   // APIは最大3回途中下車・許容上乗せ+500円まで対応済（UI上限は RankingUnlockPolicy で管理）。
-  const maxStops = Math.min(3, Math.max(1, Number(c.req.query('maxStops') || 2)));
-  const maxExtra = Math.min(500, Math.max(0, Number(c.req.query('maxExtra') ?? 100)));
+  const maxStops = parseClampedInt(c.req.query('maxStops'), 2, 1, 3);
+  const maxExtra = parseClampedInt(c.req.query('maxExtra'), 100, 0, 500);
   // 【休眠パラメータメモ】[FUTURE_RANKING_HOOK:SPLIT_MODE_SWITCH] バックエンドは 'recovery'（狙い目・ゾロ目優先）と 'saving'（実質節約額優先）の
   // 2モードに対応済みだが、現行UIからは 'recovery' 固定送信＋フロント側ソートで並び替えている。
   // 将来、探索スコア自体を切り替える詳細モード（またはランキング解放機能）として復活可能。
@@ -591,18 +728,28 @@ app.get('/api/split', async (c) => {
     }
   }
 
-  const viaStations: { id: string; fromFare: number; toFare: number }[] = [];
+  const viaStations: ViaStationCandidate[] = [];
   for (const [sid, rStart] of fareFromStart.entries()) {
     if (sid === from || sid === to) continue;
     const rGoal = fareToGoal.get(sid);
     if (!rGoal) continue;
     if (rStart.ic_fare >= directFare || rGoal.ic_fare >= directFare) continue;
     if (rStart.ic_fare + rGoal.ic_fare > directFare + maxExtra) continue;
-    viaStations.push({ id: sid, fromFare: rStart.ic_fare, toFare: rGoal.ic_fare });
+    viaStations.push({
+      id: sid,
+      fromFare: rStart.ic_fare,
+      toFare: rGoal.ic_fare,
+      suicaOk: rStart.suica.ok && rGoal.suica.ok,
+    });
   }
 
-  viaStations.sort((a, b) => a.fromFare - b.fromFare || b.toFare - a.toFare);
-  const prunedVia = viaStations.slice(0, 32);
+  const prunedVia = selectPrunedViaStations({
+    viaStations,
+    directFare,
+    targetSet,
+    suicaOnly,
+    limit: 48,
+  });
 
   const subVerifMap =
     maxStops >= 2 && prunedVia.length > 1
