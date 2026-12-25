@@ -1,0 +1,235 @@
+export const APP_BODY_HTML = `
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="header-title-wrap">
+        <svg width="46" height="40" viewBox="0 0 46 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="2" y="8" width="26" height="22" rx="4" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="1.6"/>
+          <rect x="5" y="12" width="20" height="7" rx="1.5" fill="#d7f3e7"/>
+          <rect x="2" y="21" width="26" height="3" fill="#6ee7b7"/>
+          <circle cx="8" cy="27" r="1.6" fill="#ffffff"/>
+          <circle cx="22" cy="27" r="1.6" fill="#ffffff"/>
+          <rect x="27" y="13" width="15" height="11" rx="2.5" fill="#fbbf24" stroke="#ffffff" stroke-width="1.4"/>
+          <path d="M31 17.5H38" stroke="#78350f" stroke-width="1.4" stroke-linecap="round"/>
+          <circle class="ic-wave" cx="36" cy="20" r="8" stroke="#a7f3d0" stroke-width="1.5"/>
+        </svg>
+        <div>
+          <h1>TRP — Suica同一運賃・分割ナビ</h1>
+          <p>JR東日本SuicaエリアのIC実運賃逆引き＆多段途中下車パズル計算</p>
+        </div>
+      </div>
+          <button type="button" id="ios-font-toggle" class="ios-font-toggle hidden" aria-label="文字サイズを切り替え（iOS用）" title="文字サイズを切り替え（標準 / 大 / 特大）">文字 標準</button>
+    </div>
+  </header>
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-reachable" type="button">◯円で行ける駅を探す</button>
+      <button class="tab-btn" id="tab-split" type="button">途中下車・分割ルート</button>
+    </div>
+
+    <section id="panel-reachable" class="card">
+      <div class="field">
+        <label>1. 出発駅（漢字・読み仮名入力 / 50音 / 路線図から選択）</label>
+        <div class="row">
+          <div class="input-wrap">
+            <input id="r-from" autocomplete="off" placeholder="例: 東京 / とうきょう / 新宿" />
+            <div class="ac-dropdown hidden" id="ac-r-from"></div>
+          </div>
+          <button class="btn btn-sub btn-kana" id="btn-r-from-kana" type="button" aria-expanded="false" aria-controls="kp-r-from">50音</button>
+          <button class="btn btn-sub" id="btn-r-nearest" type="button">現在地</button>
+        </div>
+        <div class="kana-picker hidden" id="kp-r-from"></div>
+        <div class="freq-origins-bar hidden" id="r-freq-origins"></div>
+        <div class="chips hidden" id="r-nearest-chips"></div>
+      </div>
+      <div class="field">
+        <div class="fare-field-head">
+          <label class="fare-field-label">2. 行きたいIC運賃</label>
+          <span class="fare-head-status hidden" id="r-fare-status" aria-live="polite"></span>
+        </div>
+        <div class="fare-selector-box">
+          <div class="chips-hint" id="r-fares-hint">※出発駅を選ぶと、その駅から実際に行ける全IC運賃の一覧が表示されます</div>
+          <div class="chips" id="r-fare-chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-split" class="card hidden">
+      <div class="field">
+        <label>出発駅</label>
+        <div class="row">
+          <div class="input-wrap">
+            <input id="s-from" autocomplete="off" placeholder="例: 東京 / とうきょう / 大宮" />
+            <div class="ac-dropdown hidden" id="ac-s-from"></div>
+          </div>
+          <button class="btn btn-sub btn-kana" id="btn-s-from-kana" type="button" aria-expanded="false" aria-controls="kp-s-from">50音</button>
+          <button class="btn btn-sub" id="btn-s-nearest" type="button">現在地</button>
+        </div>
+        <div class="kana-picker hidden" id="kp-s-from"></div>
+        <div class="freq-origins-bar hidden" id="s-freq-origins"></div>
+        <div class="chips hidden" id="s-nearest-chips"></div>
+      </div>
+      <div class="split-swap-row">
+        <button class="btn-swap-stations" id="btn-s-swap" type="button" disabled title="出発駅と到着駅の両方を入力すると入れ替えできます">⇅ 出発駅と到着駅を入れ替え</button>
+      </div>
+      <div class="field" id="s-to-field">
+        <div class="split-field-head">
+          <label for="s-to" id="s-to-label">到着駅</label>
+          <span class="split-origin-hint hidden" id="s-to-origin-hint" role="note" title="先に出発駅を選択すると、到着駅を入力できます"><span class="split-origin-hint-lamp" aria-hidden="true"></span><span>発駅指定待ち</span></span>
+        </div>
+        <div class="row">
+          <div class="input-wrap">
+            <input id="s-to" autocomplete="off" placeholder="例: 横浜 / よこはま / 八王子" />
+            <div class="ac-dropdown hidden" id="ac-s-to"></div>
+          </div>
+          <button class="btn btn-sub btn-kana" id="btn-s-to-kana" type="button" aria-expanded="false" aria-controls="kp-s-to">50音</button>
+        </div>
+        <div class="kana-picker hidden" id="kp-s-to"></div>
+      </div>
+      <div class="field">
+        <label>回収したいIC運賃（複数タップ可・未選択ならゾロ目/節約を自動探索）</label>
+        <div class="chips-hint" id="s-target-hint">※出発駅を選ぶと、利用可能なIC運賃チップが表示されます（直接入力も可）</div>
+        <div class="split-target-selected-bar hidden" id="s-target-selected-bar" role="status" aria-live="polite"></div>
+        <div class="chips" id="s-target-chips"></div>
+        <input id="s-target-custom" type="text" placeholder="直接指定（カンマ区切り可 例: 155, 199, 209）" style="margin-top:6px; padding:9px 10px;" />
+      </div>
+      <div class="field">
+        <label>途中下車の最大回数</label>
+        <div class="seg-group" id="seg-stops">
+          <button type="button" class="seg-btn" data-val="1">1回まで（2分割）</button>
+          <button type="button" class="seg-btn active" data-val="2">2回まで（3分割）</button>
+          <button type="button" class="seg-btn" data-val="3">3回まで（4分割）</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>通し運賃からの許容上乗せ額</label>
+        <div class="seg-group" id="seg-extra">
+          <button type="button" class="seg-btn" data-val="0">同額以下のみ</button>
+          <button type="button" class="seg-btn active" data-val="100">+100円まで許容</button>
+          <button type="button" class="seg-btn" data-val="250">+250円まで許容</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Suica利用可否フィルタ</label>
+        <div class="seg-group" id="seg-split-suica">
+          <button type="button" class="seg-btn active" data-val="0">すべて表示（非対応含む）</button>
+          <button type="button" class="seg-btn" data-val="1">Suica利用可能ルートのみ</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>折り返し・往復ルート</label>
+        <div class="seg-group" id="seg-split-backtrack">
+          <button type="button" class="seg-btn active" data-val="0">避ける（通常・おすすめ）</button>
+          <button type="button" class="seg-btn" data-val="1">往復も含める（回数稼ぎ）</button>
+        </div>
+      </div>
+      <button class="btn" id="btn-s-search" type="button" style="width:100%">分割ルートを探索</button>
+    </section>
+
+    <section id="routemap-panel" class="card">
+      <div class="routemap-header" id="routemap-header">
+        <div class="routemap-title-wrap">
+          <h2 class="routemap-title" id="routemap-title"><svg class="train-face-icon routemap-title-icon" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="2" y="2" width="20" height="18" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/><rect x="5" y="4.8" width="14" height="5.5" rx="1.4" fill="#1e293b"/><rect x="2.9" y="11.7" width="18.2" height="3.2" fill="var(--rm-line-color, #0b6e4f)" stroke="rgba(15,23,42,0.18)" stroke-width="0.4"/><circle cx="6.8" cy="17.2" r="1.2" fill="#475569"/><circle cx="17.2" cy="17.2" r="1.2" fill="#475569"/></svg><span id="routemap-title-text">路線図から駅をタップして選択</span></h2>
+          <select class="routemap-header-near-select hidden" id="routemap-header-near-select" aria-label="お気に入り・現在地路線を切り替え" title="お気に入り・現在地路線を切り替え"></select>
+        </div>
+        <div class="routemap-actions">
+          <button type="button" class="routemap-collapse-btn" id="btn-routemap-collapse" aria-expanded="true">路線図を畳む ▴</button>
+          <button type="button" class="btn-near-line" id="btn-routemap-near-line" title="現在地周辺の路線を一時的に表示">📍 現在地付近</button>
+          <div class="target-toggle hidden" id="routemap-split-target">
+            <button type="button" class="active" data-target="from">出発駅にセット</button>
+            <button type="button" data-target="to">到着駅にセット</button>
+          </div>
+        </div>
+      </div>
+      <div class="routemap-collapsed-bar" id="routemap-collapsed-bar" role="button" tabindex="0" aria-label="路線図を開く">
+        <div class="routemap-collapsed-meta" id="routemap-collapsed-meta">路線図を開く</div>
+        <div class="routemap-mini-rail" aria-hidden="true">
+          <span class="routemap-mini-dot"></span>
+          <span class="routemap-mini-dot"></span>
+          <span class="routemap-mini-dot is-origin"></span>
+          <span class="routemap-mini-dot"></span>
+          <span class="routemap-mini-dot"></span>
+        </div>
+      </div>
+      <div class="routemap-body" id="routemap-body">
+        <div class="routemap-saved-bar" id="routemap-saved-bar"></div>
+        <div class="routemap-near-bar hidden" id="routemap-near-bar"></div>
+        <div class="routemap-line-picker-bar" id="routemap-line-picker-bar">
+          <div class="routemap-line-picker-cur" id="routemap-line-picker-cur">路線を読み込み中...</div>
+          <div class="routemap-line-picker-actions">
+            <span class="routemap-line-step-group" role="group" aria-label="前後の路線に切り替え">
+              <button type="button" class="routemap-line-step-btn" id="btn-routemap-line-prev" aria-label="前の路線へ" title="前の路線へ">‹</button>
+              <button type="button" class="routemap-line-step-btn" id="btn-routemap-line-next" aria-label="次の路線へ" title="次の路線へ">›</button>
+            </span>
+            <button type="button" class="routemap-save-line-btn" id="btn-routemap-save-line" title="表示中の路線をお気に入り路線に登録／解除">＋ お気に入り</button>
+            <button type="button" class="routemap-tabs-toggle" id="btn-routemap-tabs-toggle" aria-expanded="false" aria-controls="routemap-line-tabs">路線を切替 ▾</button>
+          </div>
+        </div>
+        <div class="routemap-groups collapsed" id="routemap-line-tabs"></div>
+        <div class="routemap-track">
+          <div class="routemap-line-title" id="routemap-current-line-title"></div>
+          <div class="routemap-other-hits hidden" id="routemap-other-hits" aria-label="該当駅がある他路線へのショートカット"></div>
+          <div class="routemap-viewport" id="routemap-viewport">
+            <div class="routemap-float-bar" id="routemap-float-bar">
+              <div class="routemap-float-left" id="routemap-float-left"></div>
+              <div class="routemap-float-right" id="routemap-float-right"></div>
+            </div>
+            <div class="routemap-scroller" id="routemap-scroller">
+              <div class="station-nodes" id="routemap-station-nodes"></div>
+            </div>
+          </div>
+        </div>
+        <div class="chips-hint">※駅ノードをタップすると上の入力欄に反映されます（下の小ドットは乗換路線カラー）</div>
+      </div>
+    </section>
+
+    <section id="results" class="card hidden"></section>
+  </main>
+  <footer>
+    ※本ツールはJR東日本SuicaエリアのIC運賃計算用ユーティリティです。定期券区間内の乗車はリピートポイント集計対象外となります。
+  </footer>
+
+`;
+
+export const VERIFY_MODAL_HTML = `
+  <div id="verify-modal" class="verify-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="verify-modal-title">
+    <div class="verify-modal">
+      <div class="verify-modal-header">
+        <h3 id="verify-modal-title">実運賃の公式照合・検定</h3>
+        <button type="button" class="verify-modal-close" data-verify-close="1">✕</button>
+      </div>
+      <div id="verify-modal-pair" class="verify-pair-box"></div>
+      <div class="meta">1. 下のリンクから一次情報（IC運賃）を確認してください</div>
+      <div id="verify-modal-links" class="verify-links"></div>
+
+      <div class="meta">2. 確認元を選んでください（任意・リンクを開くことでも自動選択されます）</div>
+      <div id="verify-source-chips" class="verify-source-chips"></div>
+
+      <div class="verify-action-card">
+        <h4>3A. 表示額と実運賃が一致している場合</h4>
+        <button type="button" class="verify-submit-ok" data-verify-action="CONFIRM">表示通り一致を確認して記録</button>
+      </div>
+
+      <div class="verify-action-card">
+        <h4>3B. 実際のIC運賃と異なる場合（差異報告・補正）</h4>
+        <div class="verify-row" style="margin-bottom:8px;">
+          <input id="verify-observed-fare" type="number" min="100" max="30000" step="1" placeholder="実際のIC運賃（円）">
+          <button type="button" class="verify-submit-diff" data-verify-action="DISCREPANCY">差異を報告</button>
+        </div>
+        <div class="verify-row">
+          <input id="verify-note" type="text" maxlength="200" placeholder="メモ（任意：特定区間・改札表示額など）">
+        </div>
+      </div>
+
+      <details class="verify-admin-details">
+        <summary>管理者モード（即時確定・金額上書き用）</summary>
+        <div class="verify-row" style="margin-top:6px;">
+          <input id="verify-admin-token" type="password" placeholder="ADMIN_TOKEN を入力（任意・タブ内保持）">
+        </div>
+      </details>
+
+      <div id="verify-modal-status" class="verify-status-msg hidden"></div>
+      <div id="verify-modal-history" class="verify-history"></div>
+    </div>
+  </div>
+`;

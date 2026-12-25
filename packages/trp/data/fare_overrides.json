@@ -97,5 +97,104 @@
     "officialFare": 902,
     "verifiedAt": "2026-03-14T00:00:00Z",
     "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shibuya",
+    "toId": "jre_yokohama",
+    "fromName": "渋谷",
+    "toName": "横浜",
+    "officialFare": 440,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shibuya",
+    "toId": "jre_higashikanagawa",
+    "fromName": "渋谷",
+    "toName": "東神奈川",
+    "officialFare": 440,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shibuya",
+    "toId": "jre_shinkoyasu",
+    "fromName": "渋谷",
+    "toName": "新子安",
+    "officialFare": 440,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_ebisu",
+    "toId": "jre_yokohama",
+    "fromName": "恵比寿",
+    "toName": "横浜",
+    "officialFare": 440,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_ebisu",
+    "toId": "jre_higashikanagawa",
+    "fromName": "恵比寿",
+    "toName": "東神奈川",
+    "officialFare": 440,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_meguro",
+    "toId": "jre_yokohama",
+    "fromName": "目黒",
+    "toName": "横浜",
+    "officialFare": 440,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shibuya",
+    "toId": "jre_kichijoji",
+    "fromName": "渋谷",
+    "toName": "吉祥寺",
+    "officialFare": 281,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shinjuku",
+    "toId": "jre_nakagami",
+    "fromName": "新宿",
+    "toName": "中神",
+    "officialFare": 528,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_shinagawa",
+    "toId": "jre_zushi",
+    "fromName": "品川",
+    "toName": "逗子",
+    "officialFare": 803,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_yokohama",
+    "toId": "jre_zushi",
+    "fromName": "横浜",
+    "toName": "逗子",
+    "officialFare": 440,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
+  },
+  {
+    "fromId": "jre_takanawagateway",
+    "toId": "jre_zushi",
+    "fromName": "高輪ゲートウェイ",
+    "toName": "逗子",
+    "officialFare": 902,
+    "verifiedAt": "2026-03-14T00:00:00Z",
+    "note": "JR東日本2026-03-14改定 継続特定区間（tokutei.pdf）"
   }
 ]

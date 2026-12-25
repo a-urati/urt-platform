@@ -10,7 +10,8 @@
     "verify:fares": "node scripts/verify_jre_fares.ts",
     "typecheck": "tsc --noEmit",
     "check:revision": "node scripts/check_fare_revision.ts",
-    "audit:maintenance": "node scripts/audit_trp_maintenance.ts"
+    "audit:maintenance": "node scripts/audit_trp_maintenance.ts",
+    "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
     "hono": "^4.7.0"

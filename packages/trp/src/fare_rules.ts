@@ -81,12 +81,13 @@ export function computeFareFromDistances(params: {
 export function lookupBaseIcFare(
   zone: ZoneType,
   operatingKm: number,
-  pseudoKm: number
+  _pseudoKm?: number
 ): number {
   if (zone === 'YAMANOTE' || zone === 'DENSHA' || zone === 'KANSEN') {
     return pickBracket(KANSEN_IC_TABLE, ceilKm(operatingKm));
   }
-  return pickBracket(CHIHOU_IC_TABLE, ceilKm(pseudoKm));
+  // 地方交通線単独は営業キロで地方交通線運賃表を引く（換算キロは幹線跨ぎ11km以上のみ）
+  return pickBracket(CHIHOU_IC_TABLE, ceilKm(operatingKm));
 }
 
 export interface ResolvedPairFare {

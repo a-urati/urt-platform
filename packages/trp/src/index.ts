@@ -8,6 +8,9 @@ import {
   getHubStationIdsSortedByDegree,
   getPairBase,
   getPairBaseFromSssp,
+  getShortestPathTraceFromSssp,
+  getSuicaSegmentsForPair,
+  getSuicaSegmentsFromSssp,
   getSssp,
   getStationByIndex,
   getStationCount,
@@ -19,11 +22,14 @@ import {
   hasStation,
   overlayVerification,
   type FareDetail,
+  type ShortestPathTrace,
   type SsspResult,
 } from './graph.ts';
-import { renderAppHtml } from './ui';
+import { computeSplitTransferTiming, fetchHeadwayLookup } from './headway.ts';
+import { renderAppHtml } from './ui.ts';
 import {
   buildOfficialLookupUrls,
+  extractAdminTokenFromRequest,
   getAllCurrentVerifications,
   getCurrentRevisionOverrideFares,
   getPairDetail,
@@ -32,65 +38,256 @@ import {
   getVerificationsForStations,
   isAdminAuthorized,
   submitFareVerification,
-  type VerifierEnv,
-} from './verifier';
+} from './verifier.ts';
 
-import type { NtfRpcStub, SuicaEligibility } from './types.ts';
+import type { Env, LegDetail, ReachableStation, SplitCandidate } from './types.ts';
 
-export interface Env extends VerifierEnv {
-  DB: D1Database;
-  NTF?: NtfRpcStub;
-  PREVIEW_USER?: string;
-  PREVIEW_PASS?: string;
-}
-
-interface StationRow {
-  station_id: string;
-  station_name: string;
-  lat: number | null;
-  lng: number | null;
-  fare_category: string;
-  reentry_minutes: number;
-}
-
-interface LegDetail {
-  from_station_id: string;
-  from_station_name: string;
-  to_station_id: string;
-  to_station_name: string;
-  fare: number;
-  fare_category: string;
-  is_verified: number;
-  verified_at: string | null;
-  verification_source: string | null;
-  discrepancy_reports: number;
-  is_target_hit: boolean;
-  suica: SuicaEligibility;
-}
-
-interface SplitCandidate {
-  legs: LegDetail[];
-  stop_count: number;
-  target_hits: number;
-  same_fare_pairs: number;
-  dominant_same_fare: number | null;
-  dominant_same_count: number;
-  total_split_fare: number;
-  diff_from_direct: number;
-  repeat_bonus_equivalent: number;
-  effective_net_fare: number;
-  effective_net_diff: number;
-  all_verified: boolean;
-  unverified_count: number;
-  has_discrepancy: boolean;
-  all_suica_ok: boolean;
-  non_suica_leg_count: number;
-  suica_area_cross_leg_count: number;
-  total_reentry_minutes: number;
-  score: number;
-}
+export type { Env };
 
 const app = new Hono<{ Bindings: Env }>();
+
+function isTruthyQuery(val: string | undefined): boolean {
+  return val === '1' || val === 'true';
+}
+
+export function parseClampedInt(
+  raw: string | undefined,
+  fallback: number,
+  min: number,
+  max: number
+): number {
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(n)));
+}
+
+export interface ViaStationCandidate {
+  id: string;
+  fromFare: number;
+  toFare: number;
+  suicaOk: boolean;
+  fromOpKm?: number;
+  toOpKm?: number;
+}
+
+/**
+ * 途中下車候補駅を「優先上位枠（ターゲット・ゾロ目・上乗せ少・遠回り少）」＋「距離帯4分割バケット」で
+ * 最大48駅（D1バインド上限 48*2+1=97 <= 100）に絞り込み、DFS用に fromFare 昇順へ整列して返す。
+ */
+export function selectPrunedViaStations(params: {
+  viaStations: ViaStationCandidate[];
+  directFare: number;
+  directOpKm?: number;
+  targetSet: ReadonlySet<number>;
+  suicaOnly: boolean;
+  limit?: number;
+}): ViaStationCandidate[] {
+  const { viaStations, directFare, directOpKm, targetSet, suicaOnly, limit = 48 } = params;
+  const pool = suicaOnly ? viaStations.filter((v) => v.suicaOk) : viaStations.slice();
+  if (pool.length <= limit) {
+    return pool.sort((a, b) => a.fromFare - b.fromFare || b.toFare - a.toFare);
+  }
+
+  const priorityScore = (v: ViaStationCandidate): number => {
+    let score = 0;
+    if (v.suicaOk) {
+      if (targetSet.has(v.fromFare)) score += 1000;
+      if (targetSet.has(v.toFare)) score += 1000;
+      if (v.fromFare === v.toFare) score += 450;
+    } else {
+      score -= 300;
+    }
+    const extra = v.fromFare + v.toFare - directFare;
+    score -= extra * 3;
+    if (
+      directOpKm !== undefined &&
+      directOpKm > 0 &&
+      v.fromOpKm !== undefined &&
+      v.toOpKm !== undefined
+    ) {
+      const detour = Math.max(0, v.fromOpKm + v.toOpKm - directOpKm);
+      score -= detour * 15;
+    }
+    return score;
+  };
+
+  const scored = pool
+    .map((v) => ({ v, score: priorityScore(v) }))
+    .sort((a, b) => b.score - a.score || a.v.fromFare - b.v.fromFare);
+
+  const selected = new Map<string, ViaStationCandidate>();
+  const topQuota = Math.floor(limit / 2);
+  for (const item of scored) {
+    if (selected.size >= topQuota) break;
+    selected.set(item.v.id, item.v);
+  }
+
+  const bucketCount = 4;
+  const buckets: Array<Array<{ v: ViaStationCandidate; score: number }>> = Array.from(
+    { length: bucketCount },
+    () => []
+  );
+  for (const item of scored) {
+    if (selected.has(item.v.id)) continue;
+    const ratio = directFare > 0 ? item.v.fromFare / directFare : 0.5;
+    const bIdx = Math.min(bucketCount - 1, Math.max(0, Math.floor(ratio * bucketCount)));
+    buckets[bIdx].push(item);
+  }
+
+  const perBucket = Math.ceil((limit - selected.size) / bucketCount);
+  for (const bucket of buckets) {
+    let taken = 0;
+    for (const item of bucket) {
+      if (selected.size >= limit || taken >= perBucket) break;
+      selected.set(item.v.id, item.v);
+      taken += 1;
+    }
+  }
+
+  for (const item of scored) {
+    if (selected.size >= limit) break;
+    if (!selected.has(item.v.id)) selected.set(item.v.id, item.v);
+  }
+
+  return Array.from(selected.values()).sort(
+    (a, b) => a.fromFare - b.fromFare || b.toFare - a.toFare
+  );
+}
+
+/**
+ * 複数ソート軸（おすすめ／実質節約／合計運賃／遠回り最小／乗換最小／所要ロス最小）の
+ * 各上位候補をバランスよくプーリングして最大 limit 件へ絞り込む。
+ * フロント側で並び順を切り替えた際の優良候補取りこぼしを防止する。
+ */
+export function selectDiverseTopCandidates(
+  candidates: SplitCandidate[],
+  limit = 60
+): SplitCandidate[] {
+  if (candidates.length <= limit) {
+    return candidates
+      .slice()
+      .sort((a, b) => b.score - a.score || a.total_split_fare - b.total_split_fare);
+  }
+
+  const keyOf = (c: SplitCandidate): string => {
+    if (c.legs.length === 0) return '';
+    return (
+      c.legs.map((l) => l.from_station_id).join('>') +
+      '>' +
+      c.legs[c.legs.length - 1].to_station_id
+    );
+  };
+
+  const selected = new Map<string, SplitCandidate>();
+  const takeFrom = (sorted: SplitCandidate[], quota: number) => {
+    let added = 0;
+    for (const cand of sorted) {
+      if (selected.size >= limit || added >= quota) break;
+      const k = keyOf(cand);
+      if (selected.has(k)) continue;
+      selected.set(k, cand);
+      added += 1;
+    }
+  };
+
+  const byScore = candidates
+    .slice()
+    .sort((a, b) => b.score - a.score || a.total_split_fare - b.total_split_fare);
+  const bySaving = candidates
+    .slice()
+    .sort((a, b) => a.effective_net_diff - b.effective_net_diff || a.total_split_fare - b.total_split_fare);
+  const byTotalFare = candidates
+    .slice()
+    .sort((a, b) => a.total_split_fare - b.total_split_fare || a.effective_net_diff - b.effective_net_diff);
+  const byDetour = candidates
+    .slice()
+    .sort((a, b) => a.detour_km - b.detour_km || b.score - a.score);
+  const byStops = candidates
+    .slice()
+    .sort((a, b) => a.stop_count - b.stop_count || b.score - a.score);
+  const byOverhead = candidates
+    .slice()
+    .sort((a, b) => {
+      const oa = a.transfer_timing ? a.transfer_timing.total_overhead_minutes.current : a.total_reentry_minutes;
+      const ob = b.transfer_timing ? b.transfer_timing.total_overhead_minutes.current : b.total_reentry_minutes;
+      return oa - ob || b.score - a.score;
+    });
+
+  const q = (ratio: number) => Math.max(1, Math.round(limit * ratio));
+  takeFrom(byScore, q(0.4));
+  takeFrom(bySaving, q(0.17));
+  takeFrom(byTotalFare, q(0.13));
+  takeFrom(byDetour, q(0.13));
+  takeFrom(byStops, q(0.085));
+  takeFrom(byOverhead, q(0.085));
+  takeFrom(byScore, limit - selected.size);
+
+  return Array.from(selected.values()).sort(
+    (a, b) => b.score - a.score || a.total_split_fare - b.total_split_fare
+  );
+}
+
+async function computeStationFareDistribution(
+  db: D1Database,
+  from: string,
+  includeStationMap: boolean
+): Promise<{
+  fares: Array<{
+    ic_fare: number;
+    station_count: number;
+    suica_ok_count: number;
+    suica_non_count: number;
+    suica_area_cross_count: number;
+  }>;
+  stationFares: Record<string, number>;
+}> {
+  const srcIdx = getStationIndex(from);
+  const sssp = getSssp(from);
+  if (!sssp || srcIdx === undefined) {
+    return { fares: [], stationFares: {} };
+  }
+
+  const verifs = await getVerificationsForStation(db, from);
+  const counts = new Map<number, number>();
+  const suicaOkCounts = new Map<number, number>();
+  const suicaNonCounts = new Map<number, number>();
+  const suicaCrossCounts = new Map<number, number>();
+  const stationFares: Record<string, number> = {};
+  const totalStations = getStationCount();
+
+  for (let i = 0; i < totalStations; i++) {
+    if (i === srcIdx) continue;
+    const base = getPairBaseFromSssp(sssp, i, false);
+    if (!base) continue;
+    const resolved = overlayVerification(base, verifs.get(pairKey(from, base.to_station_id)));
+    if (includeStationMap) {
+      stationFares[base.to_station_id] = resolved.ic_fare;
+    }
+    counts.set(resolved.ic_fare, (counts.get(resolved.ic_fare) || 0) + 1);
+    if (resolved.suica.ok) {
+      suicaOkCounts.set(resolved.ic_fare, (suicaOkCounts.get(resolved.ic_fare) || 0) + 1);
+    }
+    if (resolved.suica.has_non_suica) {
+      suicaNonCounts.set(resolved.ic_fare, (suicaNonCounts.get(resolved.ic_fare) || 0) + 1);
+    }
+    if (resolved.suica.crosses_area) {
+      suicaCrossCounts.set(resolved.ic_fare, (suicaCrossCounts.get(resolved.ic_fare) || 0) + 1);
+    }
+  }
+
+  const fares = Array.from(counts.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([ic_fare, station_count]) => ({
+      ic_fare,
+      station_count,
+      suica_ok_count: suicaOkCounts.get(ic_fare) || 0,
+      suica_non_count: suicaNonCounts.get(ic_fare) || 0,
+      suica_area_cross_count: suicaCrossCounts.get(ic_fare) || 0,
+    }));
+
+  return { fares, stationFares };
+}
 
 function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
@@ -239,29 +436,8 @@ app.get('/api/fares', async (c) => {
   if (!from) {
     return c.json({ error: 'from is required' }, 400);
   }
-  const srcIdx = getStationIndex(from);
-  const sssp = getSssp(from);
-  if (!sssp || srcIdx === undefined) {
-    return c.json({ from, fares: [] });
-  }
-
-  const verifs = await getVerificationsForStation(c.env.DB, from);
-  const counts = new Map<number, number>();
-  const totalStations = getStationCount();
-
-  for (let i = 0; i < totalStations; i++) {
-    if (i === srcIdx) continue;
-    const base = getPairBaseFromSssp(sssp, i, false);
-    if (!base) continue;
-    const resolved = overlayVerification(base, verifs.get(pairKey(from, base.to_station_id)));
-    counts.set(resolved.ic_fare, (counts.get(resolved.ic_fare) || 0) + 1);
-  }
-
-  const results = Array.from(counts.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([ic_fare, station_count]) => ({ ic_fare, station_count }));
-
-  return c.json({ from, fares: results });
+  const { fares } = await computeStationFareDistribution(c.env.DB, from, false);
+  return c.json({ from, fares });
 });
 
 // 路線図の同額ゾーン可視化用（運賃別件数＋駅ID→IC運賃マップを一括返却）
@@ -270,30 +446,7 @@ app.get('/api/fares/zone-map', async (c) => {
   if (!from) {
     return c.json({ error: 'from is required' }, 400);
   }
-  const srcIdx = getStationIndex(from);
-  const sssp = getSssp(from);
-  if (!sssp || srcIdx === undefined) {
-    return c.json({ from, fares: [], station_fares: {} });
-  }
-
-  const verifs = await getVerificationsForStation(c.env.DB, from);
-  const counts = new Map<number, number>();
-  const stationFares: Record<string, number> = {};
-  const totalStations = getStationCount();
-
-  for (let i = 0; i < totalStations; i++) {
-    if (i === srcIdx) continue;
-    const base = getPairBaseFromSssp(sssp, i, false);
-    if (!base) continue;
-    const resolved = overlayVerification(base, verifs.get(pairKey(from, base.to_station_id)));
-    stationFares[base.to_station_id] = resolved.ic_fare;
-    counts.set(resolved.ic_fare, (counts.get(resolved.ic_fare) || 0) + 1);
-  }
-
-  const fares = Array.from(counts.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([ic_fare, station_count]) => ({ ic_fare, station_count }));
-
+  const { fares, stationFares } = await computeStationFareDistribution(c.env.DB, from, true);
   return c.json({ from, fares, station_fares: stationFares });
 });
 
@@ -301,7 +454,7 @@ app.get('/api/fares/zone-map', async (c) => {
 app.get('/api/reachable', async (c) => {
   const from = (c.req.query('from') || '').trim();
   const fare = Number(c.req.query('fare'));
-  const suicaOnly = c.req.query('suicaOnly') === '1' || c.req.query('suicaOnly') === 'true';
+  const suicaOnly = isTruthyQuery(c.req.query('suicaOnly'));
   if (!from || !Number.isFinite(fare)) {
     return c.json({ error: 'from and fare are required' }, 400);
   }
@@ -312,18 +465,7 @@ app.get('/api/reachable', async (c) => {
   }
 
   const verifs = await getVerificationsForStation(c.env.DB, from);
-  const stations: Array<{
-    station_id: string;
-    station_name: string;
-    fare_category: string;
-    ic_fare: number;
-    is_verified: number;
-    verified_at: string | null;
-    verification_source: string | null;
-    fare_revision: string;
-    discrepancy_reports: number;
-    suica: SuicaEligibility;
-  }> = [];
+  const stations: ReachableStation[] = [];
 
   const totalStations = getStationCount();
   for (let i = 0; i < totalStations; i++) {
@@ -344,7 +486,9 @@ app.get('/api/reachable', async (c) => {
       verification_source: resolved.verification_source,
       fare_revision: resolved.fare_revision,
       discrepancy_reports: resolved.discrepancy_reports,
-      suica: resolved.suica,
+      suica: !resolved.suica.ok
+        ? { ...resolved.suica, segments: getSuicaSegmentsFromSssp(sssp, i, false) }
+        : resolved.suica,
     });
   }
 
@@ -378,18 +522,32 @@ app.get('/api/fares/check', async (c) => {
     .bind(from, to, to, from, pair.fare_revision)
     .all();
 
+  const pairOut = !pair.suica.ok
+    ? {
+        ...pair,
+        suica: {
+          ...pair.suica,
+          segments: getSuicaSegmentsForPair(from, to),
+        },
+      }
+    : pair;
+
   return c.json({
     from_station_id: from,
     from_station_name: fromName,
     to_station_id: to,
     to_station_name: toName,
-    pair,
+    pair: pairOut,
     lookup_links: buildOfficialLookupUrls(fromName, toName, { icEligible: pair.suica.ok }),
     recent_reports: recentReports,
   });
 });
 
 // 手動検定・差異報告の送信（管理者認証ありなら即時確定、一般ユーザーは差異警告・一致ログ）
+// 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:VERIFY_EVENT_SOURCE]
+// 一般ユーザーの CONFIRM / DISCREPANCY 送信は D1 `trp_fare_reports` に履歴が蓄積される設計。
+// 将来、ユーザー識別子（匿名ID/ログインID）カラムを追加して承認済み検定件数を集計すれば、
+// 「実運賃検定ランキング」や「貢献数に応じた機能開放」の直接のイベント供給源として再利用できる。
 app.post('/api/fares/verify', async (c) => {
   let body: {
     from_station_id?: string;
@@ -418,7 +576,50 @@ app.post('/api/fares/verify', async (c) => {
     return c.json({ error: 'action must be CONFIRM or DISCREPANCY' }, 400);
   }
 
-  const isAdmin = isAdminAuthorized(c.req.raw, c.env, body.admin_token);
+  const suppliedAdminToken = extractAdminTokenFromRequest(c.req.raw);
+  let isAdmin = false;
+  if (suppliedAdminToken) {
+    const cache = getDefaultCache();
+    const ip = c.req.header('CF-Connecting-IP') || c.req.header('X-Forwarded-For') || 'local-dev';
+    const ua = c.req.header('User-Agent') || 'unknown';
+    const hash = await computeClientHash(ip, ua, 'urt-trp-admin-rl-v1');
+    const rlKey = new Request(`https://admin-rl.urt-lab.internal/${hash}`);
+
+    let failCount = 0;
+    if (cache) {
+      try {
+        const hit = await cache.match(rlKey);
+        if (hit) {
+          failCount = Number(await hit.text()) || 0;
+          if (failCount >= 10) {
+            return c.json(
+              { error: '管理者認証の試行回数が上限を超えました。10分後に再試行してください。' },
+              429
+            );
+          }
+        }
+      } catch {
+        // キャッシュ読取失敗時は認証処理を継続
+      }
+    }
+
+    isAdmin = await isAdminAuthorized(c.req.raw, c.env);
+    if (!isAdmin) {
+      if (cache) {
+        try {
+          await cache.put(
+            rlKey,
+            new Response(String(failCount + 1), {
+              headers: { 'Cache-Control': 'public, max-age=600' },
+            })
+          );
+        } catch {
+          // キャッシュ書込失敗時は403返却のみ継続
+        }
+      }
+      return c.json({ error: '管理者トークンが正しくありません' }, 403);
+    }
+  }
   const result = await submitFareVerification({
     db: c.env.DB,
     fromId,
@@ -438,6 +639,10 @@ app.post('/api/fares/verify', async (c) => {
 });
 
 // 検定進捗・差異報告・未検定ハブ区間の監査サマリー
+// 【将来のランキング／機能開放構想メモ（現在はフロント未接続の休眠API）】[FUTURE_RANKING_HOOK:AUDIT_MISSION_BOARD]
+// 全ペア検定率・差異報告上位30件・未検定の主要ハブ駅ペア上位25件（priority_unverified_hub_pairs）を返す。
+// 将来「未検定の主要区間を埋めるミッション一覧」や「コミュニティ検定進捗ダッシュボード」を作る際、
+// このAPIをフロントから呼ぶだけでタスク供給と進捗表示の土台としてそのまま活用できる。
 app.get('/api/fares/audit', async (c) => {
   const totalStations = getStationCount();
   const totalPairs = totalStations * (totalStations - 1);
@@ -559,10 +764,16 @@ app.get('/api/split', async (c) => {
     .filter((n) => Number.isFinite(n) && n > 0);
   const targetSet = new Set<number>(rawTargets);
 
-  const maxStops = Math.min(3, Math.max(1, Number(c.req.query('maxStops') || 2)));
-  const maxExtra = Math.min(500, Math.max(0, Number(c.req.query('maxExtra') ?? 100)));
+  // 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:SPLIT_EXTRA_AND_STOPS]
+  // APIは最大3回途中下車・許容上乗せ+500円まで対応済（UI上限は RankingUnlockPolicy で管理）。
+  const maxStops = parseClampedInt(c.req.query('maxStops'), 2, 1, 3);
+  const maxExtra = parseClampedInt(c.req.query('maxExtra'), 100, 0, 500);
+  // 【休眠パラメータメモ】[FUTURE_RANKING_HOOK:SPLIT_MODE_SWITCH] バックエンドは 'recovery'（狙い目・ゾロ目優先）と 'saving'（実質節約額優先）の
+  // 2モードに対応済みだが、現行UIからは 'recovery' 固定送信＋フロント側ソートで並び替えている。
+  // 将来、探索スコア自体を切り替える詳細モード（またはランキング解放機能）として復活可能。
   const mode = (c.req.query('mode') || 'recovery').trim();
-  const suicaOnly = c.req.query('suicaOnly') === '1' || c.req.query('suicaOnly') === 'true';
+  const suicaOnly = isTruthyQuery(c.req.query('suicaOnly'));
+  const allowBacktrack = isTruthyQuery(c.req.query('allowBacktrack'));
 
   if (!hasStation(from) || !hasStation(to)) {
     return c.json({ error: 'station not found' }, 404);
@@ -605,28 +816,93 @@ app.get('/api/split', async (c) => {
     }
   }
 
-  const viaStations: { id: string; fromFare: number; toFare: number }[] = [];
+  const directOpKm = directRow.suica.operating_km;
+  const maxNormalTotalOpKm = directOpKm * 1.15 + 3.0;
+  const maxBacktrackTotalOpKm = directOpKm * 3.0 + 30.0;
+
+  const viaStations: ViaStationCandidate[] = [];
   for (const [sid, rStart] of fareFromStart.entries()) {
     if (sid === from || sid === to) continue;
     const rGoal = fareToGoal.get(sid);
     if (!rGoal) continue;
-    if (rStart.ic_fare >= directFare || rGoal.ic_fare >= directFare) continue;
     if (rStart.ic_fare + rGoal.ic_fare > directFare + maxExtra) continue;
-    viaStations.push({ id: sid, fromFare: rStart.ic_fare, toFare: rGoal.ic_fare });
+    const fromOpKm = rStart.suica.operating_km;
+    const toOpKm = rGoal.suica.operating_km;
+    if (!allowBacktrack) {
+      if (rStart.ic_fare >= directFare || rGoal.ic_fare >= directFare) continue;
+      if (fromOpKm >= directOpKm || toOpKm >= directOpKm) continue;
+      if (fromOpKm + toOpKm > maxNormalTotalOpKm) continue;
+    } else {
+      if (fromOpKm + toOpKm > maxBacktrackTotalOpKm) continue;
+    }
+    viaStations.push({
+      id: sid,
+      fromFare: rStart.ic_fare,
+      toFare: rGoal.ic_fare,
+      suicaOk: rStart.suica.ok && rGoal.suica.ok,
+      fromOpKm,
+      toOpKm,
+    });
   }
 
-  viaStations.sort((a, b) => a.fromFare - b.fromFare || b.toFare - a.toFare);
-  const prunedVia = viaStations.slice(0, 32);
+  const prunedVia = selectPrunedViaStations({
+    viaStations,
+    directFare,
+    directOpKm,
+    targetSet,
+    suicaOnly,
+    limit: 48,
+  });
+
+  // 往復オプション有効時：発駅／着駅近傍の乗車回数稼ぎ用折り返し候補を抽出
+  const pickRoundTripPivots = (
+    fareMap: Map<string, FareDetail>,
+    excludeIds: ReadonlySet<string>,
+    maxPivotFare: number
+  ): string[] => {
+    if (!allowBacktrack || maxStops < 2 || maxPivotFare <= 0) return [];
+    const list: Array<{ id: string; score: number; opKm: number }> = [];
+    for (const [sid, detail] of fareMap.entries()) {
+      if (excludeIds.has(sid)) continue;
+      if (suicaOnly && !detail.suica.ok) continue;
+      if (detail.ic_fare * 2 > maxPivotFare) continue;
+      if (detail.suica.operating_km > 25) continue;
+      const hitBonus = detail.suica.ok && targetSet.has(detail.ic_fare) ? 1000 : 0;
+      const score = hitBonus - detail.ic_fare * 2 - detail.suica.operating_km * 10;
+      list.push({ id: sid, score, opKm: detail.suica.operating_km });
+    }
+    list.sort((a, b) => b.score - a.score || a.opKm - b.opKm);
+    return list.slice(0, 6).map((x) => x.id);
+  };
+
+  const startRoundTripPivots = pickRoundTripPivots(fareFromStart, new Set([from, to]), maxExtra);
+  const goalRoundTripPivots = pickRoundTripPivots(fareToGoal, new Set([from, to]), maxExtra);
 
   const subVerifMap =
     maxStops >= 2 && prunedVia.length > 1
       ? await getVerificationsAmongStations(c.env.DB, prunedVia.map((v) => v.id))
       : new Map();
 
+  const headwayStationIds = Array.from(
+    new Set([
+      ...prunedVia.map((v) => v.id),
+      ...(allowBacktrack ? [from, to, ...startRoundTripPivots, ...goalRoundTripPivots] : []),
+    ])
+  );
+
+  // 途中下車候補駅の運行間隔を一括取得（Phase 2: NTF RPC 実時刻表 / Phase 1: 路線別推定フォールバック）
+  const headwayLookup = await fetchHeadwayLookup({
+    ntf: c.env.NTF,
+    stationIds: headwayStationIds,
+    lines: getBundledLines(),
+  });
+
   const localSsspMemo = new Map<string, SsspResult>();
   const legMemo = new Map<string, FareDetail | null>();
+  const traceMemo = new Map<string, ShortestPathTrace | null>();
 
   const resolveLeg = (a: string, b: string): FareDetail | null => {
+    if (a === b) return null;
     if (a === from) return fareFromStart.get(b) ?? null;
     if (b === to) return fareToGoal.get(a) ?? null;
     if (b === from) {
@@ -657,11 +933,62 @@ app.get('/api/split', async (c) => {
     return cached;
   };
 
+  const resolveLegTrace = (a: string, b: string): ShortestPathTrace | null => {
+    if (a === b) return null;
+    const key = `${a}->${b}`;
+    const cached = traceMemo.get(key);
+    if (cached !== undefined) return cached;
+
+    let tr: ShortestPathTrace | null = null;
+    const aIdx = getStationIndex(a);
+    const bIdx = getStationIndex(b);
+    if (aIdx !== undefined && bIdx !== undefined) {
+      if (a === from) {
+        tr = getShortestPathTraceFromSssp(fromSssp, bIdx, false);
+      } else if (b === to) {
+        tr = getShortestPathTraceFromSssp(toSssp, aIdx, true);
+      } else if (b === from) {
+        tr = getShortestPathTraceFromSssp(fromSssp, aIdx, true);
+      } else if (a === to) {
+        tr = getShortestPathTraceFromSssp(toSssp, bIdx, false);
+      } else {
+        let ssspA = localSsspMemo.get(a);
+        if (!ssspA) {
+          const computed = getSssp(a);
+          if (computed) {
+            ssspA = computed;
+            localSsspMemo.set(a, computed);
+          }
+        }
+        if (ssspA) {
+          tr = getShortestPathTraceFromSssp(ssspA, bIdx, false);
+        }
+      }
+    }
+    traceMemo.set(key, tr);
+    return tr;
+  };
+
+  const resolveEdgeLine = (a: string, b: string, end: 'enter' | 'exit'): string | null => {
+    const tr = resolveLegTrace(a, b);
+    return tr ? (end === 'enter' ? tr.firstLineName : tr.lastLineName) : null;
+  };
+
   const candidates: SplitCandidate[] = [];
+  const seenPathKeys = new Set<string>();
 
   function evaluatePath(pathIds: string[]) {
+    const pathKey = pathIds.join('>');
+    if (seenPathKeys.has(pathKey)) return;
+    seenPathKeys.add(pathKey);
+
     const legs: LegDetail[] = [];
     let totalFare = 0;
+    let totalOpKm = 0;
+    let hasEdgeOverlap = false;
+    let hasStationRevisit = false;
+    const usedEdgeKeys = new Set<number>();
+    const visitedStations = new Set<string>([pathIds[0]]);
     let targetHits = 0;
     let targetBonusSum = 0;
     let unverifiedCount = 0;
@@ -679,7 +1006,7 @@ app.get('/api/split', async (c) => {
       if (!edge) return;
       if (suicaOnly && !edge.suica.ok) return;
 
-      const isHit = targetSet.has(edge.ic_fare);
+      const isHit = edge.suica.ok && targetSet.has(edge.ic_fare);
       if (isHit) {
         targetHits += 1;
         targetBonusSum += edge.ic_fare / 10;
@@ -691,10 +1018,28 @@ app.get('/api/split', async (c) => {
       if (edge.suica.crosses_area) suicaAreaCrossLegCount += 1;
 
       if (i > 0) {
+        // 【将来のランキング構想の名残】[FUTURE_RANKING_HOOK:REENTRY_COMMUNITY] 駅ごとの改札往復時間（reentry_minutes、未登録時は一律4分）
         totalReentryMinutes += getStationMeta(a)?.reentry_minutes ?? 4;
       }
 
-      fareFreq.set(edge.ic_fare, (fareFreq.get(edge.ic_fare) || 0) + 1);
+      if (edge.suica.ok) {
+        fareFreq.set(edge.ic_fare, (fareFreq.get(edge.ic_fare) || 0) + 1);
+      }
+      if (visitedStations.has(b)) hasStationRevisit = true;
+      visitedStations.add(b);
+
+      const trace = resolveLegTrace(a, b);
+      if (trace) {
+        for (const ek of trace.edgeKeys) {
+          if (usedEdgeKeys.has(ek)) {
+            hasEdgeOverlap = true;
+          } else {
+            usedEdgeKeys.add(ek);
+          }
+        }
+      }
+
+      totalOpKm += edge.suica.operating_km;
       totalFare += edge.ic_fare;
 
       legs.push({
@@ -716,6 +1061,12 @@ app.get('/api/split', async (c) => {
     const diffFromDirect = totalFare - directFare;
     if (diffFromDirect > maxExtra) return;
 
+    const roundedTotalOpKm = Math.round(totalOpKm * 10) / 10;
+    const detourKm = Math.round(Math.max(0, totalOpKm - directOpKm) * 10) / 10;
+    const isBacktrack = hasEdgeOverlap || hasStationRevisit || totalOpKm > maxNormalTotalOpKm;
+    if (!allowBacktrack && isBacktrack) return;
+    if (allowBacktrack && totalOpKm > maxBacktrackTotalOpKm) return;
+
     let dominantSameFare: number | null = null;
     let dominantSameCount = 1;
     let sameBonusSum = 0;
@@ -730,24 +1081,27 @@ app.get('/api/split', async (c) => {
     }
 
     const bonusEquivalent = Math.round(
-      targetSet.size > 0 ? targetBonusSum : dominantSameCount >= 2 ? sameBonusSum : totalFare / 10
+      targetSet.size > 0 ? targetBonusSum : dominantSameCount >= 2 ? sameBonusSum : 0
     );
     const effectiveNetFare = totalFare - bonusEquivalent;
     const effectiveNetDiff = effectiveNetFare - directFare;
 
     let score = 0;
+    const detourPenalty = Math.round(detourKm * 2);
     if (mode === 'saving') {
       score =
         -effectiveNetDiff * 10 +
         targetHits * 40 +
         (dominantSameCount >= 2 ? dominantSameCount * 15 : 0) -
-        (legs.length - 1) * 5;
+        (legs.length - 1) * 5 -
+        detourPenalty;
     } else {
       score =
         targetHits * 1000 +
         (dominantSameCount >= 2 ? dominantSameCount * 220 : 0) -
         effectiveNetDiff * 4 -
-        (legs.length - 1) * 12;
+        (legs.length - 1) * 12 -
+        detourPenalty;
     }
 
     candidates.push({
@@ -769,11 +1123,27 @@ app.get('/api/split', async (c) => {
       non_suica_leg_count: nonSuicaLegCount,
       suica_area_cross_leg_count: suicaAreaCrossLegCount,
       total_reentry_minutes: totalReentryMinutes,
+      total_operating_km: roundedTotalOpKm,
+      detour_km: detourKm,
+      is_backtrack: isBacktrack,
+      transfer_timing: computeSplitTransferTiming({
+        pathIds,
+        lookup: headwayLookup,
+        getStationMeta,
+        resolveEdgeLine,
+      }),
       score,
     });
   }
 
-  function dfs(currentIdx: number, pathIds: string[], accFare: number, prevGoalFare: number) {
+  function dfs(
+    currentIdx: number,
+    pathIds: string[],
+    accFare: number,
+    prevGoalFare: number,
+    prevFromOpKm: number,
+    prevGoalOpKm: number
+  ) {
     if (pathIds.length >= 2) {
       evaluatePath([...pathIds, to]);
     }
@@ -781,36 +1151,87 @@ app.get('/api/split', async (c) => {
 
     for (let nextIdx = currentIdx + 1; nextIdx < prunedVia.length; nextIdx++) {
       const nextNode = prunedVia[nextIdx];
-      if (nextNode.toFare >= prevGoalFare) continue;
+      const nextFromKm = nextNode.fromOpKm ?? 0;
+      const nextGoalKm = nextNode.toOpKm ?? 0;
+      if (!allowBacktrack) {
+        if (nextNode.toFare >= prevGoalFare) continue;
+        if (nextGoalKm >= prevGoalOpKm || nextFromKm <= prevFromOpKm) continue;
+      } else {
+        if (nextNode.toFare > prevGoalFare) continue;
+      }
       const edge = resolveLeg(pathIds[pathIds.length - 1], nextNode.id);
       if (!edge) continue;
       if (suicaOnly && !edge.suica.ok) continue;
       if (accFare + edge.ic_fare + nextNode.toFare > directFare + maxExtra) continue;
 
       pathIds.push(nextNode.id);
-      dfs(nextIdx, pathIds, accFare + edge.ic_fare, nextNode.toFare);
+      dfs(nextIdx, pathIds, accFare + edge.ic_fare, nextNode.toFare, nextFromKm, nextGoalKm);
       pathIds.pop();
     }
   }
 
-  dfs(-1, [from], 0, directFare);
+  dfs(-1, [from], 0, directFare, 0, directOpKm);
 
-  candidates.sort((a, b) => b.score - a.score || a.total_split_fare - b.total_split_fare);
+  // 往復オプション有効時：同一区間往復を組み込んだ乗車回数稼ぎ候補を追加生成
+  if (allowBacktrack && maxStops >= 2) {
+    for (const pId of startRoundTripPivots) {
+      evaluatePath([from, pId, from, to]);
+    }
+    for (const qId of goalRoundTripPivots) {
+      evaluatePath([from, to, qId, to]);
+    }
+    if (maxStops >= 3 && startRoundTripPivots.length > 0) {
+      const singleStopSeed = prunedVia
+        .filter((v) => v.fromFare + v.toFare < directFare + maxExtra)
+        .slice(0, 4);
+      for (const pId of startRoundTripPivots.slice(0, 3)) {
+        for (const mid of singleStopSeed) {
+          if (mid.id === pId) continue;
+          evaluatePath([from, pId, from, mid.id, to]);
+        }
+      }
+    }
+  }
+
+  const topCandidates = selectDiverseTopCandidates(candidates, 60);
+  const segCache = new Map<string, ReturnType<typeof getSuicaSegmentsForPair>>();
+  const getCachedSegments = (a: string, b: string) => {
+    const k = a + '>' + b;
+    if (segCache.has(k)) return segCache.get(k);
+    const segs = getSuicaSegmentsForPair(a, b);
+    segCache.set(k, segs);
+    return segs;
+  };
+  for (const cand of topCandidates) {
+    if (cand.all_suica_ok) continue;
+    cand.legs = cand.legs.map((leg) => {
+      if (leg.suica.ok) return leg;
+      const segs = getCachedSegments(leg.from_station_id, leg.to_station_id);
+      return segs && segs.length > 0
+        ? { ...leg, suica: { ...leg.suica, segments: segs } }
+        : leg;
+    });
+  }
+  const directSuicaOut = !directRow.suica.ok
+    ? { ...directRow.suica, segments: getCachedSegments(from, to) }
+    : directRow.suica;
 
   return c.json({
     from,
     to,
     directFare,
+    directOperatingKm: Math.round(directOpKm * 10) / 10,
     directVerified: directRow.is_verified,
     directVerifiedAt: directRow.verified_at,
     directDiscrepancyReports: directRow.discrepancy_reports,
-    directSuica: directRow.suica,
+    directSuica: directSuicaOut,
     suicaOnly,
+    allowBacktrack,
     fareRevision: directRow.fare_revision,
     targetFares: Array.from(targetSet),
     maxStops,
     maxExtra,
-    candidates: candidates.slice(0, 30),
+    candidates: topCandidates,
   });
 });
 
