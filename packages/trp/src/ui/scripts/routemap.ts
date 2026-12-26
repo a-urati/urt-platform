@@ -380,6 +380,11 @@ export const ROUTEMAP_SCRIPT = `
 
       bar.classList.remove('hidden');
       bar.classList.toggle('undo-only', !pending && Boolean(prevOrigin));
+      bar.classList.toggle('has-sign', Boolean(pending));
+      const pendingLineColor = (pending && typeof getLineColor === 'function')
+        ? getLineColor(pending.lineName || currentLineName || '')
+        : '#0b6e4f';
+      bar.style.setProperty('--rm-selected-color', pendingLineColor);
       bar.innerHTML = '';
 
       const infoEl = document.createElement('div');
@@ -415,7 +420,22 @@ export const ROUTEMAP_SCRIPT = `
         const matchBadgeHtml = (overlayFare != null && pending.fare != null && Number(pending.fare) === Number(overlayFare))
           ? '<span class="badge badge-hit">🎯 目標運賃</span>'
           : '';
-        infoEl.innerHTML = '<span>📍 ' + escapeHtml(pending.name) + '</span>' + fareChipHtml + matchBadgeHtml;
+        const pendingSignHtml = typeof renderStationSignMiniHtml === 'function'
+          ? renderStationSignMiniHtml({
+              stationId: pending.id || '',
+              stationName: pending.name,
+              lineName: pending.lineName || currentLineName || '',
+              lineColor: pendingLineColor,
+              role: 'via',
+              showLineLabel: true
+            })
+          : '<span>📍 ' + escapeHtml(pending.name) + '</span>';
+        infoEl.innerHTML =
+          pendingSignHtml +
+          '<div class="routemap-action-station-meta">' +
+            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">' + fareChipHtml + matchBadgeHtml + '</div>' +
+            '<span class="routemap-action-hint">駅名標タップで駅情報・駅ナカ飲食を開く</span>' +
+          '</div>';
 
         const splitBtn = document.createElement('button');
         splitBtn.type = 'button';
@@ -504,7 +524,7 @@ export const ROUTEMAP_SCRIPT = `
         const hopBtn = document.createElement('button');
         hopBtn.type = 'button';
         hopBtn.className = 'rm-act-btn';
-        hopBtn.textContent = '🧭 ここで下車→次を手繰る';
+        hopBtn.textContent = (typeof JourneyState !== 'undefined' && typeof JourneyState.editingLegIndex === 'number') ? '✎ この駅に変更' : ((typeof JourneyState !== 'undefined' && Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0) ? '🧭 行程に追加' : '🧭 行程開始');
         hopBtn.addEventListener('click', async () => {
           if (typeof appendJourneyHop === 'function') {
             await appendJourneyHop(pending.id || '', pending.name, {

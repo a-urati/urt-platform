@@ -565,12 +565,21 @@ export const SEARCH_RESULTS_SCRIPT = `
           ' data-line-name="' + escapeHtml(groupLineName) + '"' +
           ' data-station-role="reachable"' +
           ' title="' + escapeHtml(stName) + 'の駅情報・駅ナカ飲食・必須途中下車を開く">駅情報</button>';
-        const hopBtn = '<button type="button" class="ekimei-hop-btn js-journey-hop"' +
+        const isJourneyEditing = typeof JourneyState !== 'undefined' && typeof JourneyState.editingLegIndex === 'number';
+        const hasJourneyLegs = typeof JourneyState !== 'undefined' && Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0;
+        const hopBtnLabel = isJourneyEditing
+          ? '✎ この駅に変更'
+          : (hasJourneyLegs ? '🧭 行程に追加' : '🧭 行程開始');
+        const hopBtnCls = 'ekimei-hop-btn js-journey-hop' + (isJourneyEditing ? ' is-edit' : '');
+        const hopBtnTitle = isJourneyEditing
+          ? (stName + 'をこの区間の新しい下車駅に変更する')
+          : (stName + 'で途中下車して手繰り行程ビルダーへ追加する');
+        const hopBtn = '<button type="button" class="' + hopBtnCls + '"' +
           ' data-station-id="' + escapeHtml(s.station_id) + '"' +
           ' data-station-name="' + escapeHtml(stName) + '"' +
           ' data-fare="' + escapeHtml(String(AppState.lastReachableFare || '')) + '"' +
           ' data-line-name="' + escapeHtml(groupLineName) + '"' +
-          ' title="' + escapeHtml(stName) + 'で下車して次の区間を手繰る">＋次へ</button>';
+          ' title="' + escapeHtml(hopBtnTitle) + '">' + hopBtnLabel + '</button>';
         const catText = formatCategoryLabel(s.fare_category);
         const verifiedDateNote = s.verified_at ? ' / 確認日: ' + String(s.verified_at).slice(0, 10) : '';
 
@@ -748,12 +757,50 @@ export const SEARCH_RESULTS_SCRIPT = `
       }
 
       const rawHeaderEsc = escapeHtml(AppState.lastReachableHeader);
+      const availFares = Array.isArray(AppState.loadedReachableFares)
+        ? AppState.loadedReachableFares
+            .filter((r) => r && Number(r.ic_fare) > 0 && Number(r.station_count || 0) > 0)
+            .slice()
+            .sort((a, b) => Number(a.ic_fare) - Number(b.ic_fare))
+        : [];
+      const curFareNum = Number(AppState.lastReachableFare);
+      const curFareIdx = availFares.findIndex((r) => Number(r.ic_fare) === curFareNum);
+      const pinnedFareSet = new Set(typeof PinnedFaresFav !== 'undefined' && typeof PinnedFaresFav.getRawItems === 'function'
+        ? PinnedFaresFav.getRawItems().map(Number)
+        : []);
+      const journeyTargetFareNum = typeof JourneyState !== 'undefined' && JourneyState.targetFare != null
+        ? Number(JourneyState.targetFare)
+        : null;
+
+      let fareControlHtml = '<span class="result-fare-pill">IC ' + escapeHtml(String(AppState.lastReachableFare)) + '円</span>';
+      if (AppState.lastReachableFare != null && availFares.length >= 1) {
+        const optsHtml = availFares.map((r) => {
+          const f = Number(r.ic_fare);
+          const cnt = Number(r.station_count || 0);
+          const marks = (journeyTargetFareNum === f ? '🧭' : '') + (pinnedFareSet.has(f) ? '★' : '');
+          const label = (marks ? marks + ' ' : '') + 'IC ' + f + '円（' + cnt + '駅）';
+          return '<option value="' + f + '"' + (f === curFareNum ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+        }).join('');
+        fareControlHtml =
+          '<span class="result-fare-inline-ctl">' +
+            '<button type="button" class="result-fare-step-btn" data-reachable-fare-step="-1"' + (curFareIdx <= 0 ? ' disabled' : '') + ' title="一つ安いIC運賃へ">◀</button>' +
+            '<select id="reachable-inline-fare-select" class="result-fare-select" aria-label="表示するIC運賃を変更">' + optsHtml + '</select>' +
+            '<button type="button" class="result-fare-step-btn" data-reachable-fare-step="1"' + (curFareIdx < 0 || curFareIdx >= availFares.length - 1 ? ' disabled' : '') + ' title="一つ高いIC運賃へ">▶</button>' +
+          '</span>';
+      }
+
       const headerHtml = AppState.lastReachableFare != null
         ? rawHeaderEsc.replace(
             'IC ' + escapeHtml(String(AppState.lastReachableFare)) + '円',
-            '<span class="result-fare-pill">IC ' + escapeHtml(String(AppState.lastReachableFare)) + '円</span>'
+            fareControlHtml
           )
         : rawHeaderEsc;
+
+      const fareOriginBannerHtml = (typeof JourneyState !== 'undefined' && JourneyState.fareSourceNote)
+        ? '<div class="reachable-fare-origin-banner' + (JourneyState.fareSourceIsWarn ? ' is-warn' : '') + '">' +
+            '<span>' + escapeHtml(JourneyState.fareSourceNote) + '</span>' +
+          '</div>'
+        : '';
 
       const reachSortHtml = SortableUI.renderSortSelectHtml(ReachableResultsSort, { ariaLabel: '到達駅の並び順' });
       const slideCls = reachableFilterSlideDir > 0
@@ -766,6 +813,7 @@ export const SEARCH_RESULTS_SCRIPT = `
           '<h3>' + headerHtml + '</h3>' +
           '<div class="reachable-head-controls">' + reachSortHtml + suicaFilterHtml + '</div>' +
         '</div>' +
+        fareOriginBannerHtml +
         noticeHtml +
         filterHtml +
         filterNavHtml +
@@ -774,6 +822,37 @@ export const SEARCH_RESULTS_SCRIPT = `
       bindReachableSwipe(box);
       SortableUI.bindSortSelect(box, ReachableResultsSort);
       updateSelectedFareBanner();
+
+      const applyInlineReachableFare = async (nextFare) => {
+        const fNum = Number(nextFare);
+        if (!Number.isFinite(fNum) || fNum <= 0) return;
+        AppState.selectedReachableFare = fNum;
+        AppState.routeFareOverlayEnabled = true;
+        AppState.routeFareOverlayFare = fNum;
+        if (typeof JourneyState !== 'undefined') {
+          JourneyState.fareSourceNote = '料金一覧から IC ' + fNum + '円 を選択中';
+          JourneyState.fareSourceIsWarn = false;
+        }
+        if (typeof renderReachableFareChips === 'function') renderReachableFareChips();
+        if (typeof renderRouteMap === 'function') renderRouteMap(false);
+        await runReachableSearch(fNum);
+      };
+
+      const inlineFareSelect = document.getElementById('reachable-inline-fare-select');
+      if (inlineFareSelect) {
+        inlineFareSelect.addEventListener('change', () => {
+          applyInlineReachableFare(inlineFareSelect.value);
+        });
+      }
+      box.querySelectorAll('[data-reachable-fare-step]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const delta = Number(btn.getAttribute('data-reachable-fare-step')) || 0;
+          const nextIdx = curFareIdx + delta;
+          if (nextIdx >= 0 && nextIdx < availFares.length) {
+            applyInlineReachableFare(availFares[nextIdx].ic_fare);
+          }
+        });
+      });
 
       box.querySelectorAll('[data-reachable-line-step]').forEach((el) => {
         el.addEventListener('click', () => {

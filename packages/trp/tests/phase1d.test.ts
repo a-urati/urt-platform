@@ -123,7 +123,7 @@ describe('Phase 1D 回帰テスト（マイプラン3×3保存枠管理・1区�
     const { sandbox } = createJourneySandbox();
     const appendHop = sandbox.appendJourneyHop as (id: string, name: string, opts?: Record<string, unknown>) => Promise<boolean>;
     const popHop = sandbox.popJourneyHop as () => Promise<void>;
-    const saveJourney = sandbox.saveCurrentJourneyAsPlan as () => { ok: boolean; action?: string };
+    const saveJourney = sandbox.saveCurrentJourneyAsPlan as () => Promise<{ ok: boolean; action?: string }>;
     const summarize = sandbox.summarizeLegsStats as (legs: unknown[]) => {
       totalFare: number;
       stopCount: number;
@@ -148,7 +148,7 @@ describe('Phase 1D 回帰テスト（マイプラン3×3保存枠管理・1区�
     assert.equal(stats.dominantFare, 209);
     assert.equal(stats.dominantCount, 2);
 
-    const saved = saveJourney();
+    const saved = await saveJourney();
     assert.equal(saved.ok, true);
     assert.equal(saved.action, 'saved');
 

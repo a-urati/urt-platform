@@ -28,7 +28,6 @@ export const APP_BODY_HTML = `
     </div>
 
     <section id="saved-plans-shell" class="saved-plans-shell" aria-label="保存済みマイプラン"></section>
-    <section id="journey-builder-bar" class="card journey-builder-bar hidden" aria-label="手繰り行程ビルダー"></section>
 
     <section id="panel-reachable" class="card">
       <div class="field">
@@ -204,6 +203,7 @@ export const APP_BODY_HTML = `
       </div>
     </section>
 
+    <section id="journey-builder-bar" class="card journey-builder-bar hidden" aria-label="手繰り行程ビルダー"></section>
     <section id="results" class="card hidden"></section>
   </main>
   <footer>

@@ -1118,7 +1118,11 @@ export const FARES_SCRIPT = `
       note.appendChild(closeBtn);
     }
 
-    async function syncReachableFares(forceReload) {
+    async function syncReachableFares(forceReload, opts) {
+      const optObj = opts || {};
+      const rawOptPref = optObj.preferredFare != null ? Number(optObj.preferredFare) : null;
+      const optPreferredFare = (rawOptPref != null && Number.isInteger(rawOptPref) && rawOptPref > 0) ? rawOptPref : null;
+      const optPreferredLabel = optObj.preferredFareLabel ? String(optObj.preferredFareLabel) : '';
       const rawInput = document.getElementById('r-from').value;
       const hint = document.getElementById('r-fares-hint');
       const container = document.getElementById('r-fare-chips');
@@ -1175,9 +1179,11 @@ export const FARES_SCRIPT = `
         ? AppState.selectedReachableFare
         : AppState.lastReachableFare;
       const prevFareNum = Number(rawPrevFare);
-      const prevSelectedFare = (rawPrevFare != null && Number.isInteger(prevFareNum) && prevFareNum > 0)
-        ? prevFareNum
-        : null;
+      const prevSelectedFare = optPreferredFare != null
+        ? optPreferredFare
+        : ((rawPrevFare != null && Number.isInteger(prevFareNum) && prevFareNum > 0)
+            ? prevFareNum
+            : null);
 
       clearReachableFallbackNotice();
       AppState.loadedReachableStationId = station.id;
@@ -1220,17 +1226,27 @@ export const FARES_SCRIPT = `
         bindFallbackNoticeAutoDismiss(container);
         renderReachableFareChips();
         if (prevSelectedFare != null && !hasPrevFare) {
-          const reasonLabel = firstPinnedHit != null ? '狙い目運賃' : '最安';
-          showReachableFallbackNotice(
-            hint,
-            '※ ' + station.name + 'から IC ' + prevSelectedFare + '円の該当駅がないため、' + reasonLabel + 'の IC ' + initialFare + '円に切り替えました',
-            initialFare
-          );
+          const reasonLabel = firstPinnedHit != null ? '狙い目運賃' : '最安運賃';
+          const fallbackMsg = '※ ' + station.name + 'から IC ' + prevSelectedFare + '円の該当駅がないため、' + reasonLabel + 'の IC ' + initialFare + '円に切り替えました';
+          showReachableFallbackNotice(hint, fallbackMsg, initialFare);
+          if (typeof JourneyState !== 'undefined' && !optPreferredLabel) {
+            JourneyState.fareSourceNote = '⚠ ' + station.name + 'から IC ' + prevSelectedFare + '円の該当駅がないため、' + reasonLabel + '（IC ' + initialFare + '円）に自動切替しました';
+            JourneyState.fareSourceIsWarn = true;
+          }
         } else {
           clearReachableFallbackNotice();
+          if (typeof JourneyState !== 'undefined' && !optPreferredLabel) {
+            JourneyState.fareSourceNote = '';
+            JourneyState.fareSourceIsWarn = false;
+          }
         }
         renderRouteMap(true);
         await runReachableSearch(initialFare);
+        return {
+          chosenFare: initialFare,
+          matchedPreferred: Boolean(prevSelectedFare != null && hasPrevFare),
+          fallbackReason: firstPinnedHit != null ? '狙い目運賃' : '最安運賃'
+        };
       } catch (err) {
         if (seq !== AppState.reachableSeq) return;
         AppState.loadedReachableStationId = '';
