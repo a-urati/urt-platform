@@ -823,7 +823,14 @@ app.get('/api/split', async (c) => {
 
   // 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:SPLIT_EXTRA_AND_STOPS]
   // APIは最大3回途中下車・許容上乗せ+500円まで対応済（UI上限は RankingUnlockPolicy で管理）。
-  const maxStops = parseClampedInt(c.req.query('maxStops'), 2, 1, 3);
+  const rawMustStopIds = (c.req.query('mustStopIds') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => Boolean(s) && s !== from && s !== to && hasStation(s));
+  const mustStopIds = Array.from(new Set(rawMustStopIds)).slice(0, 3);
+  const mustStopSet = new Set<string>(mustStopIds);
+  const requestedMaxStops = parseClampedInt(c.req.query('maxStops'), 2, 1, 3);
+  const maxStops = Math.max(requestedMaxStops, mustStopIds.length);
   const maxExtra = parseClampedInt(c.req.query('maxExtra'), 100, 0, 500);
   // 【休眠パラメータメモ】[FUTURE_RANKING_HOOK:SPLIT_MODE_SWITCH] バックエンドは 'recovery'（狙い目・ゾロ目優先）と 'saving'（実質節約額優先）の
   // 2モードに対応済みだが、現行UIからは 'recovery' 固定送信＋フロント側ソートで並び替えている。
@@ -874,7 +881,10 @@ app.get('/api/split', async (c) => {
   }
 
   const directOpKm = directRow.suica.operating_km;
-  const maxNormalTotalOpKm = directOpKm * 1.15 + 3.0;
+  const maxNormalTotalOpKm =
+    mustStopSet.size > 0
+      ? Math.max(directOpKm * 1.15 + 3.0, directOpKm * 1.6 + 15.0)
+      : directOpKm * 1.15 + 3.0;
   const maxBacktrackTotalOpKm = directOpKm * 3.0 + 30.0;
 
   const viaStations: ViaStationCandidate[] = [];
@@ -882,15 +892,18 @@ app.get('/api/split', async (c) => {
     if (sid === from || sid === to) continue;
     const rGoal = fareToGoal.get(sid);
     if (!rGoal) continue;
-    if (rStart.ic_fare + rGoal.ic_fare > directFare + maxExtra) continue;
+    const isMustStop = mustStopSet.has(sid);
+    if (!isMustStop && rStart.ic_fare + rGoal.ic_fare > directFare + maxExtra) continue;
     const fromOpKm = rStart.suica.operating_km;
     const toOpKm = rGoal.suica.operating_km;
-    if (!allowBacktrack) {
-      if (rStart.ic_fare > directFare || rGoal.ic_fare > directFare) continue;
-      if (fromOpKm >= directOpKm || toOpKm >= directOpKm) continue;
-      if (fromOpKm + toOpKm > maxNormalTotalOpKm) continue;
-    } else {
-      if (fromOpKm + toOpKm > maxBacktrackTotalOpKm) continue;
+    if (!isMustStop) {
+      if (!allowBacktrack) {
+        if (rStart.ic_fare > directFare || rGoal.ic_fare > directFare) continue;
+        if (fromOpKm >= directOpKm || toOpKm >= directOpKm) continue;
+        if (fromOpKm + toOpKm > maxNormalTotalOpKm) continue;
+      } else {
+        if (fromOpKm + toOpKm > maxBacktrackTotalOpKm) continue;
+      }
     }
     viaStations.push({
       id: sid,
@@ -910,6 +923,7 @@ app.get('/api/split', async (c) => {
     targetSet,
     suicaOnly,
     limit: 48,
+    pinnedIds: mustStopSet.size > 0 ? mustStopSet : undefined,
   });
 
   // 往復オプション有効時：発駅／着駅近傍の乗車回数稼ぎ用折り返し候補を抽出
@@ -1039,6 +1053,19 @@ app.get('/api/split', async (c) => {
     const pathKey = pathIds.join('>');
     if (seenPathKeys.has(pathKey)) return;
     seenPathKeys.add(pathKey);
+
+    if (mustStopSet.size > 0) {
+      for (const mId of mustStopSet) {
+        let found = false;
+        for (let i = 1; i < pathIds.length - 1; i++) {
+          if (pathIds[i] === mId) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) return;
+      }
+    }
 
     const legs: LegDetail[] = [];
     let totalFare = 0;
@@ -1214,19 +1241,31 @@ app.get('/api/split', async (c) => {
     if (pathIds.length >= 2) {
       evaluatePath([...pathIds, to]);
     }
-    if (pathIds.length - 1 >= maxStops) return;
+    const usedStops = pathIds.length - 1;
+    if (usedStops >= maxStops) return;
+    if (mustStopSet.size > 0) {
+      let remainingMust = 0;
+      for (const mId of mustStopSet) {
+        if (!pathIds.includes(mId)) remainingMust += 1;
+      }
+      if (remainingMust > maxStops - usedStops) return;
+    }
 
+    const prevId = pathIds[pathIds.length - 1];
     for (let nextIdx = currentIdx + 1; nextIdx < prunedVia.length; nextIdx++) {
       const nextNode = prunedVia[nextIdx];
       const nextFromKm = nextNode.fromOpKm ?? 0;
       const nextGoalKm = nextNode.toOpKm ?? 0;
-      if (!allowBacktrack) {
-        if (nextNode.toFare > prevGoalFare) continue;
-        if (nextGoalKm >= prevGoalOpKm || nextFromKm <= prevFromOpKm) continue;
-      } else {
-        if (nextNode.toFare > prevGoalFare) continue;
+      const involvesMustStop = mustStopSet.has(nextNode.id) || mustStopSet.has(prevId);
+      if (!involvesMustStop) {
+        if (!allowBacktrack) {
+          if (nextNode.toFare > prevGoalFare) continue;
+          if (nextGoalKm >= prevGoalOpKm || nextFromKm <= prevFromOpKm) continue;
+        } else {
+          if (nextNode.toFare > prevGoalFare) continue;
+        }
       }
-      const edge = resolveLeg(pathIds[pathIds.length - 1], nextNode.id);
+      const edge = resolveLeg(prevId, nextNode.id);
       if (!edge) continue;
       if (suicaOnly && !edge.suica.ok) continue;
       if (accFare + edge.ic_fare + nextNode.toFare > directFare + maxExtra) continue;
@@ -1238,6 +1277,24 @@ app.get('/api/split', async (c) => {
   }
 
   dfs(-1, [from], 0, directFare, 0, directOpKm);
+
+  // 必須途中下車駅の順不同保証：必須駅のみの全順列（最大3!=6通り）を直接評価
+  if (mustStopIds.length >= 1) {
+    const permuteMustStops = (items: string[]): string[][] => {
+      if (items.length <= 1) return [items];
+      const out: string[][] = [];
+      for (let i = 0; i < items.length; i++) {
+        const rest = items.filter((_, idx) => idx !== i);
+        for (const p of permuteMustStops(rest)) {
+          out.push([items[i], ...p]);
+        }
+      }
+      return out;
+    };
+    for (const perm of permuteMustStops(mustStopIds)) {
+      evaluatePath([from, ...perm, to]);
+    }
+  }
 
   // 往復オプション有効時：同一区間往復を組み込んだ乗車回数稼ぎ候補を追加生成
   if (allowBacktrack && maxStops >= 2) {
@@ -1296,6 +1353,7 @@ app.get('/api/split', async (c) => {
     allowBacktrack,
     fareRevision: directRow.fare_revision,
     targetFares: Array.from(targetSet),
+    mustStopIds,
     maxStops,
     maxExtra,
     candidates: topCandidates,

@@ -644,6 +644,11 @@ export const ROUTEMAP_SCRIPT = `
       const selectedToNorm = AppState.currentTab === 'split'
         ? normalizeStationKey(document.getElementById('s-to').value)
         : '';
+      const selectedViaNormSet = new Set(
+        AppState.currentTab === 'split' && Array.isArray(AppState.splitMustStops)
+          ? AppState.splitMustStops.map((x) => normalizeStationKey(x.name))
+          : []
+      );
       const fromEntry = selectedFromNorm ? StationRegistry.byNormName.get(selectedFromNorm) : null;
       if (fromEntry && AppState.routeFareStationId !== fromEntry.id) {
         ensureRouteFareOverlay(fromEntry);
@@ -1394,6 +1399,7 @@ export const ROUTEMAP_SCRIPT = `
         let cls = 'st-stop';
         if (stNorm === selectedFromNorm) cls += ' selected-from';
         if (stNorm === selectedToNorm) cls += ' selected-to';
+        if (selectedViaNormSet.has(stNorm)) cls += ' selected-via';
         const pendingNorm = (AppState.currentTab === 'reachable' && AppState.routeMapPendingStation)
           ? normalizeStationKey(AppState.routeMapPendingStation.name)
           : '';
@@ -1527,6 +1533,24 @@ export const ROUTEMAP_SCRIPT = `
             await syncSplitFares(true);
             if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
             if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+          } else if (AppState.splitPickTarget === 'via') {
+            AppState.routeMapPendingStation = null;
+            if (typeof hasResolvedSplitOrigin === 'function' && !hasResolvedSplitOrigin()) {
+              document.getElementById('s-from').value = stName;
+              if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
+              if (typeof syncAllAcControls === 'function') syncAllAcControls();
+              renderRouteMap(false);
+              await syncSplitFares(true);
+              if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+              if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+            } else if (pickedId) {
+              const already = Array.isArray(AppState.splitMustStops) && AppState.splitMustStops.some((x) => x.id === pickedId);
+              if (already && typeof removeSplitMustStopStation === 'function') {
+                removeSplitMustStopStation(pickedId);
+              } else if (typeof addSplitMustStopStation === 'function') {
+                addSplitMustStopStation({ id: pickedId, name: stName });
+              }
+            }
           } else {
             AppState.routeMapPendingStation = null;
             if (typeof hasResolvedSplitOrigin === 'function' && !hasResolvedSplitOrigin()) {
@@ -1540,6 +1564,7 @@ export const ROUTEMAP_SCRIPT = `
             } else {
               document.getElementById('s-to').value = stName;
               if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, false);
+              if (typeof sanitizeSplitMustStopsAgainstEndpoints === 'function') sanitizeSplitMustStopsAgainstEndpoints();
               if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
               if (typeof syncAllAcControls === 'function') syncAllAcControls();
               renderRouteMap(false);

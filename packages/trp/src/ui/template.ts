@@ -86,6 +86,22 @@ export const APP_BODY_HTML = `
         </div>
         <div class="kana-picker hidden" id="kp-s-to"></div>
       </div>
+      <div class="field" id="s-must-stops-field">
+        <div class="split-field-head">
+          <label for="s-must-stop-input" id="s-must-stop-label">必ず途中下車する駅（任意・最大3駅・順不同）</label>
+          <span class="split-must-stop-count" id="s-must-stop-count">0 / 3駅</span>
+        </div>
+        <div class="row">
+          <div class="input-wrap">
+            <input id="s-must-stop-input" autocomplete="off" placeholder="例: 品川 / 大宮 / 中野（追加して複数指定可）" />
+            <div class="ac-dropdown hidden" id="ac-s-must-stop"></div>
+          </div>
+          <button class="btn btn-sub btn-kana" id="btn-s-must-stop-kana" type="button" aria-expanded="false" aria-controls="kp-s-must-stop">50音</button>
+        </div>
+        <div class="kana-picker hidden" id="kp-s-must-stop"></div>
+        <div class="split-must-stop-chips hidden" id="s-must-stop-chips" role="list" aria-label="指定中の必須途中下車駅"></div>
+        <div class="chips-hint hidden" id="s-must-stop-notice" role="status" aria-live="polite"></div>
+      </div>
       <div class="field">
         <label>回収したいIC運賃（複数タップ可・未選択なら同一運賃/節約を自動探索）</label>
         <div class="chips-hint" id="s-target-hint">※出発駅を選ぶと、利用可能なIC運賃チップが表示されます（直接入力も可）</div>
@@ -139,6 +155,7 @@ export const APP_BODY_HTML = `
           <div class="target-toggle hidden" id="routemap-split-target">
             <button type="button" class="active" data-target="from">出発駅にセット</button>
             <button type="button" data-target="to">到着駅にセット</button>
+            <button type="button" data-target="via">途中下車に追加</button>
           </div>
         </div>
       </div>

@@ -199,6 +199,9 @@ export const CORE_SCRIPT = `
       getMaxPinnedFares: () => 0,         // 狙い目運賃の上限（0=無制限。将来: 基本枠＋拡張枠）
       getMaxSplitStops: () => 3,          // 分割途中下車の最大回数（将来: 3回/4分割の開放枠候補）
       getMaxSplitExtra: () => 500,        // UI上の許容上乗せ上限（API上限500円に同期済。将来: ランク別開放枠候補）
+      getMaxSplitMustStops: () => 3,      // 必須途中下車駅の上限（現行3駅。将来: 手繰りプランナー・貢献ランク連携枠）
+      getMaxSavedSplitRoutes: () => 3,    // 保存できる発着ルート（発駅→着駅）の上限（初期3区間。将来: ランクアップで段階解放）
+      getMaxPlansPerSplitRoute: () => 3,  // 1発着ルートあたり保存できる分割下車プラン案の上限（初期3案。将来: ランクアップで段階解放）
       canUseSplitModeSwitch: () => false, // バックエンド休眠パラメータ mode='saving'|'recovery' 切替
       canUseAuditMissionBoard: () => false // 休眠API /api/fares/audit 接続用
     };
@@ -289,6 +292,7 @@ export const CORE_SCRIPT = `
       selectedTargetFares: new Set(),
       maxStops: 2,
       maxExtra: 100,
+      splitMustStops: [],
       pinnedFares: [],
       savedNearLines: [],
       showZeroFares: loadShowZeroFares(),

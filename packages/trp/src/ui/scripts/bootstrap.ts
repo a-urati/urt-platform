@@ -101,7 +101,151 @@ export const BOOTSTRAP_SCRIPT = `
       });
     }
 
-    bindSegmentGroup('seg-stops', (val) => { AppState.maxStops = val; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
+    function getMaxSplitMustStopsLimit() {
+      return (typeof RankingUnlockPolicy !== 'undefined' && typeof RankingUnlockPolicy.getMaxSplitMustStops === 'function')
+        ? RankingUnlockPolicy.getMaxSplitMustStops()
+        : 3;
+    }
+
+    function setSplitMaxStopsUi(val) {
+      const nextVal = Math.max(1, Math.min(3, Number(val) || 2));
+      AppState.maxStops = nextVal;
+      document.querySelectorAll('#seg-stops .seg-btn').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.val) === nextVal);
+      });
+    }
+
+    let splitMustStopNoticeTimer = null;
+    function showSplitMustStopNotice(msg) {
+      const el = document.getElementById('s-must-stop-notice');
+      if (!el) return;
+      if (splitMustStopNoticeTimer) clearTimeout(splitMustStopNoticeTimer);
+      if (!msg) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      splitMustStopNoticeTimer = setTimeout(() => {
+        splitMustStopNoticeTimer = null;
+        el.textContent = '';
+        el.classList.add('hidden');
+      }, 3600);
+    }
+
+    function renderSplitMustStopChips() {
+      const box = document.getElementById('s-must-stop-chips');
+      const cntEl = document.getElementById('s-must-stop-count');
+      const limit = getMaxSplitMustStopsLimit();
+      const list = Array.isArray(AppState.splitMustStops) ? AppState.splitMustStops : [];
+      if (cntEl) cntEl.textContent = list.length + ' / ' + limit + '駅';
+      if (!box) return;
+      if (list.length === 0) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = list.map((st) => {
+        const dotColor = typeof getPrimaryLineColor === 'function' ? getPrimaryLineColor({ station_id: st.id }) : '#0b6e4f';
+        return '<span class="split-must-stop-chip" role="listitem" data-must-stop-id="' + escapeHtml(st.id) + '">' +
+          '<span class="line-dot" style="background:' + dotColor + ';"></span>' +
+          '<span>' + escapeHtml(st.name) + '</span>' +
+          '<button type="button" class="split-must-stop-remove" data-remove-must-stop="' + escapeHtml(st.id) + '" aria-label="' + escapeHtml(st.name) + 'を解除" title="解除">×</button>' +
+        '</span>';
+      }).join('');
+      box.querySelectorAll('[data-remove-must-stop]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          removeSplitMustStopStation(btn.getAttribute('data-remove-must-stop'));
+        });
+      });
+    }
+
+    function sanitizeSplitMustStopsAgainstEndpoints() {
+      if (!Array.isArray(AppState.splitMustStops) || AppState.splitMustStops.length === 0) return;
+      const fromEl = document.getElementById('s-from');
+      const toEl = document.getElementById('s-to');
+      const fromSt = fromEl ? findStationByInputValue(fromEl.value) : null;
+      const toSt = toEl ? findStationByInputValue(toEl.value) : null;
+      const blockedIds = new Set([fromSt && fromSt.id, toSt && toSt.id].filter(Boolean));
+      const removedNames = [];
+      AppState.splitMustStops = AppState.splitMustStops.filter((st) => {
+        if (blockedIds.has(st.id)) {
+          removedNames.push(st.name);
+          return false;
+        }
+        return true;
+      });
+      if (removedNames.length > 0) {
+        renderSplitMustStopChips();
+        showSplitMustStopNotice('発着駅と重複したため必須途中下車から除外しました: ' + removedNames.join('・'));
+        if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
+      }
+    }
+
+    // 【将来接続ハブ】[FUTURE_STATION_SHEET_HOOK:ADD_MUST_STOP]
+    // フォーム・路線図・駅情報シート・saiji祭事カードなど外部UIからワンタップで必須途中下車駅を追加する共通入口。
+    function addSplitMustStopStation(stationObj, opts) {
+      const st = stationObj && stationObj.id
+        ? (StationRegistry.byId.get(String(stationObj.id)) || { id: String(stationObj.id), name: cleanDisplayStation(stationObj.name || stationObj.station_name || '') })
+        : (stationObj && stationObj.name ? findStationByInputValue(stationObj.name) : null);
+      if (!st || !st.id || !st.name) return false;
+      const fromEl = document.getElementById('s-from');
+      const toEl = document.getElementById('s-to');
+      const fromSt = fromEl ? findStationByInputValue(fromEl.value) : null;
+      const toSt = toEl ? findStationByInputValue(toEl.value) : null;
+      if ((fromSt && fromSt.id === st.id) || (toSt && toSt.id === st.id)) {
+        showSplitMustStopNotice('出発駅・到着駅と同じ駅は必須途中下車に指定できません。');
+        return false;
+      }
+      if (!Array.isArray(AppState.splitMustStops)) AppState.splitMustStops = [];
+      if (AppState.splitMustStops.some((x) => x.id === st.id)) {
+        showSplitMustStopNotice('「' + st.name + '」はすでに指定済みです。');
+        return false;
+      }
+      const limit = getMaxSplitMustStopsLimit();
+      if (AppState.splitMustStops.length >= limit) {
+        showSplitMustStopNotice('必須途中下車駅は最大' + limit + '駅までです。不要な駅の×で解除すると追加できます。');
+        return false;
+      }
+      AppState.splitMustStops.push({ id: st.id, name: st.name });
+      let autoMsg = '';
+      if (AppState.maxStops < AppState.splitMustStops.length) {
+        setSplitMaxStopsUi(AppState.splitMustStops.length);
+        autoMsg = '（途中下車の最大回数を' + AppState.splitMustStops.length + '回に自動調整しました）';
+      }
+      renderSplitMustStopChips();
+      if (autoMsg) showSplitMustStopNotice('「' + st.name + '」を追加しました' + autoMsg);
+      else showSplitMustStopNotice('');
+      if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
+      if (typeof renderRouteMap === 'function') renderRouteMap(false);
+      if (!(opts && opts.skipAutoSearch) && typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+      return true;
+    }
+
+    function removeSplitMustStopStation(stationId, opts) {
+      if (!stationId || !Array.isArray(AppState.splitMustStops)) return false;
+      const before = AppState.splitMustStops.length;
+      AppState.splitMustStops = AppState.splitMustStops.filter((x) => x.id !== String(stationId));
+      if (AppState.splitMustStops.length === before) return false;
+      renderSplitMustStopChips();
+      if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
+      if (typeof renderRouteMap === 'function') renderRouteMap(false);
+      if (!(opts && opts.skipAutoSearch) && typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+      return true;
+    }
+
+    bindSegmentGroup('seg-stops', (val) => {
+      const minReq = Array.isArray(AppState.splitMustStops) ? AppState.splitMustStops.length : 0;
+      if (minReq > val) {
+        setSplitMaxStopsUi(minReq);
+        showSplitMustStopNotice('必須途中下車駅が' + minReq + '駅あるため、最大回数は' + minReq + '回以上に保たれます。');
+        return;
+      }
+      AppState.maxStops = val;
+      if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
+    });
     bindSegmentGroup('seg-extra', (val) => { const cap = (typeof RankingUnlockPolicy !== 'undefined' && typeof RankingUnlockPolicy.getMaxSplitExtra === 'function') ? RankingUnlockPolicy.getMaxSplitExtra() : 500; AppState.maxExtra = Math.max(0, Math.min(val, cap)); if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
     bindSegmentGroup('seg-split-suica', (val) => { AppState.splitSuicaOnly = val === 1; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
     bindSegmentGroup('seg-split-backtrack', (val) => { AppState.splitAllowBacktrack = val === 1; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
@@ -121,8 +265,12 @@ export const BOOTSTRAP_SCRIPT = `
       const sToField = document.getElementById('s-to-field');
       const sToKanaBtn = document.getElementById('btn-s-to-kana');
       const sToHint = document.getElementById('s-to-origin-hint');
+      const sMustField = document.getElementById('s-must-stops-field');
+      const sMustEl = document.getElementById('s-must-stop-input');
+      const sMustKanaBtn = document.getElementById('btn-s-must-stop-kana');
       const swapBtn = document.getElementById('btn-s-swap');
       const toTargetBtn = document.querySelector('#routemap-split-target button[data-target="to"]');
+      const viaTargetBtn = document.querySelector('#routemap-split-target button[data-target="via"]');
       const fromTargetBtn = document.querySelector('#routemap-split-target button[data-target="from"]');
 
       if (sToField) sToField.classList.toggle('is-origin-pending', !ready);
@@ -137,19 +285,36 @@ export const BOOTSTRAP_SCRIPT = `
       if (!ready && typeof syncSplitSearchButtonDirty === 'function') syncSplitSearchButtonDirty(false);
       if (sToKanaBtn) sToKanaBtn.disabled = !ready;
       if (sToHint) sToHint.classList.toggle('hidden', ready);
+      if (sMustField) sMustField.classList.toggle('is-origin-pending', !ready);
+      if (sMustEl) {
+        sMustEl.disabled = !ready;
+        sMustEl.placeholder = ready
+          ? '例: 品川 / 大宮 / 中野（追加して複数指定可）'
+          : '先に出発駅を選択してください';
+      }
+      if (sMustKanaBtn) sMustKanaBtn.disabled = !ready;
       if (toTargetBtn) {
         toTargetBtn.disabled = !ready;
         toTargetBtn.title = ready ? '' : '先に出発駅を選択してください';
+      }
+      if (viaTargetBtn) {
+        viaTargetBtn.disabled = !ready;
+        viaTargetBtn.title = ready ? '' : '先に出発駅を選択してください';
       }
       if (!ready) {
         const sToAc = typeof AutocompleteControllers !== 'undefined' ? AutocompleteControllers.get('s-to') : null;
         if (sToAc && typeof sToAc.close === 'function') sToAc.close();
         const sToKp = typeof KanaPickerControllers !== 'undefined' ? KanaPickerControllers.get('s-to') : null;
         if (sToKp && typeof sToKp.close === 'function') sToKp.close();
+        const sMustAc = typeof AutocompleteControllers !== 'undefined' ? AutocompleteControllers.get('s-must-stop-input') : null;
+        if (sMustAc && typeof sMustAc.close === 'function') sMustAc.close();
+        const sMustKp = typeof KanaPickerControllers !== 'undefined' ? KanaPickerControllers.get('s-must-stop-input') : null;
+        if (sMustKp && typeof sMustKp.close === 'function') sMustKp.close();
       }
-      if (!ready && AppState.splitPickTarget === 'to') {
+      if (!ready && (AppState.splitPickTarget === 'to' || AppState.splitPickTarget === 'via')) {
         AppState.splitPickTarget = 'from';
         if (toTargetBtn) toTargetBtn.classList.remove('active');
+        if (viaTargetBtn) viaTargetBtn.classList.remove('active');
         if (fromTargetBtn) fromTargetBtn.classList.add('active');
       }
       if (swapBtn) {
@@ -203,11 +368,13 @@ export const BOOTSTRAP_SCRIPT = `
     });
 
     const onSplitFromPicked = async (forceReload) => {
+      sanitizeSplitMustStopsAgainstEndpoints();
       await syncSplitFares(forceReload);
       syncSplitOriginGuard();
       if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
     };
     const onSplitToPicked = () => {
+      sanitizeSplitMustStopsAgainstEndpoints();
       const sToEl = document.getElementById('s-to');
       if (sToEl && !sToEl.value.trim()) {
         AppState.lastSplitData = null;
@@ -224,10 +391,23 @@ export const BOOTSTRAP_SCRIPT = `
       syncSplitOriginGuard();
       if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
     };
+    const onSplitMustStopPicked = () => {
+      const inputEl = document.getElementById('s-must-stop-input');
+      if (!inputEl) return;
+      const raw = (inputEl.value || '').trim();
+      if (!raw) return;
+      const st = findStationByInputValue(raw);
+      if (st) {
+        addSplitMustStopStation(st);
+        inputEl.value = '';
+        if (typeof syncAllAcControls === 'function') syncAllAcControls();
+      }
+    };
 
     setupKanaPicker('r-from', 'btn-r-from-kana', 'kp-r-from', syncReachableFares, '.st-stop.selected-from');
     setupKanaPicker('s-from', 'btn-s-from-kana', 'kp-s-from', onSplitFromPicked, '.st-stop.selected-from');
     setupKanaPicker('s-to', 'btn-s-to-kana', 'kp-s-to', onSplitToPicked, '.st-stop.selected-to');
+    setupKanaPicker('s-must-stop-input', 'btn-s-must-stop-kana', 'kp-s-must-stop', onSplitMustStopPicked, '.st-stop.selected-via');
 
     document.getElementById('r-from').addEventListener('input', () => renderFrequentOriginsFor('r-freq-origins', 'r-from', syncReachableFares));
     document.getElementById('s-from').addEventListener('input', () => {
@@ -251,12 +431,14 @@ export const BOOTSTRAP_SCRIPT = `
     setupAutocomplete('r-from', 'ac-r-from', syncReachableFares, '.st-stop.selected-from');
     setupAutocomplete('s-from', 'ac-s-from', onSplitFromPicked, '.st-stop.selected-from');
     setupAutocomplete('s-to', 'ac-s-to', onSplitToPicked, '.st-stop.selected-to');
+    setupAutocomplete('s-must-stop-input', 'ac-s-must-stop', onSplitMustStopPicked, '.st-stop.selected-via');
 
     document.getElementById('btn-r-nearest').addEventListener('click', () => loadNearestStations('r-from', 'r-nearest-chips'));
     document.getElementById('btn-s-nearest').addEventListener('click', () => loadNearestStations('s-from', 's-nearest-chips'));
     document.getElementById('btn-s-search').addEventListener('click', runSplitSearch);
 
 
+    renderSplitMustStopChips();
     syncSplitOriginGuard();
     const nearLineBtn = document.getElementById('btn-routemap-near-line');
     if (nearLineBtn) nearLineBtn.addEventListener('click', switchToNearestRouteLine);

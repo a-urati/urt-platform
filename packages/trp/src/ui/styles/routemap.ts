@@ -342,6 +342,17 @@ export const ROUTEMAP_CSS = `
       color: var(--accent);
       text-decoration: underline;
     }
+    .st-stop.selected-via .st-dot {
+      background: #0b6e4f;
+      border-color: #fff;
+      box-shadow: 0 0 0 2px #0b6e4f;
+    }
+    .st-stop.selected-via .st-label {
+      color: #0b6e4f;
+      font-weight: 800;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+    }
     .st-xfer-dots {
       display: flex;
       gap: 2px;

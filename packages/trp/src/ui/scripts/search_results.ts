@@ -903,17 +903,26 @@ export const SEARCH_RESULTS_SCRIPT = `
       return Array.from(combined).sort((a, b) => a - b).join(',');
     }
 
+    function getCurrentSplitMustStopSignature() {
+      if (!Array.isArray(AppState.splitMustStops) || AppState.splitMustStops.length === 0) return '';
+      return AppState.splitMustStops.map((x) => String(x.id)).sort().join(',');
+    }
+
     function isSplitQueryDirty() {
       const q = AppState.lastSplitQuery;
       if (!q || AppState.lastSearchMode !== 'split') return false;
       const prevTargetsSig = Array.isArray(q.targets)
         ? q.targets.slice().sort((a, b) => a - b).join(',')
         : '';
+      const prevMustSig = Array.isArray(q.mustStopIds)
+        ? q.mustStopIds.slice().sort().join(',')
+        : '';
       return q.maxStops !== AppState.maxStops
         || q.maxExtra !== AppState.maxExtra
         || q.splitSuicaOnly !== Boolean(AppState.splitSuicaOnly)
         || Boolean(q.allowBacktrack) !== Boolean(AppState.splitAllowBacktrack)
-        || prevTargetsSig !== getCurrentSplitTargetSignature();
+        || prevTargetsSig !== getCurrentSplitTargetSignature()
+        || prevMustSig !== getCurrentSplitMustStopSignature();
     }
 
     function syncSplitSearchButtonDirty(isDirty, opts) {
@@ -994,6 +1003,8 @@ export const SEARCH_RESULTS_SCRIPT = `
         maxExtra: AppState.maxExtra,
         splitSuicaOnly: Boolean(AppState.splitSuicaOnly),
         allowBacktrack: Boolean(AppState.splitAllowBacktrack),
+        mustStopIds: Array.isArray(AppState.splitMustStops) ? AppState.splitMustStops.map((x) => x.id) : [],
+        mustStopNames: Array.isArray(AppState.splitMustStops) ? AppState.splitMustStops.map((x) => x.name) : [],
         invalidCustom: []
       };
       const splitDirty = isSplitQueryDirty();
@@ -1011,11 +1022,17 @@ export const SEARCH_RESULTS_SCRIPT = `
       box.classList.remove('hidden');
 
       if (!data.candidates || data.candidates.length === 0) {
-        const extraHint = q.splitSuicaOnly
-          ? '許容上乗せ額を広げるか、Suicaフィルタを「すべて表示」に切り替えると候補が増えます。'
-          : '許容上乗せ額を広げると候補が増えます。';
+        const hasMust = Array.isArray(q.mustStopNames) && q.mustStopNames.length > 0;
+        const mustPrefix = hasMust
+          ? '必須途中下車駅（' + escapeHtml(q.mustStopNames.join('・')) + '）を含む'
+          : '条件に一致する';
+        const extraHint = hasMust
+          ? '許容上乗せ額を広げるか、折り返し・往復を含める設定にすると候補が見つかる場合があります。'
+          : (q.splitSuicaOnly
+              ? '許容上乗せ額を広げるか、Suicaフィルタを「すべて表示」に切り替えると候補が増えます。'
+              : '許容上乗せ額を広げると候補が増えます。');
         box.innerHTML = dirtyBannerHtml + invalidCustomHtml +
-          '<p>条件に一致する分割ルートが見つかりませんでした（' + extraHint + '）。</p>';
+          '<p>' + mustPrefix + '分割ルートが見つかりませんでした（' + extraHint + '）。</p>';
         const rerunBtn = box.querySelector('#btn-split-dirty-rerun');
         if (rerunBtn) rerunBtn.addEventListener('click', runSplitSearch);
         return;
@@ -1034,7 +1051,11 @@ export const SEARCH_RESULTS_SCRIPT = `
         '通し運賃を検定'
       );
       const revLabel = data.fareRevision ? ' / 改定版: ' + escapeHtml(data.fareRevision) : '';
-      const suicaModeLabel = (q.splitSuicaOnly ? ' / Suica可のみ' : '') + (q.allowBacktrack ? ' / 往復含む' : '');
+      const mustStopLabel = (Array.isArray(q.mustStopNames) && q.mustStopNames.length > 0)
+        ? ' / 必須途中下車: ' + escapeHtml(q.mustStopNames.join('・'))
+        : '';
+      const suicaModeLabel = (q.splitSuicaOnly ? ' / Suica可のみ' : '') + (q.allowBacktrack ? ' / 往復含む' : '') + mustStopLabel;
+      const mustStopIdSet = new Set(Array.isArray(q.mustStopIds) ? q.mustStopIds : []);
       const directRouteBarHtml = (data.directSuica && !data.directSuica.ok)
         ? renderSuicaRouteBar(data.directSuica, {
             compact: true,
@@ -1248,7 +1269,8 @@ export const SEARCH_RESULTS_SCRIPT = `
             } else {
               const viaLine = formatLinesLabel({ station_id: leg.to_station_id }, 1);
               const viaColor = getPrimaryLineColor({ station_id: leg.to_station_id });
-              timelineParts.push('<span class="st-via"><span class="line-dot" style="background:' + viaColor + '; margin-right:3px;"></span>' + escapeHtml(leg.to_station_name) + (viaLine ? ' <small>(' + escapeHtml(viaLine) + ')</small>' : '') + '</span>');
+              const isMustVia = mustStopIdSet.has(leg.to_station_id);
+              timelineParts.push('<span class="st-via' + (isMustVia ? ' is-must-stop' : '') + '">' + (isMustVia ? '📍' : '') + '<span class="line-dot" style="background:' + viaColor + '; margin-right:3px;"></span>' + escapeHtml(leg.to_station_name) + (viaLine ? ' <small>(' + escapeHtml(viaLine) + ')</small>' : '') + '</span>');
             }
           });
 
@@ -1499,14 +1521,19 @@ export const SEARCH_RESULTS_SCRIPT = `
           }
         }
 
+        const activeMustStops = (Array.isArray(AppState.splitMustStops) ? AppState.splitMustStops : [])
+          .filter((x) => x && x.id && x.id !== fromSt.id && x.id !== toSt.id);
+        const effectiveMaxStops = Math.max(AppState.maxStops, activeMustStops.length);
         const querySnapshot = {
           fromId: fromSt.id,
           toId: toSt.id,
-          maxStops: AppState.maxStops,
+          maxStops: effectiveMaxStops,
           maxExtra: AppState.maxExtra,
           splitSuicaOnly: Boolean(AppState.splitSuicaOnly),
           allowBacktrack: Boolean(AppState.splitAllowBacktrack),
           targets: Array.from(combinedTargets),
+          mustStopIds: activeMustStops.map((x) => x.id),
+          mustStopNames: activeMustStops.map((x) => x.name),
           invalidCustom
         };
 
@@ -1519,6 +1546,9 @@ export const SEARCH_RESULTS_SCRIPT = `
         });
         if (querySnapshot.targets.length > 0) {
           qs.set('targetFares', querySnapshot.targets.join(','));
+        }
+        if (querySnapshot.mustStopIds.length > 0) {
+          qs.set('mustStopIds', querySnapshot.mustStopIds.join(','));
         }
         if (querySnapshot.splitSuicaOnly) {
           qs.set('suicaOnly', '1');

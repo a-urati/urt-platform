@@ -524,7 +524,7 @@ export const STATION_PICKER_SCRIPT = `
           const st = sid ? StationRegistry.byId.get(sid) : null;
           if (st) {
             inputEl.value = st.name;
-            if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, inputId !== 's-to');
+            if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, inputId !== 's-to' && inputId !== 's-must-stop-input');
             if (typeof syncAllAcControls === 'function') syncAllAcControls();
             close();
             syncRouteMapToStation(st, focusSelector);
@@ -748,7 +748,7 @@ export const STATION_PICKER_SCRIPT = `
       function selectStationFromDropdown(st) {
         inputEl.value = st.name;
         if (sheetSearchInput) sheetSearchInput.value = st.name;
-        if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, inputId !== 's-to');
+        if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, inputId !== 's-to' && inputId !== 's-must-stop-input');
         syncComboControls();
         closeDropdown();
         closeAllKanaPickers();
@@ -967,7 +967,7 @@ export const STATION_PICKER_SCRIPT = `
         headerEl.className = 'ac-sheet-header';
         const titleEl = document.createElement('span');
         titleEl.className = 'ac-sheet-title';
-        titleEl.textContent = inputId === 's-to' ? '到着駅を選択' : '出発駅を選択';
+        titleEl.textContent = inputId === 's-to' ? '到着駅を選択' : (inputId === 's-must-stop-input' ? '必ず途中下車する駅を追加' : '出発駅を選択');
 
         const actionsEl = document.createElement('span');
         actionsEl.className = 'ac-sheet-head-actions';
