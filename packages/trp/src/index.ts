@@ -1,3 +1,4 @@
+import { computeCorridorMap } from './corridor.ts';
 import { Hono } from 'hono';
 import { basicAuth } from 'hono/basic-auth';
 import { HTTPException } from 'hono/http-exception';
@@ -505,6 +506,23 @@ app.get('/api/fares/zone-map', async (c) => {
   }
   const { fares, stationFares } = await computeStationFareDistribution(c.env.DB, from, true);
   return c.json({ from, fares, station_fares: stationFares });
+});
+
+// 手繰りビルダーの目的駅指定フィルタ用（現在地→目的駅の距離・迂回・残りIC運賃を一括返却）
+app.get('/api/corridor', async (c) => {
+  const from = (c.req.query('from') || '').trim();
+  const goal = (c.req.query('goal') || '').trim();
+  if (!from || !goal) {
+    return c.json({ error: 'from and goal are required' }, 400);
+  }
+  if (from === goal) {
+    return c.json(computeCorridorMap({ fromId: from, goalId: goal }));
+  }
+  const [fromVerifs, goalVerifs] = await Promise.all([
+    getVerificationsForStation(c.env.DB, from),
+    getVerificationsForStation(c.env.DB, goal),
+  ]);
+  return c.json(computeCorridorMap({ fromId: from, goalId: goal, fromVerifs, goalVerifs }));
 });
 
 // 指定駅から特定のIC運賃で到達できる駅一覧

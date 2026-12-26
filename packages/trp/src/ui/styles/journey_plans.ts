@@ -1,5 +1,5 @@
 export const JOURNEY_PLANS_CSS = `
-    /* ===== Phase 1D / 1D-UX: マイプラン保存枠 & 作業エリア追従・途中編集対応 行程ビルダー ===== */
+    /* ===== Phase 1D / 1D-UX / 1E-2: マイプラン保存枠 & 目的駅指定・追従・途中編集対応 行程ビルダー ===== */
     .saved-plans-shell {
       margin-bottom: 10px;
     }
@@ -176,10 +176,22 @@ export const JOURNEY_PLANS_CSS = `
       box-shadow: 0 6px 20px rgba(11, 110, 79, 0.14);
       transition: box-shadow 0.2s ease, border-color 0.2s ease;
     }
+    .journey-builder-bar.is-slim {
+      border-width: 1.5px;
+      border-color: #93c5ab;
+      background: rgba(248, 252, 250, 0.96);
+      padding: 8px 11px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07);
+    }
     .journey-builder-bar.is-editing {
       border-color: #d97706;
       background: rgba(255, 251, 235, 0.98);
       box-shadow: 0 6px 20px rgba(217, 119, 6, 0.18);
+    }
+    .journey-builder-bar.is-goal-reached {
+      border-color: #15803d;
+      background: rgba(240, 253, 244, 0.98);
+      box-shadow: 0 6px 20px rgba(21, 128, 61, 0.18);
     }
     .journey-builder-bar.is-flash {
       animation: journeyFlash 0.55s ease-out;
@@ -188,6 +200,174 @@ export const JOURNEY_PLANS_CSS = `
       0% { box-shadow: 0 0 0 4px rgba(11, 110, 79, 0.35), 0 6px 20px rgba(11, 110, 79, 0.2); }
       100% { box-shadow: 0 6px 20px rgba(11, 110, 79, 0.14); }
     }
+
+    /* Phase 1E-2: 0区間目常駐 目的駅指定＆3モード切替バー */
+    .journey-goal-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+    }
+    .journey-goal-bar.has-legs {
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px dashed #b9decb;
+    }
+    .journey-goal-label {
+      font-size: 0.77rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .journey-goal-input-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 190px;
+      min-width: 170px;
+      max-width: 280px;
+    }
+    .journey-goal-input-group .ac-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .journey-goal-input {
+      width: 100%;
+      padding: 5px 28px 5px 9px !important;
+      font-size: 0.82rem !important;
+      border-radius: 8px !important;
+      border: 1.5px solid #9ecab4 !important;
+      background: #ffffff !important;
+    }
+    .journey-goal-input:focus {
+      border-color: var(--primary) !important;
+      outline: none;
+    }
+    .journey-goal-kana-btn {
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .journey-goal-kana-btn:hover { border-color: var(--primary); color: var(--primary-dark); background: #eef8f3; }
+    .journey-goal-clear-btn {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid #f5c2c0;
+      background: #ffffff;
+      color: #b42318;
+      font-size: 0.71rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .journey-goal-clear-btn:hover { background: #fef2f2; }
+    .journey-corridor-modes {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #e6f2ec;
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid #c2dfd0;
+    }
+    .journey-mode-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: #334155;
+      font-size: 0.71rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .journey-mode-btn:hover { color: #0f172a; background: rgba(255, 255, 255, 0.7); }
+    .journey-mode-btn.active {
+      background: #0b6e4f;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(11, 110, 79, 0.25);
+    }
+    .journey-goal-meta {
+      width: 100%;
+      font-size: 0.73rem;
+      color: #334155;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.4;
+    }
+    .journey-goal-reached-banner {
+      margin: 6px 0 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1.5px solid #22c55e;
+      background: #dcfce7;
+      color: #14532d;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 目的駅フィルタ0件時のワンタップ緩和バー */
+    .corridor-empty-rescue {
+      margin: 8px 0 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #f59e0b;
+      background: #fffbeb;
+      color: #78350f;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+    .corridor-empty-rescue-title {
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .corridor-empty-rescue-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .corridor-rescue-btn {
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1.5px solid #0b6e4f;
+      background: #ffffff;
+      color: #074f38;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .corridor-rescue-btn:hover { background: #0b6e4f; color: #ffffff; }
+    .corridor-filter-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #eef8f3;
+      border: 1px solid #93c5ab;
+      color: #074f38;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+
     .journey-head {
       display: flex;
       align-items: center;
@@ -432,7 +612,7 @@ export const JOURNEY_PLANS_CSS = `
       font-size: 0.86rem;
       font-weight: 900;
       cursor: pointer;
-      max-width: 220px;
+      max-width: 260px;
     }
     .result-fare-select:focus {
       outline: 2px solid rgba(11, 110, 79, 0.3);
@@ -485,6 +665,15 @@ export const JOURNEY_PLANS_CSS = `
     }
     .ekimei-hop-btn.is-edit:hover {
       background: #d97706;
+      color: #ffffff;
+    }
+    .ekimei-hop-btn.is-goal {
+      border-color: #15803d;
+      background: #dcfce7;
+      color: #14532d;
+    }
+    .ekimei-hop-btn.is-goal:hover {
+      background: #15803d;
       color: #ffffff;
     }
 

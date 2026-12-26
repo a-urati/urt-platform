@@ -417,9 +417,58 @@ export const SEARCH_RESULTS_SCRIPT = `
 
       const suicaOkTotal = AppState.lastReachableStations.filter((s) => !s.suica || s.suica.ok).length;
       const nonSuicaTotal = AppState.lastReachableStations.length - suicaOkTotal;
-      const baseStations = AppState.reachableSuicaOnly
+      const suicaBaseStations = AppState.reachableSuicaOnly
         ? AppState.lastReachableStations.filter((s) => !s.suica || s.suica.ok)
         : AppState.lastReachableStations;
+
+      const activeCorridor = typeof getActiveCorridorContextForFrom === 'function'
+        ? getActiveCorridorContextForFrom(fromId)
+        : null;
+      const corridorMode = (typeof JourneyState !== 'undefined' && JourneyState.corridorMode)
+        ? JourneyState.corridorMode
+        : 'all';
+      const corridorActive = Boolean(activeCorridor && activeCorridor.ok && corridorMode !== 'all');
+      const corridorVisitedIds = typeof getJourneyVisitedStationIds === 'function'
+        ? getJourneyVisitedStationIds(false)
+        : new Set();
+      const corridorPrevId = typeof getJourneyImmediatePrevStationId === 'function'
+        ? getJourneyImmediatePrevStationId()
+        : '';
+      const corridorEvalTargetFare = (typeof JourneyState !== 'undefined' && JourneyState.targetFare != null)
+        ? JourneyState.targetFare
+        : AppState.lastReachableFare;
+
+      let corridorRescueHtml = '';
+      let baseStations = suicaBaseStations;
+      if (corridorActive && typeof evaluateCorridorCandidate === 'function') {
+        const evalOpts = {
+          targetFare: corridorEvalTargetFare,
+          visitedIds: corridorVisitedIds,
+          prevStationId: corridorPrevId
+        };
+        baseStations = suicaBaseStations.filter((s) =>
+          evaluateCorridorCandidate(s.station_id, activeCorridor, corridorMode, evalOpts).pass
+        );
+        if (baseStations.length === 0 && suicaBaseStations.length > 0) {
+          const detourCnt = suicaBaseStations.filter((s) =>
+            evaluateCorridorCandidate(s.station_id, activeCorridor, 'detour', evalOpts).pass
+          ).length;
+          const allCnt = suicaBaseStations.length;
+          const goalNameEsc = escapeHtml(JourneyState.goalStation ? JourneyState.goalStation.name : '目的駅');
+          const modeLabel = corridorMode === 'forward' ? '🎯 前進のみ' : '🔀 回り道あり';
+          corridorRescueHtml =
+            '<div class="corridor-empty-rescue">' +
+              '<div class="corridor-empty-rescue-title">🏁 目的駅「' + goalNameEsc + '」向け（' + modeLabel + '）では IC ' + escapeHtml(String(AppState.lastReachableFare)) + '円 の該当駅が 0 駅です。</div>' +
+              '<div>上の料金プルダウンで別運賃を選ぶか、抽出条件を広げて確認できます。</div>' +
+              '<div class="corridor-empty-rescue-btns">' +
+                (corridorMode === 'forward' && detourCnt > 0
+                  ? '<button type="button" class="corridor-rescue-btn" data-corridor-mode="detour">🔀 回り道あり（' + detourCnt + '駅）で見る</button>'
+                  : '') +
+                '<button type="button" class="corridor-rescue-btn" data-corridor-mode="all">🌐 全駅（' + allCnt + '駅）を見る</button>' +
+              '</div>' +
+            '</div>';
+        }
+      }
 
       const lineCounts = new Map();
       const shortLineMinHop = new Map();
@@ -567,10 +616,15 @@ export const SEARCH_RESULTS_SCRIPT = `
           ' title="' + escapeHtml(stName) + 'の駅情報・駅ナカ飲食・必須途中下車を開く">駅情報</button>';
         const isJourneyEditing = typeof JourneyState !== 'undefined' && typeof JourneyState.editingLegIndex === 'number';
         const hasJourneyLegs = typeof JourneyState !== 'undefined' && Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0;
+        const isGoalStation = Boolean(
+          typeof JourneyState !== 'undefined' &&
+          JourneyState.goalStation &&
+          String(JourneyState.goalStation.id) === String(s.station_id)
+        );
         const hopBtnLabel = isJourneyEditing
           ? '✎ この駅に変更'
-          : (hasJourneyLegs ? '🧭 行程に追加' : '🧭 行程開始');
-        const hopBtnCls = 'ekimei-hop-btn js-journey-hop' + (isJourneyEditing ? ' is-edit' : '');
+          : (isGoalStation ? '🏁 目的駅に到着' : (hasJourneyLegs ? '🧭 行程に追加' : '🧭 行程開始'));
+        const hopBtnCls = 'ekimei-hop-btn js-journey-hop' + (isJourneyEditing ? ' is-edit' : (isGoalStation ? ' is-goal' : ''));
         const hopBtnTitle = isJourneyEditing
           ? (stName + 'をこの区間の新しい下車駅に変更する')
           : (stName + 'で途中下車して手繰り行程ビルダーへ追加する');
@@ -678,7 +732,9 @@ export const SEARCH_RESULTS_SCRIPT = `
 
       let listHtml = '';
       if (filtered.length === 0) {
-        listHtml = '<p class="meta">条件に一致する駅がありません（「すべて」に切り替えると非対応駅も含めて表示されます）。</p>';
+        listHtml = corridorRescueHtml
+          ? corridorRescueHtml
+          : '<p class="meta">条件に一致する駅がありません（「すべて」に切り替えると非対応駅も含めて表示されます）。</p>';
       } else {
         const activeRouteLine = AppState.activeRouteLine || '';
         const shouldPinActiveLine = AppState.selectedLineFilter === 'ALL' && Boolean(activeRouteLine);
@@ -772,13 +828,25 @@ export const SEARCH_RESULTS_SCRIPT = `
         ? Number(JourneyState.targetFare)
         : null;
 
+      const corridorFareCounts = (corridorActive && typeof computeCorridorFareCountMap === 'function')
+        ? computeCorridorFareCountMap(activeCorridor, corridorMode, {
+            suicaOnly: AppState.reachableSuicaOnly,
+            visitedIds: corridorVisitedIds,
+            prevStationId: corridorPrevId,
+            targetFare: journeyTargetFareNum
+          })
+        : null;
+
       let fareControlHtml = '<span class="result-fare-pill">IC ' + escapeHtml(String(AppState.lastReachableFare)) + '円</span>';
       if (AppState.lastReachableFare != null && availFares.length >= 1) {
         const optsHtml = availFares.map((r) => {
           const f = Number(r.ic_fare);
           const cnt = Number(r.station_count || 0);
           const marks = (journeyTargetFareNum === f ? '🧭' : '') + (pinnedFareSet.has(f) ? '★' : '');
-          const label = (marks ? marks + ' ' : '') + 'IC ' + f + '円（' + cnt + '駅）';
+          const countPart = corridorFareCounts
+            ? ('絞込' + (corridorFareCounts.get(f) || 0) + ' / 全' + cnt + '駅')
+            : (cnt + '駅');
+          const label = (marks ? marks + ' ' : '') + 'IC ' + f + '円（' + countPart + '）';
           return '<option value="' + f + '"' + (f === curFareNum ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
         }).join('');
         fareControlHtml =
@@ -964,6 +1032,12 @@ export const SEARCH_RESULTS_SCRIPT = `
         const fromLine = formatLinesLabel({ station_id: station.id }, 2);
         const fromLabel = fromLine ? station.name + '（' + fromLine + '）' : station.name;
         AppState.lastReachableHeader = fromLabel + '駅から IC ' + fareVal + '円 で到達できる駅（' + list.length + '駅）';
+        if (typeof JourneyState !== 'undefined' && JourneyState.goalStation && typeof syncJourneyCorridor === 'function') {
+          await syncJourneyCorridor({ fromStation: { id: station.id, name: station.name }, skipRenderResults: true });
+          if (seq !== AppState.searchSeq) return;
+        } else if (typeof renderJourneyBuilderBar === 'function') {
+          renderJourneyBuilderBar();
+        }
         renderReachableResults();
       } catch (err) {
         if (err && err.name === 'AbortError') return;

@@ -203,7 +203,27 @@ export const APP_BODY_HTML = `
       </div>
     </section>
 
-    <section id="journey-builder-bar" class="card journey-builder-bar hidden" aria-label="手繰り行程ビルダー"></section>
+    <section id="journey-builder-bar" class="card journey-builder-bar is-slim" aria-label="手繰り行程ビルダー">
+      <div id="journey-goal-bar" class="journey-goal-bar">
+        <span class="journey-goal-label">🏁 手繰り目的駅（任意）</span>
+        <div class="journey-goal-input-group">
+          <div class="ac-wrap">
+            <input id="j-goal" class="journey-goal-input" type="text" autocomplete="off" placeholder="例: 横浜（経路上の駅に絞込）" aria-label="手繰りビルダーの目的駅（任意）" />
+            <div id="ac-j-goal" class="ac-dropdown hidden"></div>
+          </div>
+          <button type="button" id="btn-j-goal-kana" class="journey-goal-kana-btn" title="50音から目的駅を選ぶ">あ</button>
+          <button type="button" id="btn-j-goal-clear" class="journey-goal-clear-btn hidden" title="目的駅の絞り込みを解除">解除</button>
+        </div>
+        <div id="journey-corridor-modes" class="journey-corridor-modes hidden" role="group" aria-label="目的駅への抽出モード">
+          <button type="button" class="journey-mode-btn" data-corridor-mode="forward" aria-pressed="false" title="目的駅に近づく駅のみ（迂回+20%以内・折り返し除外）">🎯 前進のみ</button>
+          <button type="button" class="journey-mode-btn active" data-corridor-mode="detour" aria-pressed="true" title="並行路線・軽い回り道（+50%以内）と次1手で同額ゴールできる駅を表示">🔀 回り道あり</button>
+          <button type="button" class="journey-mode-btn" data-corridor-mode="all" aria-pressed="false" title="絞り込みをオフにして全到達駅を表示">🌐 全駅</button>
+        </div>
+        <div id="kp-j-goal" class="kana-picker hidden" style="width:100%;"></div>
+        <div id="journey-goal-meta" class="journey-goal-meta hidden"></div>
+      </div>
+      <div id="journey-legs-region"></div>
+    </section>
     <section id="results" class="card hidden"></section>
   </main>
   <footer>

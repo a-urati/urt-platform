@@ -88,6 +88,7 @@ export const BOOTSTRAP_SCRIPT = `
       else renderRouteMap(false);
       if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
       if (typeof syncAllAcControls === 'function') syncAllAcControls();
+      if (typeof renderJourneyBuilderBar === 'function') renderJourneyBuilderBar();
     }
 
 
@@ -408,6 +409,9 @@ export const BOOTSTRAP_SCRIPT = `
     setupKanaPicker('s-from', 'btn-s-from-kana', 'kp-s-from', onSplitFromPicked, '.st-stop.selected-from');
     setupKanaPicker('s-to', 'btn-s-to-kana', 'kp-s-to', onSplitToPicked, '.st-stop.selected-to');
     setupKanaPicker('s-must-stop-input', 'btn-s-must-stop-kana', 'kp-s-must-stop', onSplitMustStopPicked, '.st-stop.selected-via');
+    if (document.getElementById('j-goal') && typeof onJourneyGoalPicked === 'function') {
+      setupKanaPicker('j-goal', 'btn-j-goal-kana', 'kp-j-goal', onJourneyGoalPicked, '.st-stop.selected-to');
+    }
 
     document.getElementById('r-from').addEventListener('input', () => renderFrequentOriginsFor('r-freq-origins', 'r-from', syncReachableFares));
     document.getElementById('s-from').addEventListener('input', () => {
@@ -432,6 +436,9 @@ export const BOOTSTRAP_SCRIPT = `
     setupAutocomplete('s-from', 'ac-s-from', onSplitFromPicked, '.st-stop.selected-from');
     setupAutocomplete('s-to', 'ac-s-to', onSplitToPicked, '.st-stop.selected-to');
     setupAutocomplete('s-must-stop-input', 'ac-s-must-stop', onSplitMustStopPicked, '.st-stop.selected-via');
+    if (document.getElementById('j-goal') && typeof onJourneyGoalPicked === 'function') {
+      setupAutocomplete('j-goal', 'ac-j-goal', onJourneyGoalPicked, '.st-stop.selected-to');
+    }
 
     document.getElementById('btn-r-nearest').addEventListener('click', () => loadNearestStations('r-from', 'r-nearest-chips'));
     document.getElementById('btn-s-nearest').addEventListener('click', () => loadNearestStations('s-from', 's-nearest-chips'));
