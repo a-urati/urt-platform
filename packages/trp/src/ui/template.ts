@@ -27,6 +27,9 @@ export const APP_BODY_HTML = `
       <button class="tab-btn" id="tab-split" type="button">途中下車・分割ルート</button>
     </div>
 
+    <section id="saved-plans-shell" class="saved-plans-shell" aria-label="保存済みマイプラン"></section>
+    <section id="journey-builder-bar" class="card journey-builder-bar hidden" aria-label="手繰り行程ビルダー"></section>
+
     <section id="panel-reachable" class="card">
       <div class="field">
         <label>1. 出発駅（漢字・読み仮名入力 / 50音 / 路線図から選択）</label>

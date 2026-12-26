@@ -565,6 +565,12 @@ export const SEARCH_RESULTS_SCRIPT = `
           ' data-line-name="' + escapeHtml(groupLineName) + '"' +
           ' data-station-role="reachable"' +
           ' title="' + escapeHtml(stName) + 'の駅情報・駅ナカ飲食・必須途中下車を開く">駅情報</button>';
+        const hopBtn = '<button type="button" class="ekimei-hop-btn js-journey-hop"' +
+          ' data-station-id="' + escapeHtml(s.station_id) + '"' +
+          ' data-station-name="' + escapeHtml(stName) + '"' +
+          ' data-fare="' + escapeHtml(String(AppState.lastReachableFare || '')) + '"' +
+          ' data-line-name="' + escapeHtml(groupLineName) + '"' +
+          ' title="' + escapeHtml(stName) + 'で下車して次の区間を手繰る">＋次へ</button>';
         const catText = formatCategoryLabel(s.fare_category);
         const verifiedDateNote = s.verified_at ? ' / 確認日: ' + String(s.verified_at).slice(0, 10) : '';
 
@@ -636,6 +642,7 @@ export const SEARCH_RESULTS_SCRIPT = `
             '<span class="ekimei-meta-side">' +
               (kmText ? '<span class="ekimei-km">' + escapeHtml(kmText) + '</span>' : '') +
               (catText ? '<span class="ekimei-cat" title="' + escapeHtml(catText) + '">' + escapeHtml(catText) + '</span>' : '') +
+              hopBtn +
               stationInfoBtn +
               verifyBtn +
             '</span>' +
@@ -820,12 +827,12 @@ export const SEARCH_RESULTS_SCRIPT = `
 
       box.querySelectorAll('.ekimei-board').forEach((el) => {
         el.addEventListener('click', (ev) => {
-          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify, .js-open-station-info')) return;
+          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify, .js-open-station-info, .js-journey-hop')) return;
           activateEkimeiBoard(el);
         });
         el.addEventListener('keydown', (ev) => {
           if (ev.key !== 'Enter' && ev.key !== ' ') return;
-          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify, .js-open-station-info')) return;
+          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify, .js-open-station-info, .js-journey-hop')) return;
           ev.preventDefault();
           activateEkimeiBoard(el);
         });
@@ -1169,6 +1176,7 @@ export const SEARCH_RESULTS_SCRIPT = `
         return { key: g.key, representative, alternatives };
       });
       const sortSelectHtml = SortableUI.renderSortSelectHtml(SplitResultsSort, { ariaLabel: '分割ルートの並び順' });
+      AppState.lastSplitRenderedCandidates = new Map();
 
       box.innerHTML =
         dirtyBannerHtml +
@@ -1392,6 +1400,25 @@ export const SEARCH_RESULTS_SCRIPT = `
           }
 
           const candSig = candidateLegSignature(c);
+          const routeKey = String(fromSt.id) + '->' + String(toSt.id);
+          AppState.lastSplitRenderedCandidates.set(candSig, {
+            cand: c,
+            fromId: fromSt.id,
+            fromName: fromSt.name,
+            toId: toSt.id,
+            toName: toSt.name,
+            directFare: data.directFare,
+            targetFares: Array.from(AppState.selectedTargetFares || []),
+            mustStopIds: Array.isArray(AppState.splitMustStopIds) ? AppState.splitMustStopIds.slice() : []
+          });
+          const isSavedCand = typeof isSplitPlanSaved === 'function' && isSplitPlanSaved(routeKey, candSig);
+          const splitCardActionsHtml =
+            '<div class="split-card-actions">' +
+              '<button type="button" class="split-plan-save-btn js-save-split-plan' + (isSavedCand ? ' is-saved' : '') + '" data-cand-sig="' + escapeHtml(candSig) + '">' +
+                (isSavedCand ? '★ 保存済（解除）' : '☆ マイプランに保存') +
+              '</button>' +
+              '<button type="button" class="split-plan-journey-btn js-load-split-to-journey" data-cand-sig="' + escapeHtml(candSig) + '">🧭 行程ビルダーで編集</button>' +
+            '</div>';
           return '<div class="result-item split-cand-card" data-cand-sig="' + escapeHtml(candSig) + '">' +
             splitTitleBandHtml +
             '<div class="split-card-body">' +
@@ -1401,6 +1428,7 @@ export const SEARCH_RESULTS_SCRIPT = `
             timingHtml +
             routeNotice +
             '<div class="split-fare-summary">分割合計: <strong>' + c.total_split_fare + '円</strong>（' + diffStr + ' / 途中下車' + c.stop_count + '回' + reentryText + '）</div>' +
+            splitCardActionsHtml +
             repeatSummaryHtml +
             (grp.alternatives.length > 0
               ? '<details class="split-alt-details"><summary>他 ' + grp.alternatives.length + (c.stop_count >= 2 ? ' パターンの途中下車でも同額（タップで切替）' : ' 駅の途中下車でも同額（タップで切替）') + '</summary><div class="split-alt-list">' +

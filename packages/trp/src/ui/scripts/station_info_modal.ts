@@ -271,6 +271,7 @@ export const STATION_INFO_MODAL_SCRIPT = `
 
       actionsBox.innerHTML =
         '<button type="button" class="' + mustBtnCls + '" data-station-sheet-action="toggle-must">' + mustBtnLabel + '</button>' +
+        '<button type="button" class="station-sheet-btn" data-station-sheet-action="journey-hop">🧭 ここで下車→次を手繰る</button>' +
         '<button type="button" class="station-sheet-btn" data-station-sheet-action="set-origin">🚉 この駅を出発駅にセット</button>';
 
       const links = buildStationExternalLinks(stName, sid);
@@ -393,6 +394,16 @@ export const STATION_INFO_MODAL_SCRIPT = `
                 : 3;
               setStationSheetStatus('追加できませんでした（発着駅と重複、または上限' + maxMust + '駅に達しています）。', true);
             }
+          }
+          return;
+        }
+        if (act === 'journey-hop') {
+          if (!entry.id) return;
+          closeStationInfoModal();
+          if (typeof appendJourneyHop === 'function') {
+            await appendJourneyHop(entry.id, entry.name, {
+              lineName: StationInfoModalState.lineName || ''
+            });
           }
           return;
         }

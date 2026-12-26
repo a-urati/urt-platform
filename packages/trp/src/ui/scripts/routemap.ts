@@ -501,7 +501,21 @@ export const ROUTEMAP_SCRIPT = `
           }
         });
 
+        const hopBtn = document.createElement('button');
+        hopBtn.type = 'button';
+        hopBtn.className = 'rm-act-btn';
+        hopBtn.textContent = '🧭 ここで下車→次を手繰る';
+        hopBtn.addEventListener('click', async () => {
+          if (typeof appendJourneyHop === 'function') {
+            await appendJourneyHop(pending.id || '', pending.name, {
+              fare: pending.fare,
+              lineName: pending.lineName || currentLineName || ''
+            });
+          }
+        });
+
         btnsEl.appendChild(splitBtn);
+        btnsEl.appendChild(hopBtn);
         btnsEl.appendChild(infoBtn);
         btnsEl.appendChild(switchBtn);
         appendUndoBtn();

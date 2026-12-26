@@ -6,6 +6,7 @@ import { RESULTS_CSS } from './ui/styles/results.ts';
 import { MODAL_CSS } from './ui/styles/modal.ts';
 import { SORTABLE_CSS } from './ui/styles/sortable.ts';
 import { STATION_SIGN_CSS } from './ui/styles/station_sign.ts';
+import { JOURNEY_PLANS_CSS } from './ui/styles/journey_plans.ts';
 import { CORE_SCRIPT } from './ui/scripts/core.ts';
 import { SORTABLE_LIST_SCRIPT } from './ui/scripts/sortable_list.ts';
 import { FAVORITES_SCRIPT } from './ui/scripts/favorites.ts';
@@ -15,6 +16,7 @@ import { FARES_SCRIPT } from './ui/scripts/fares.ts';
 import { SEARCH_RESULTS_SCRIPT } from './ui/scripts/search_results.ts';
 import { VERIFY_MODAL_SCRIPT } from './ui/scripts/verify_modal.ts';
 import { STATION_INFO_MODAL_SCRIPT } from './ui/scripts/station_info_modal.ts';
+import { JOURNEY_PLANS_SCRIPT } from './ui/scripts/journey_plans.ts';
 import { BOOTSTRAP_SCRIPT } from './ui/scripts/bootstrap.ts';
 
 export function renderAppHtml(): string {
@@ -26,6 +28,7 @@ export function renderAppHtml(): string {
     MODAL_CSS,
     SORTABLE_CSS,
     STATION_SIGN_CSS,
+    JOURNEY_PLANS_CSS,
   ].join('\n');
 
   const scripts = [
@@ -38,6 +41,7 @@ export function renderAppHtml(): string {
     SEARCH_RESULTS_SCRIPT,
     VERIFY_MODAL_SCRIPT,
     STATION_INFO_MODAL_SCRIPT,
+    JOURNEY_PLANS_SCRIPT,
     BOOTSTRAP_SCRIPT,
   ].join('\n');
 
