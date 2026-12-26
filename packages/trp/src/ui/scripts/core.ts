@@ -198,7 +198,7 @@ export const CORE_SCRIPT = `
       getMaxSavedLines: () => 0,          // お気に入り路線の上限（0=無制限。将来: 基本枠＋拡張枠）
       getMaxPinnedFares: () => 0,         // 狙い目運賃の上限（0=無制限。将来: 基本枠＋拡張枠）
       getMaxSplitStops: () => 3,          // 分割途中下車の最大回数（将来: 3回/4分割の開放枠候補）
-      getMaxSplitExtra: () => 250,        // UI上の許容上乗せ上限（APIは500円まで対応済）
+      getMaxSplitExtra: () => 500,        // UI上の許容上乗せ上限（API上限500円に同期済。将来: ランク別開放枠候補）
       canUseSplitModeSwitch: () => false, // バックエンド休眠パラメータ mode='saving'|'recovery' 切替
       canUseAuditMissionBoard: () => false // 休眠API /api/fares/audit 接続用
     };

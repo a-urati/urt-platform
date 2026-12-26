@@ -87,7 +87,7 @@ export const APP_BODY_HTML = `
         <div class="kana-picker hidden" id="kp-s-to"></div>
       </div>
       <div class="field">
-        <label>回収したいIC運賃（複数タップ可・未選択ならゾロ目/節約を自動探索）</label>
+        <label>回収したいIC運賃（複数タップ可・未選択なら同一運賃/節約を自動探索）</label>
         <div class="chips-hint" id="s-target-hint">※出発駅を選ぶと、利用可能なIC運賃チップが表示されます（直接入力も可）</div>
         <div class="split-target-selected-bar hidden" id="s-target-selected-bar" role="status" aria-live="polite"></div>
         <div class="chips" id="s-target-chips"></div>
@@ -107,6 +107,7 @@ export const APP_BODY_HTML = `
           <button type="button" class="seg-btn" data-val="0">同額以下のみ</button>
           <button type="button" class="seg-btn active" data-val="100">+100円まで許容</button>
           <button type="button" class="seg-btn" data-val="250">+250円まで許容</button>
+          <button type="button" class="seg-btn" data-val="500">+500円まで許容</button>
         </div>
       </div>
       <div class="field">

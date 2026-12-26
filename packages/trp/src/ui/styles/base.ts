@@ -224,6 +224,14 @@ export const BASE_CSS = `
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
       gap: 6px;
     }
+    #seg-extra {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @media (min-width: 520px) {
+      #seg-extra {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
     .seg-btn {
       padding: 7px 6px;
       border: 1px solid var(--border);

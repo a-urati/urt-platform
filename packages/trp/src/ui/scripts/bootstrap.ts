@@ -102,7 +102,7 @@ export const BOOTSTRAP_SCRIPT = `
     }
 
     bindSegmentGroup('seg-stops', (val) => { AppState.maxStops = val; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
-    bindSegmentGroup('seg-extra', (val) => { AppState.maxExtra = val; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
+    bindSegmentGroup('seg-extra', (val) => { const cap = (typeof RankingUnlockPolicy !== 'undefined' && typeof RankingUnlockPolicy.getMaxSplitExtra === 'function') ? RankingUnlockPolicy.getMaxSplitExtra() : 500; AppState.maxExtra = Math.max(0, Math.min(val, cap)); if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
     bindSegmentGroup('seg-split-suica', (val) => { AppState.splitSuicaOnly = val === 1; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
     bindSegmentGroup('seg-split-backtrack', (val) => { AppState.splitAllowBacktrack = val === 1; if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty(); });
 

@@ -247,6 +247,30 @@ export const FAVORITES_SCRIPT = `
     });
 
     // 分割ルート候補のソート（節約額／狙い目／乗換数／今の所要ロス／朝昼夜平均ロス）
+    function getSplitOverheadMinutes(c) {
+      if (c && c.transfer_timing && c.transfer_timing.total_overhead_minutes) {
+        const cur = Number(c.transfer_timing.total_overhead_minutes.current);
+        if (Number.isFinite(cur)) return cur;
+      }
+      const reentry = Number(c && c.total_reentry_minutes);
+      return Number.isFinite(reentry) && reentry > 0 ? reentry : 999;
+    }
+
+    function getSplitAvgOverheadMinutes(c) {
+      if (c && c.transfer_timing && c.transfer_timing.total_overhead_minutes) {
+        const avg = Number(c.transfer_timing.total_overhead_minutes.avg_all_day);
+        if (Number.isFinite(avg)) return avg;
+      }
+      const reentry = Number(c && c.total_reentry_minutes);
+      return Number.isFinite(reentry) && reentry > 0 ? reentry : 999;
+    }
+
+    function compareSplitTieBreak(a, b) {
+      return (getSplitOverheadMinutes(a) - getSplitOverheadMinutes(b))
+        || ((Number(a.detour_km) || 0) - (Number(b.detour_km) || 0))
+        || ((Number(a.total_split_fare) || 0) - (Number(b.total_split_fare) || 0));
+    }
+
     const SplitResultsSort = createSortController({
       id: 'split_results',
       sortModeStorageKey: 'trp_split_sort_v1',
@@ -255,52 +279,44 @@ export const FAVORITES_SCRIPT = `
         {
           key: 'score',
           label: 'おすすめ順',
-          compare: (a, b) => (b.score - a.score) || (a.total_split_fare - b.total_split_fare)
+          compare: (a, b) => (b.score - a.score) || (a.total_split_fare - b.total_split_fare) || compareSplitTieBreak(a, b)
         },
         {
           key: 'saving',
           label: '節約額が大きい順',
-          compare: (a, b) => (a.effective_net_diff - b.effective_net_diff) || (a.total_split_fare - b.total_split_fare)
+          compare: (a, b) => (a.effective_net_diff - b.effective_net_diff) || (a.total_split_fare - b.total_split_fare) || compareSplitTieBreak(a, b)
         },
         {
           key: 'total_fare',
           label: '支払運賃が安い順',
-          compare: (a, b) => (a.total_split_fare - b.total_split_fare) || (a.effective_net_diff - b.effective_net_diff) || (b.score - a.score)
+          compare: (a, b) => (a.total_split_fare - b.total_split_fare) || (a.effective_net_diff - b.effective_net_diff) || (b.score - a.score) || compareSplitTieBreak(a, b)
         },
         {
           key: 'target_hits',
           label: '狙い目ヒット順',
-          compare: (a, b) => (b.target_hits - a.target_hits) || (b.dominant_same_count - a.dominant_same_count) || (b.score - a.score)
+          compare: (a, b) => (b.target_hits - a.target_hits) || (b.dominant_same_count - a.dominant_same_count) || (b.score - a.score) || compareSplitTieBreak(a, b)
         },
         {
           key: 'detour',
           label: '遠回りが少ない順',
-          compare: (a, b) => ((Number(a.detour_km) || 0) - (Number(b.detour_km) || 0)) || (b.score - a.score)
+          compare: (a, b) => ((Number(a.detour_km) || 0) - (Number(b.detour_km) || 0)) || (b.score - a.score) || compareSplitTieBreak(a, b)
         },
         {
           key: 'stops',
           label: '乗換が少ない順',
-          compare: (a, b) => (a.stop_count - b.stop_count) || (a.total_split_fare - b.total_split_fare)
+          compare: (a, b) => (a.stop_count - b.stop_count) || (a.total_split_fare - b.total_split_fare) || compareSplitTieBreak(a, b)
         },
         {
           // 【将来のランキング／機能開放構想メモ】[FUTURE_RANKING_HOOK:TIMING_DETAIL_SORT]
           // 実時刻表（NTF）やユーザー実測の改札往復時間（reentry_minutes）が加わると高度分析ソートへ拡張可能。
           key: 'current_overhead',
           label: '今の所要ロス短い順',
-          compare: (a, b) => {
-            const ta = a.transfer_timing ? a.transfer_timing.total_overhead_minutes.current : (a.total_reentry_minutes || 999);
-            const tb = b.transfer_timing ? b.transfer_timing.total_overhead_minutes.current : (b.total_reentry_minutes || 999);
-            return (ta - tb) || (b.score - a.score);
-          }
+          compare: (a, b) => (getSplitOverheadMinutes(a) - getSplitOverheadMinutes(b)) || (b.score - a.score) || compareSplitTieBreak(a, b)
         },
         {
           key: 'avg_overhead',
           label: '朝昼夜平均ロス短い順',
-          compare: (a, b) => {
-            const ta = a.transfer_timing ? a.transfer_timing.total_overhead_minutes.avg_all_day : (a.total_reentry_minutes || 999);
-            const tb = b.transfer_timing ? b.transfer_timing.total_overhead_minutes.avg_all_day : (b.total_reentry_minutes || 999);
-            return (ta - tb) || (b.score - a.score);
-          }
+          compare: (a, b) => (getSplitAvgOverheadMinutes(a) - getSplitAvgOverheadMinutes(b)) || (b.score - a.score) || compareSplitTieBreak(a, b)
         }
       ],
       onChange: () => {
