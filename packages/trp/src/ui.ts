@@ -1,10 +1,11 @@
-import { APP_BODY_HTML, VERIFY_MODAL_HTML } from './ui/template.ts';
+import { APP_BODY_HTML, VERIFY_MODAL_HTML, STATION_INFO_MODAL_HTML } from './ui/template.ts';
 import { BASE_CSS } from './ui/styles/base.ts';
 import { ROUTEMAP_CSS } from './ui/styles/routemap.ts';
 import { FARES_CSS } from './ui/styles/fares.ts';
 import { RESULTS_CSS } from './ui/styles/results.ts';
 import { MODAL_CSS } from './ui/styles/modal.ts';
 import { SORTABLE_CSS } from './ui/styles/sortable.ts';
+import { STATION_SIGN_CSS } from './ui/styles/station_sign.ts';
 import { CORE_SCRIPT } from './ui/scripts/core.ts';
 import { SORTABLE_LIST_SCRIPT } from './ui/scripts/sortable_list.ts';
 import { FAVORITES_SCRIPT } from './ui/scripts/favorites.ts';
@@ -13,6 +14,7 @@ import { ROUTEMAP_SCRIPT } from './ui/scripts/routemap.ts';
 import { FARES_SCRIPT } from './ui/scripts/fares.ts';
 import { SEARCH_RESULTS_SCRIPT } from './ui/scripts/search_results.ts';
 import { VERIFY_MODAL_SCRIPT } from './ui/scripts/verify_modal.ts';
+import { STATION_INFO_MODAL_SCRIPT } from './ui/scripts/station_info_modal.ts';
 import { BOOTSTRAP_SCRIPT } from './ui/scripts/bootstrap.ts';
 
 export function renderAppHtml(): string {
@@ -23,6 +25,7 @@ export function renderAppHtml(): string {
     RESULTS_CSS,
     MODAL_CSS,
     SORTABLE_CSS,
+    STATION_SIGN_CSS,
   ].join('\n');
 
   const scripts = [
@@ -34,6 +37,7 @@ export function renderAppHtml(): string {
     FARES_SCRIPT,
     SEARCH_RESULTS_SCRIPT,
     VERIFY_MODAL_SCRIPT,
+    STATION_INFO_MODAL_SCRIPT,
     BOOTSTRAP_SCRIPT,
   ].join('\n');
 
@@ -49,6 +53,7 @@ ${styles}
 </head>
 ${APP_BODY_HTML}
 ${VERIFY_MODAL_HTML}
+${STATION_INFO_MODAL_HTML}
   <script>
 ${scripts}
   </script>

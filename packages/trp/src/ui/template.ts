@@ -251,3 +251,28 @@ export const VERIFY_MODAL_HTML = `
     </div>
   </div>
 `;
+
+export const STATION_INFO_MODAL_HTML = `
+  <div id="station-info-modal" class="station-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="station-info-modal-title">
+    <div class="station-modal">
+      <div class="station-modal-top">
+        <h3 id="station-info-modal-title" class="station-modal-title">駅情報・途中下車ガイド</h3>
+        <button type="button" class="station-modal-close" data-station-info-close="1" aria-label="閉じる">✕</button>
+      </div>
+      <div id="station-info-hero"></div>
+      <div id="station-info-actions" class="station-sheet-actions"></div>
+      <div id="station-info-status" class="station-sheet-status hidden"></div>
+
+      <div class="station-sheet-section">
+        <h4>🍽 駅ナカ・駅近グルメ ＆ 公式駅情報</h4>
+        <div id="station-info-links" class="station-sheet-links"></div>
+      </div>
+
+      <div class="station-sheet-section">
+        <h4>🏷 マイ飲食タグ（この端末に保存・駅名標にアイコン表示）</h4>
+        <div id="station-info-amenities" class="station-amenity-chips"></div>
+        <div class="station-future-note">※設定したタグは分割結果・到達駅の駅名標にアイコン表示されます（今後、みんなの駅ナカ飲食投稿や周辺祭事情報の表示にも対応予定です）。</div>
+      </div>
+    </div>
+  </div>
+`;

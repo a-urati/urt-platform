@@ -556,6 +556,15 @@ export const SEARCH_RESULTS_SCRIPT = `
         const verifyBtn = fromId
           ? renderVerifyTriggerButton(fromId, s.station_id, s.is_verified, s.discrepancy_reports)
           : '';
+        const spotIconsHtml = typeof renderStationSpotIconsHtml === 'function'
+          ? renderStationSpotIconsHtml(s.station_id, 2)
+          : '';
+        const stationInfoBtn = '<button type="button" class="ekimei-info-btn js-open-station-info"' +
+          ' data-station-id="' + escapeHtml(s.station_id) + '"' +
+          ' data-station-name="' + escapeHtml(stName) + '"' +
+          ' data-line-name="' + escapeHtml(groupLineName) + '"' +
+          ' data-station-role="reachable"' +
+          ' title="' + escapeHtml(stName) + 'の駅情報・駅ナカ飲食・必須途中下車を開く">駅情報</button>';
         const catText = formatCategoryLabel(s.fare_category);
         const verifiedDateNote = s.verified_at ? ' / 確認日: ' + String(s.verified_at).slice(0, 10) : '';
 
@@ -610,6 +619,7 @@ export const SEARCH_RESULTS_SCRIPT = `
           ' title="' + escapeHtml(titleText) + '">' +
           '<div class="ekimei-top">' +
             '<span class="ekimei-top-icons">' +
+              spotIconsHtml +
               (dotsHtml ? '<span class="ekimei-dots">' + dotsHtml + '</span>' : '') +
               suicaNgHtml +
               '<span class="ekimei-verify-icon ' + verCls + '" title="' + escapeHtml(verLabel) + '" aria-label="' + escapeHtml(verLabel) + '">' + verIcon + '</span>' +
@@ -626,6 +636,7 @@ export const SEARCH_RESULTS_SCRIPT = `
             '<span class="ekimei-meta-side">' +
               (kmText ? '<span class="ekimei-km">' + escapeHtml(kmText) + '</span>' : '') +
               (catText ? '<span class="ekimei-cat" title="' + escapeHtml(catText) + '">' + escapeHtml(catText) + '</span>' : '') +
+              stationInfoBtn +
               verifyBtn +
             '</span>' +
           '</div>' +
@@ -809,12 +820,12 @@ export const SEARCH_RESULTS_SCRIPT = `
 
       box.querySelectorAll('.ekimei-board').forEach((el) => {
         el.addEventListener('click', (ev) => {
-          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify')) return;
+          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify, .js-open-station-info')) return;
           activateEkimeiBoard(el);
         });
         el.addEventListener('keydown', (ev) => {
           if (ev.key !== 'Enter' && ev.key !== ' ') return;
-          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify')) return;
+          if (ev.target && ev.target.closest && ev.target.closest('.js-open-verify, .js-open-station-info')) return;
           ev.preventDefault();
           activateEkimeiBoard(el);
         });
@@ -1251,10 +1262,24 @@ export const SEARCH_RESULTS_SCRIPT = `
             badges.push('<span class="badge badge-warn">未検定区間あり (' + unverifiedCount + '/' + c.legs.length + ')</span>');
           }
 
+          const timelineMustIdSet = new Set(
+            Array.isArray(AppState.splitMustStopIds)
+              ? AppState.splitMustStopIds
+              : (Array.isArray(data && data.mustStopIds) ? data.mustStopIds : [])
+          );
           const timelineParts = [];
           c.legs.forEach((leg, idx) => {
             if (idx === 0) {
-              timelineParts.push('<span class="st-node">' + escapeHtml(leg.from_station_name) + '</span>');
+              timelineParts.push(
+                typeof renderStationSignMiniHtml === 'function'
+                  ? renderStationSignMiniHtml({
+                      stationId: leg.from_station_id,
+                      stationName: leg.from_station_name,
+                      role: 'from',
+                      showLineLabel: false
+                    })
+                  : '<span class="st-node">' + escapeHtml(leg.from_station_name) + '</span>'
+              );
             }
             timelineParts.push(
               '<span class="leg-hop">' +
@@ -1265,12 +1290,32 @@ export const SEARCH_RESULTS_SCRIPT = `
             );
             const isLast = idx === c.legs.length - 1;
             if (isLast) {
-              timelineParts.push('<span class="st-node">' + escapeHtml(leg.to_station_name) + '</span>');
+              timelineParts.push(
+                typeof renderStationSignMiniHtml === 'function'
+                  ? renderStationSignMiniHtml({
+                      stationId: leg.to_station_id,
+                      stationName: leg.to_station_name,
+                      role: 'to',
+                      showLineLabel: false
+                    })
+                  : '<span class="st-node">' + escapeHtml(leg.to_station_name) + '</span>'
+              );
             } else {
               const viaLine = formatLinesLabel({ station_id: leg.to_station_id }, 1);
               const viaColor = getPrimaryLineColor({ station_id: leg.to_station_id });
-              const isMustVia = mustStopIdSet.has(leg.to_station_id);
-              timelineParts.push('<span class="st-via' + (isMustVia ? ' is-must-stop' : '') + '">' + (isMustVia ? '📍' : '') + '<span class="line-dot" style="background:' + viaColor + '; margin-right:3px;"></span>' + escapeHtml(leg.to_station_name) + (viaLine ? ' <small>(' + escapeHtml(viaLine) + ')</small>' : '') + '</span>');
+              const viaRole = timelineMustIdSet.has(String(leg.to_station_id)) ? 'must' : 'via';
+              timelineParts.push(
+                typeof renderStationSignMiniHtml === 'function'
+                  ? renderStationSignMiniHtml({
+                      stationId: leg.to_station_id,
+                      stationName: leg.to_station_name,
+                      role: viaRole,
+                      lineName: viaLine,
+                      lineColor: viaColor,
+                      showLineLabel: true
+                    })
+                  : '<span class="st-via"><span class="line-dot" style="background:' + viaColor + '; margin-right:3px;"></span>' + escapeHtml(leg.to_station_name) + (viaLine ? ' <small>(' + escapeHtml(viaLine) + ')</small>' : '') + '</span>'
+              );
             }
           });
 

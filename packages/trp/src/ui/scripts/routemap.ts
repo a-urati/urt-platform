@@ -487,7 +487,22 @@ export const ROUTEMAP_SCRIPT = `
           renderRouteMap(false);
         });
 
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.className = 'rm-act-btn';
+        infoBtn.textContent = '🍽 駅情報・飲食';
+        infoBtn.addEventListener('click', () => {
+          if (typeof openStationInfoModal === 'function') {
+            openStationInfoModal(pending.id || '', {
+              stationName: pending.name,
+              lineName: pending.lineName || currentLineName || '',
+              context: 'routemap'
+            });
+          }
+        });
+
         btnsEl.appendChild(splitBtn);
+        btnsEl.appendChild(infoBtn);
         btnsEl.appendChild(switchBtn);
         appendUndoBtn();
         btnsEl.appendChild(closeBtn);

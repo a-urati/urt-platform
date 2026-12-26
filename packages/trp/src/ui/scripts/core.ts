@@ -645,7 +645,14 @@ export const CORE_SCRIPT = `
             const display = cleanDisplayStation(s.station_name);
             const normKey = normalizeStationKey(display);
             const kana = toHiragana(s.station_kana || s.kana || s.reading || s.yomi || '');
-            const entry = { id: String(s.station_id), name: display, kana: kana };
+            const entry = {
+              id: String(s.station_id),
+              name: display,
+              kana: kana,
+              isMajorHub: Number(s.is_major_hub || 0) === 1,
+              reentryMinutes: Number.isFinite(Number(s.reentry_minutes)) ? Number(s.reentry_minutes) : null,
+              suicaArea: s.suica_area ? String(s.suica_area) : ''
+            };
             StationRegistry.allStations.push(entry);
             StationRegistry.byId.set(entry.id, entry);
             StationRegistry.byNormName.set(normKey, entry);
