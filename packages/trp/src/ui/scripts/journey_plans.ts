@@ -1083,7 +1083,7 @@ export const JOURNEY_PLANS_SCRIPT = `
         parts.push(
           '<span class="leg-hop is-goal-ghost" data-goal-ghost="1">' +
             '<span class="leg-conn is-dashed" aria-hidden="true"></span>' +
-            '<span class="journey-ghost-pill">' + escapeHtml(ghostConnLabel) + '</span>' +
+            '<button type="button" class="journey-ghost-pill is-actionable" data-journey-action="mini-split-remaining" title="タップして残り区間の分割提案を表示・1タップ合体">✂️ ' + escapeHtml(ghostConnLabel) + '</button>' +
             '<span class="leg-conn is-dashed is-arrow" aria-hidden="true"></span>' +
           '</span>' +
           renderGoalEndpointPanelHtml(goal, { ghost: true })

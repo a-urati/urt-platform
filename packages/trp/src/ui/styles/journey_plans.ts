@@ -1496,6 +1496,11 @@ export const JOURNEY_PLANS_CSS = `
     .journey-ghost-pill.is-actionable,
     .journey-stage-pill.is-actionable {
       cursor: pointer;
+      min-height: 28px;
+      padding: 3px 9px;
+      font-size: 0.72rem;
+      font-family: inherit;
+      touch-action: manipulation;
       border: 1.5px solid #0b6e4f;
       background: #e6f4ee;
       color: #074f38;

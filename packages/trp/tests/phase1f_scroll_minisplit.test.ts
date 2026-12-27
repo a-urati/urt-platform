@@ -237,6 +237,7 @@ describe('Phase 1F 回帰テスト（iPhoneスクロール解放・ミニドッ�
     };
     const openMini = sandbox.__openJourneyMiniSplit as (o: Record<string, unknown>) => Promise<boolean>;
     const applyMini = sandbox.__applyJourneyMiniSplitCandidate as (idx: number) => Promise<boolean>;
+    const renderBar = sandbox.__renderJourneyBuilderBar as () => void;
 
     state.collapsed = false;
     state.goalStation = { id: 'jre_odawara', name: '小田原' };
@@ -245,6 +246,13 @@ describe('Phase 1F 回帰テスト（iPhoneスクロール解放・ミニドッ�
     ];
     (state.legs[0] as unknown as Record<string, unknown>).from_station_name = '東京';
     (state.legs[0] as unknown as Record<string, unknown>).to_station_name = '川崎';
+
+    // 1区間選択済みの実描画ステージ上にクリック可能な残目安ボタンが出力されること
+    renderBar();
+    assert.match(
+      els['journey-legs-region'].innerHTML,
+      /<button[^>]+class="journey-ghost-pill is-actionable"[^>]+data-journey-action="mini-split-remaining"[^>]*>/
+    );
 
     const ok = await openMini({ mode: 'remaining' });
     assert.equal(ok, true);
