@@ -41,17 +41,29 @@ export const JOURNEY_PLANS_CSS = `
       color: #334155;
     }
     .saved-plans-toggle-btn {
-      padding: 5px 10px;
-      border-radius: 8px;
-      border: 1px solid #a7dfc0;
-      background: #ffffff;
-      color: var(--primary-dark);
-      font-size: 0.75rem;
-      font-weight: 700;
+      min-height: 30px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1.5px solid #0b6e4f;
+      background: #0b6e4f;
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 800;
       cursor: pointer;
       flex: 0 0 auto;
+      box-shadow: 0 1px 2px rgba(7, 79, 56, 0.16);
+      white-space: nowrap;
     }
-    .saved-plans-toggle-btn:hover { background: #e6f6ee; }
+    .saved-plans-toggle-btn:hover { background: #074f38; border-color: #074f38; color: #ffffff; }
+    .saved-plans-toggle-btn[aria-expanded="true"] {
+      background: #e6f4ee;
+      color: #074f38;
+      border-color: #0b6e4f;
+    }
+    .saved-plans-toggle-btn[aria-expanded="true"]:hover {
+      background: #d1ece0;
+      color: #053d2b;
+    }
 
     .saved-plans-drawer {
       margin-top: 8px;
@@ -983,17 +995,63 @@ export const JOURNEY_PLANS_CSS = `
       font-weight: 800;
       color: #074f38;
     }
-    .journey-collapse-btn {
-      padding: 3px 8px;
-      border-radius: 7px;
-      border: 1px solid #a7dfc0;
-      background: #ffffff;
-      color: #074f38;
-      font-size: 0.7rem;
-      font-weight: 700;
+    .journey-builder-header {
       cursor: pointer;
     }
-    .journey-collapse-btn:hover { background: #e6f6ee; }
+    .journey-collapse-btn {
+      min-height: 30px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1.5px solid #0b6e4f;
+      background: #e6f4ee;
+      color: #074f38;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 1px 2px rgba(7, 79, 56, 0.14);
+      white-space: nowrap;
+    }
+    .journey-collapse-btn:hover { background: #d1ece0; color: #053d2b; }
+    .journey-collapse-btn.is-collapsed {
+      background: #0b6e4f;
+      border-color: #0b6e4f;
+      color: #ffffff;
+    }
+    .journey-collapse-btn.is-collapsed:hover {
+      background: #074f38;
+      border-color: #074f38;
+      color: #ffffff;
+    }
+    .split-journey-carry-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      padding: 7px 10px;
+      margin: 0 0 8px;
+      border-radius: 9px;
+      border: 1px solid #a7d7c5;
+      background: #eef8f3;
+      color: #074f38;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .split-carry-relax-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid #0b6e4f;
+      background: #ffffff;
+      color: #074f38;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .split-carry-relax-btn:hover {
+      background: #e6f4ee;
+    }
     .journey-compact-line {
       display: flex;
       align-items: center;

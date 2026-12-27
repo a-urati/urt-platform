@@ -24,6 +24,7 @@ export const JOURNEY_PLANS_SCRIPT = `
       editingLegIndex: null,
       editReplaceMode: 'splice', // 'splice' | 'truncate'
       collapsed: true,
+      lastCarriedSplitSig: '',
       statusMsg: '',
       statusIsErr: false,
       fareSourceNote: '',
@@ -441,6 +442,7 @@ export const JOURNEY_PLANS_SCRIPT = `
       JourneyState.goalEditorOpen = false;
       JourneyState.editingLegIndex = null;
       JourneyState.collapsed = true;
+      JourneyState.lastCarriedSplitSig = '';
       return JourneyState.legs;
     }
 
@@ -851,7 +853,7 @@ export const JOURNEY_PLANS_SCRIPT = `
             '<span class="saved-plans-cap-pill">' + escapeHtml(capLabel) + '</span>' +
           '</div>' +
           '<button type="button" class="saved-plans-toggle-btn" data-saved-plans-action="toggle" aria-expanded="' + (JourneyState.savedPanelOpen ? 'true' : 'false') + '">' +
-            (JourneyState.savedPanelOpen ? '閉じる ▴' : '保存一覧を開く ▾') +
+            (JourneyState.savedPanelOpen ? '保存一覧を畳む ▴' : '保存一覧を開く ▾') +
           '</button>' +
         '</div>' +
         drawerHtml;
@@ -1076,14 +1078,6 @@ export const JOURNEY_PLANS_SCRIPT = `
           '</span>' +
           renderGoalEndpointPanelHtml(goal, { ghost: true })
         );
-      } else if (!goal) {
-        parts.push(
-          '<span class="leg-hop is-goal-ghost">' +
-            '<span class="leg-conn is-dashed" aria-hidden="true"></span>' +
-            '<span class="leg-conn is-dashed is-arrow" aria-hidden="true"></span>' +
-          '</span>' +
-          renderGoalEndpointPanelHtml(null, {})
-        );
       }
 
       return '<div class="journey-route-stage has-legs">' + parts.join('') + '</div>';
@@ -1150,7 +1144,7 @@ export const JOURNEY_PLANS_SCRIPT = `
       const toggleBtnHtml = isEditing
         ? '<span class="journey-editing-badge">✎ 区間編集中</span>'
         : '<button type="button" class="journey-collapse-btn' + (isCollapsed ? ' is-collapsed' : '') + '" data-journey-action="toggle-collapse" aria-expanded="' + (isCollapsed ? 'false' : 'true') + '" title="' + (isCollapsed ? '手繰り行程ビルダーを開く' : '手繰り行程ビルダーを畳む') + '">' +
-            (isCollapsed ? '▼ 開く' : '▲ 畳む') +
+            (isCollapsed ? '開く ▾' : '畳む ▴') +
           '</button>';
 
       return leftHtml + toggleBtnHtml;
@@ -1510,7 +1504,10 @@ export const JOURNEY_PLANS_SCRIPT = `
         const splitDestId = goal ? goal.id : lastLeg.to_station_id;
         const carryViaStations = getJourneyCarryableViaStations(firstLeg.from_station_id, splitDestId);
         const compareWithViaBtnHtml = carryViaStations.length > 0
-          ? '<button type="button" class="journey-btn" data-journey-action="compare-split-with-via" title="現在の最終駅を除く途中駅を必須経由にして分割探索">✂️ 途中駅(' + carryViaStations.length + '駅)も必須経由で比較</button>'
+          ? '<button type="button" class="journey-btn" data-journey-action="compare-split-no-via" title="途中駅を指定せず発着のみで分割比較">✂️ 発着のみで比較</button>'
+          : '';
+        const addGoalFooterBtnHtml = !goal
+          ? '<button type="button" class="journey-btn" data-journey-action="open-goal-editor" title="目的駅を設定して方向で絞り込む">🏁 目的駅で絞込</button>'
           : '';
 
         footerHtml =
@@ -1525,7 +1522,8 @@ export const JOURNEY_PLANS_SCRIPT = `
           statusHtml +
           '<div class="journey-actions">' +
             '<button type="button" class="journey-btn primary" data-journey-action="save">★ マイプランに保存</button>' +
-            '<button type="button" class="journey-btn" data-journey-action="compare-split">✂️ この発着で分割比較</button>' +
+            '<button type="button" class="journey-btn" data-journey-action="compare-split">' + (carryViaStations.length > 0 ? ('✂️ 組みかけ条件で分割比較（途中' + carryViaStations.length + '駅）') : '✂️ この発着で分割比較') + '</button>' +
+            addGoalFooterBtnHtml +
             compareWithViaBtnHtml +
             '<button type="button" class="journey-btn" data-journey-action="undo">↩ 1区間戻す</button>' +
             '<button type="button" class="journey-btn danger" data-journey-action="clear">行程をクリア</button>' +
@@ -1975,12 +1973,12 @@ export const JOURNEY_PLANS_SCRIPT = `
 
     function getJourneyCarryableViaStations(fromId, destId) {
       const legs = Array.isArray(JourneyState.legs) ? JourneyState.legs : [];
-      if (legs.length < 2) return [];
+      if (legs.length < 1) return [];
       const limit = typeof getMaxSplitMustStopsLimit === 'function' ? getMaxSplitMustStopsLimit() : 3;
       const excluded = new Set([String(fromId || ''), String(destId || '')]);
       const seen = new Set();
       const out = [];
-      for (let i = 0; i < legs.length - 1; i++) {
+      for (let i = 0; i < legs.length; i++) {
         const sid = String(legs[i].to_station_id || '');
         const sname = String(legs[i].to_station_name || '');
         if (!sid || excluded.has(sid) || seen.has(sid)) continue;
@@ -1989,6 +1987,43 @@ export const JOURNEY_PLANS_SCRIPT = `
         if (out.length >= limit) break;
       }
       return out;
+    }
+
+    function getJourneySplitCarrySpec() {
+      const legs = Array.isArray(JourneyState.legs) ? JourneyState.legs : [];
+      const goal = getActiveGoalStationSafe();
+      let fromId = '';
+      let fromName = '';
+      let destId = '';
+      let destName = '';
+      if (legs.length > 0) {
+        const first = legs[0];
+        const last = legs[legs.length - 1];
+        fromId = String(first.from_station_id || '');
+        fromName = String(first.from_station_name || '');
+        destId = goal ? goal.id : String(last.to_station_id || '');
+        destName = goal ? goal.name : String(last.to_station_name || '');
+      } else {
+        const origin = resolveCurrentOriginForJourney();
+        if (!origin || !goal) return null;
+        fromId = String(origin.id || '');
+        fromName = String(origin.name || '');
+        destId = String(goal.id || '');
+        destName = String(goal.name || '');
+      }
+      if (!fromId || !destId || fromId === destId) return null;
+      const stats = legs.length > 0 ? summarizeLegsStats(legs) : null;
+      const targetFare = (stats && stats.dominantCount >= 2)
+        ? stats.dominantFare
+        : (JourneyState.targetFare || AppState.selectedReachableFare || AppState.lastReachableFare || null);
+      const mustStops = getJourneyCarryableViaStations(fromId, destId);
+      const sig = [
+        fromId,
+        destId,
+        mustStops.map((st) => st.id).join(','),
+        targetFare ? String(targetFare) : ''
+      ].join('|');
+      return { fromId, fromName, destId, destName, targetFare, mustStops, sig };
     }
 
     async function openJourneyInSplitCompare(opts) {
@@ -2028,9 +2063,22 @@ export const JOURNEY_PLANS_SCRIPT = `
       const stats = legs.length > 0 ? summarizeLegsStats(legs) : null;
       const targetFare = (stats && stats.dominantCount >= 2)
         ? stats.dominantFare
-        : (JourneyState.targetFare || AppState.lastReachableFare || null);
-      const nextMustStops = o.includeVias ? getJourneyCarryableViaStations(fromId, destId) : [];
-      if (typeof switchTab === 'function') switchTab('split', { skipAutoSync: true });
+        : (JourneyState.targetFare || AppState.selectedReachableFare || AppState.lastReachableFare || null);
+      const includeVias = o.includeVias !== false;
+      const nextMustStops = includeVias ? getJourneyCarryableViaStations(fromId, destId) : [];
+      JourneyState.collapsed = true;
+      JourneyState.goalEditorOpen = false;
+      closeGoalPickersIfOpen();
+      const carrySpecNow = getJourneySplitCarrySpec();
+      JourneyState.lastCarriedSplitSig = carrySpecNow ? carrySpecNow.sig : '';
+      AppState.splitCarriedFromJourney = {
+        fromName,
+        destName,
+        viaNames: nextMustStops.map((st) => st.name),
+        targetFare: targetFare ? Number(targetFare) : null
+      };
+      if (!o.fromTabSwitch && typeof switchTab === 'function') switchTab('split', { skipAutoSync: true });
+      renderJourneyBuilderBar();
       const sFromEl = document.getElementById('s-from');
       const sToEl = document.getElementById('s-to');
       if (sFromEl) sFromEl.value = fromName;
@@ -2230,6 +2278,16 @@ export const JOURNEY_PLANS_SCRIPT = `
           if (JourneyState.collapsed) closeGoalPickersIfOpen();
           renderJourneyBuilderBar();
         }
+        return;
+      }
+
+      
+      const jHeaderEl = targetEl.closest('#journey-builder-header');
+      if (jHeaderEl && !targetEl.closest('button, a, input, select, label')) {
+        ev.preventDefault();
+        JourneyState.collapsed = !JourneyState.collapsed;
+        if (JourneyState.collapsed) closeGoalPickersIfOpen();
+        renderJourneyBuilderBar();
         return;
       }
 

@@ -785,7 +785,7 @@ export const FARES_SCRIPT = `
       openPill.type = 'button';
       openPill.className = 'fare-catalog-open-pill';
       openPill.setAttribute('aria-expanded', catalogOpen ? 'true' : 'false');
-      openPill.textContent = catalogOpen ? '閉じる ▴' : '開く ▾';
+      openPill.textContent = catalogOpen ? '畳む ▴' : '開く ▾';
       openPill.addEventListener('click', () => setFareCatalogOpen(!catalogOpen));
       headRight.appendChild(openPill);
 
@@ -852,7 +852,7 @@ export const FARES_SCRIPT = `
           const closeHighBtn = document.createElement('button');
           closeHighBtn.type = 'button';
           closeHighBtn.className = 'fare-high-close-btn';
-          closeHighBtn.textContent = '閉じる ▴';
+          closeHighBtn.textContent = '高額帯を畳む ▴';
           closeHighBtn.addEventListener('click', () => setHighFareOpen(false));
           highActions.appendChild(closeHighBtn);
 

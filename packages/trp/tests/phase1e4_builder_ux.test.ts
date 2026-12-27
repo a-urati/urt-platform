@@ -256,7 +256,7 @@ describe('Phase 1E-4 回帰テスト（リロード初期化・開閉と解除�
     const goalBarEl = els.get('journey-goal-bar')!;
     assert.equal(state.collapsed, true, 'ページロード初期状態は手繰り行程ビルダーが畳まれていること');
     assert.equal(bodyEl.classList.contains('hidden'), true);
-    assert.match(headerEl.innerHTML, /▼ 開く/);
+    assert.match(headerEl.innerHTML, /開く ▾/);
 
     state.collapsed = false;
     renderBar();
@@ -264,7 +264,7 @@ describe('Phase 1E-4 回帰テスト（リロード初期化・開閉と解除�
     assert.equal(editorEl.classList.contains('hidden'), true, '未設定時は二重提示を避けるため目的駅フォームをデフォルト非表示にすること');
     assert.equal(goalBarEl.classList.contains('hidden'), true, '未設定かつフォーム閉じ時は空のゴールバー領域を隠すこと');
     assert.equal(cancelBtn.classList.contains('hidden'), true);
-    assert.match(headerEl.innerHTML, /▲ 畳む/);
+    assert.match(headerEl.innerHTML, /畳む ▴/);
     assert.match(legsEl.innerHTML, /journey-endpoint-panel is-origin/);
     assert.match(legsEl.innerHTML, /＋ 目的駅を設定/);
     assert.match(legsEl.innerHTML, /journey-stage-mid-arrow/);
@@ -302,7 +302,7 @@ describe('Phase 1E-4 回帰テスト（リロード初期化・開閉と解除�
     state.collapsed = true;
     renderBar();
     assert.equal(bodyEl.classList.contains('hidden'), true);
-    assert.match(headerEl.innerHTML, /▼ 開く/);
+    assert.match(headerEl.innerHTML, /開く ▾/);
     assert.match(headerEl.innerHTML, /🏁 横浜/);
 
     state.collapsed = false;

@@ -308,7 +308,7 @@ describe('Phase 1E-3 UX 仕上げ回帰テスト（同駅警告波及・ゴー�
     assert.doesNotMatch(legsEl.innerHTML, /data-goal-ghost="1"/);
   });
 
-  it('openJourneyInSplitCompare は0区間目・同駅ガード・デフォルト必須経由空・任意途中駅引き継ぎ（最終駅除外）を正しく制御する', async () => {
+  it('openJourneyInSplitCompare は0区間目・同駅ガード・デフォルト途中駅全引き継ぎ・任意白紙比較・自動折り畳みを正しく制御する', async () => {
     const { sandbox, els, appState, splitCalls } = createPhase1E3Sandbox('東京');
     const setGoal = sandbox.setJourneyGoalStation as (st: { id: string; name: string }) => Promise<void>;
     const appendHop = sandbox.appendJourneyHop as (id: string, name: string, opts?: Record<string, unknown>) => Promise<boolean>;
@@ -341,15 +341,13 @@ describe('Phase 1E-3 UX 仕上げ回帰テスト（同駅警告波及・ゴー�
     await appendHop('jre_yokohama', '横浜', { fare: 178 });
 
     await openSplit();
-    assert.deepEqual(splitCalls[1].mustStops, [], 'デフォルトでは詰み持ち込み防止のため必須経由は空');
+    assert.deepEqual(splitCalls[1].mustStops?.map((s) => s.id), ['jre_shinagawa', 'jre_kawasaki', 'jre_yokohama'], 'デフォルトで目的駅までの組みかけ途中駅すべてを引き継ぐこと');
     assert.equal(splitCalls[1].targetFare, 178);
 
-    await openSplit({ includeVias: true });
-    assert.deepEqual(
-      splitCalls[2].mustStops?.map((s) => s.id),
-      ['jre_shinagawa', 'jre_kawasaki'],
-      '最終駅（横浜）を除いた途中駅のみ必須経由に引き継ぐこと'
-    );
+    assert.equal((sandbox.__JourneyState as { collapsed: boolean }).collapsed, true, '分割比較遷移時はビルダーが自動で畳まれること');
+
+    await openSplit({ includeVias: false });
+    assert.deepEqual(splitCalls[2].mustStops, [], 'includeVias:false 指定時は発着のみで白紙比較できること');
   });
 
   it('JourneyState 未定義の node:vm 単体環境でも ROUTEMAP / STATION_PICKER スクリプトが ReferenceError を起こさず評価できる', () => {

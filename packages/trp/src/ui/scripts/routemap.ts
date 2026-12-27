@@ -10,7 +10,7 @@ export const ROUTEMAP_SCRIPT = `
       if (tabsEl) tabsEl.classList.toggle('collapsed', !AppState.routeLineTabsOpen);
       if (toggleBtn) {
         toggleBtn.setAttribute('aria-expanded', String(AppState.routeLineTabsOpen));
-        toggleBtn.textContent = AppState.routeLineTabsOpen ? '路線一覧を閉じる ▴' : '路線を切替 ▾';
+        toggleBtn.textContent = AppState.routeLineTabsOpen ? '路線一覧を畳む ▴' : '路線を切替 ▾';
       }
     }
 

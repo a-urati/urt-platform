@@ -365,7 +365,7 @@ export const STATION_PICKER_SCRIPT = `
               : priorityItems;
             const moreBtnHtml = hasMore
               ? '<button type="button" class="kana-priority-more" data-kana-toggle-priority="1">' +
-                  (state.priorityExpanded ? '折りたたむ ▴' : 'ほか ' + (priorityItems.length - KANA_PRIORITY_LIMIT) + ' 駅を表示 ▾') +
+                  (state.priorityExpanded ? '畳む ▴' : 'ほか ' + (priorityItems.length - KANA_PRIORITY_LIMIT) + ' 駅を表示 ▾') +
                 '</button>'
               : '';
             const hasActiveAndFav = priorityItems.some((item) => item.isActiveLine && item.isFavLine);
@@ -1280,7 +1280,7 @@ export const STATION_PICKER_SCRIPT = `
             appendSectionHeader('首都圏主要駅（クイック選択）', quickStations.length + '駅', '#80c241', {
               sectionKey: 'quick',
               expanded: secStates.quick,
-              closedHint: 'タップで展開'
+              closedHint: 'タップで開く'
             });
             if (secStates.quick) {
               appendQuickStationChips(quickStations);

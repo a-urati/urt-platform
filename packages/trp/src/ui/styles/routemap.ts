@@ -390,12 +390,24 @@ export const ROUTEMAP_CSS = `
     .line-hit-cnt { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; min-height: 1.45em; padding: 0 0.35em; margin-left: 4px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; background: #0b6e4f; color: #fff; line-height: 1; }
     .line-hit-cnt.zero { background: #e2e8f0; color: #64748b; font-weight: 600; }
     .chip-line.active .line-hit-cnt { background: rgba(255, 255, 255, 0.28); color: inherit; border: 1px solid currentColor; }
-    .routemap-collapse-btn { padding: 4px 10px; font-size: 0.74rem; font-weight: 700; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; }
-    .routemap-collapse-btn:hover { border-color: var(--primary); color: var(--primary-dark); background: #f0fdf4; }
+    .routemap-collapse-btn {
+      min-height: 30px;
+      padding: 4px 11px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      border-radius: 999px;
+      border: 1.5px solid #0b6e4f;
+      background: #e6f4ee;
+      color: #074f38;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(7, 79, 56, 0.14);
+    }
+    .routemap-collapse-btn:hover { border-color: #074f38; color: #053d2b; background: #d1ece0; }
     #routemap-panel.is-collapsed { border-left: 4px solid var(--rm-line-color, var(--primary)); padding-bottom: 10px; }
     #routemap-panel.is-collapsed .routemap-header { margin-bottom: 6px; cursor: pointer; }
-    #routemap-panel.is-collapsed .routemap-collapse-btn { border-color: var(--primary); background: #e8f5ee; color: var(--primary-dark); }
-    #routemap-panel.is-collapsed .routemap-collapse-btn:hover { background: #d1fae5; }
+    #routemap-panel.is-collapsed .routemap-collapse-btn { border-color: #0b6e4f; background: #0b6e4f; color: #ffffff; }
+    #routemap-panel.is-collapsed .routemap-collapse-btn:hover { border-color: #074f38; background: #074f38; color: #ffffff; }
     #routemap-panel.is-collapsed #routemap-split-target { display: none; }
     .routemap-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; }
     .routemap-header-near-select {
@@ -481,8 +493,52 @@ export const ROUTEMAP_CSS = `
     .routemap-groups.collapsed { display: none; }
     .chip-line-stack { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
     .chip-line-sub { font-size: 0.61rem; font-weight: 600; opacity: 0.82; letter-spacing: 0.01em; }
-    .reachable-results-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-    .reachable-results-head h3 { margin: 0; flex: 1 1 220px; min-width: 0; }
+    .reachable-results-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 8px 12px;
+      margin-bottom: 8px;
+    }
+    .reachable-results-head h3 {
+      margin: 0;
+      min-width: 0;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+    .reachable-head-controls {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      align-self: start;
+      justify-self: end;
+      min-width: 0;
+      max-width: 100%;
+      flex-shrink: 0;
+    }
+    .result-fare-inline-ctl {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      max-width: 100%;
+      vertical-align: middle;
+    }
+    .result-fare-select {
+      min-width: 0;
+      max-width: calc(100% - 56px);
+    }
+    @media (max-width: 640px) {
+      .reachable-results-head {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+      .reachable-head-controls {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
     .suica-seg-group { display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; padding: 2px; border-radius: 12px; background: #eef2f6; border: 1px solid #cbd5e1; gap: 2px; }
     .suica-seg-btn { border: none; background: transparent; color: #475569; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 9px; cursor: pointer; white-space: normal; text-align: center; transition: background 0.12s ease, color 0.12s ease; }
     .suica-seg-btn:hover { color: #0f172a; }

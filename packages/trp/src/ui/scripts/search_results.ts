@@ -977,6 +977,7 @@ export const SEARCH_RESULTS_SCRIPT = `
           JourneyState.fareSourceIsWarn = false;
         }
         if (typeof renderReachableFareChips === 'function') renderReachableFareChips();
+        if (typeof renderJourneyFareBar === 'function') renderJourneyFareBar();
         if (typeof renderRouteMap === 'function') renderRouteMap(false);
         await runReachableSearch(fNum);
       };
@@ -1264,6 +1265,39 @@ export const SEARCH_RESULTS_SCRIPT = `
       const invalidCustomHtml = (q.invalidCustom && q.invalidCustom.length > 0)
         ? '<div class="caution-banner">認識できない運賃指定を除外しました: ' + escapeHtml(q.invalidCustom.join('、')) + '</div>'
         : '';
+      const bindSplitCarryClearViasBtn = () => {
+        const clearCarryViasBtn = box.querySelector('#btn-split-carry-clear-vias');
+        if (clearCarryViasBtn) {
+          clearCarryViasBtn.addEventListener('click', () => {
+            AppState.splitMustStops = [];
+            AppState.splitCarriedFromJourney = null;
+            if (typeof renderSplitMustStopChips === 'function') renderSplitMustStopChips();
+            if (typeof runSplitSearch === 'function') runSplitSearch();
+          });
+        }
+      };
+      const carriedJourney = AppState.splitCarriedFromJourney;
+      const isCarriedMatch = Boolean(
+        carriedJourney &&
+        carriedJourney.fromName === fromSt.name &&
+        carriedJourney.destName === toSt.name
+      );
+      const carriedParts = [];
+      if (isCarriedMatch && Array.isArray(q.mustStopNames) && q.mustStopNames.length > 0) {
+        carriedParts.push('途中下車: ' + q.mustStopNames.join('・'));
+      }
+      if (isCarriedMatch && carriedJourney.targetFare) {
+        carriedParts.push('IC ' + carriedJourney.targetFare + '円');
+      }
+      const carryBannerHtml = isCarriedMatch
+        ? '<div class="split-journey-carry-banner" role="status">' +
+            '<span>🧭 手繰り行程の条件を引き継ぎ中' + (carriedParts.length ? '（' + escapeHtml(carriedParts.join(' / ')) + '）' : '') + '</span>' +
+            (Array.isArray(q.mustStopNames) && q.mustStopNames.length > 0
+              ? '<button type="button" class="split-carry-relax-btn" id="btn-split-carry-clear-vias">途中駅を外して再比較</button>'
+              : '') +
+          '</div>'
+        : '';
+
 
       box.classList.remove('hidden');
 
@@ -1277,10 +1311,11 @@ export const SEARCH_RESULTS_SCRIPT = `
           : (q.splitSuicaOnly
               ? '許容上乗せ額を広げるか、Suicaフィルタを「すべて表示」に切り替えると候補が増えます。'
               : '許容上乗せ額を広げると候補が増えます。');
-        box.innerHTML = dirtyBannerHtml + invalidCustomHtml +
+        box.innerHTML = dirtyBannerHtml + carryBannerHtml + invalidCustomHtml +
           '<p>' + mustPrefix + '分割ルートが見つかりませんでした（' + extraHint + '）。</p>';
         const rerunBtn = box.querySelector('#btn-split-dirty-rerun');
         if (rerunBtn) rerunBtn.addEventListener('click', runSplitSearch);
+        bindSplitCarryClearViasBtn();
         return;
       }
 
@@ -1407,7 +1442,7 @@ export const SEARCH_RESULTS_SCRIPT = `
       AppState.lastSplitRenderedCandidates = new Map();
 
       box.innerHTML =
-        dirtyBannerHtml +
+        dirtyBannerHtml + carryBannerHtml +
         invalidCustomHtml +
         '<div class="split-results-head">' +
           '<h3>途中下車・多段分割候補（' + groupedList.length + '案 / 元' + data.candidates.length + '件）</h3>' +
@@ -1674,6 +1709,7 @@ export const SEARCH_RESULTS_SCRIPT = `
 
       const rerunBtn = box.querySelector('#btn-split-dirty-rerun');
       if (rerunBtn) rerunBtn.addEventListener('click', runSplitSearch);
+        bindSplitCarryClearViasBtn();
       box.querySelectorAll('[data-alt-swap-key]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const gk = btn.getAttribute('data-alt-swap-key') || '';

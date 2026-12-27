@@ -10,6 +10,12 @@ export const BOOTSTRAP_SCRIPT = `
       document.getElementById('routemap-split-target').classList.toggle('hidden', mode !== 'split');
       closeAllKanaPickers();
       if (typeof closeAllAutocompletes === 'function') closeAllAutocompletes();
+      if (mode === 'split' && typeof JourneyState !== 'undefined') {
+        JourneyState.collapsed = true;
+        JourneyState.goalEditorOpen = false;
+        if (typeof closeGoalPickersIfOpen === 'function') closeGoalPickersIfOpen();
+        if (typeof renderJourneyBuilderBar === 'function') renderJourneyBuilderBar();
+      }
 
       syncPinnedFaresAcrossViews();
       let originChangedOnSwitch = false;
@@ -17,30 +23,40 @@ export const BOOTSTRAP_SCRIPT = `
         const rFromEl = document.getElementById('r-from');
         const sFromEl = document.getElementById('s-from');
         if (mode === 'split') {
-          const srcVal = rFromEl ? rFromEl.value.trim() : '';
-          const rawCarryFare = AppState.selectedReachableFare != null
-            ? AppState.selectedReachableFare
-            : AppState.lastReachableFare;
-          const carryNum = Number(rawCarryFare);
-          const carryFare = (Number.isFinite(carryNum) && carryNum > 0) ? carryNum : null;
-          if (srcVal && sFromEl) {
-            const changed = normalizeStationKey(sFromEl.value) !== normalizeStationKey(srcVal);
-            if (changed) {
-              originChangedOnSwitch = true;
-              sFromEl.value = srcVal;
-              syncSplitFares(true, { initialTargetFare: carryFare, replaceTargetFare: true });
-            } else if (!AppState.loadedSplitStationId) {
-              syncSplitFares(false, { initialTargetFare: carryFare });
-            } else if (carryFare != null) {
-              const customEl = document.getElementById('s-target-custom');
-              const hasCustom = Boolean(customEl && customEl.value.trim());
-              const hasSelected = Boolean(AppState.selectedTargetFares && AppState.selectedTargetFares.size > 0);
-              if (!hasSelected && !hasCustom) {
-                if (AppState.selectedTargetFares && typeof AppState.selectedTargetFares.add === 'function') {
-                  AppState.selectedTargetFares.add(carryFare);
+          const carrySpec = typeof getJourneySplitCarrySpec === 'function' ? getJourneySplitCarrySpec() : null;
+          const shouldCarryJourney = Boolean(
+            carrySpec &&
+            (!AppState.lastSplitData || (typeof JourneyState !== 'undefined' && JourneyState.lastCarriedSplitSig !== carrySpec.sig))
+          );
+          if (shouldCarryJourney && typeof openJourneyInSplitCompare === 'function') {
+            originChangedOnSwitch = true;
+            openJourneyInSplitCompare({ fromTabSwitch: true, includeVias: true });
+          } else {
+            const srcVal = rFromEl ? rFromEl.value.trim() : '';
+            const rawCarryFare = AppState.selectedReachableFare != null
+              ? AppState.selectedReachableFare
+              : AppState.lastReachableFare;
+            const carryNum = Number(rawCarryFare);
+            const carryFare = (Number.isFinite(carryNum) && carryNum > 0) ? carryNum : null;
+            if (srcVal && sFromEl) {
+              const changed = normalizeStationKey(sFromEl.value) !== normalizeStationKey(srcVal);
+              if (changed) {
+                originChangedOnSwitch = true;
+                sFromEl.value = srcVal;
+                syncSplitFares(true, { initialTargetFare: carryFare, replaceTargetFare: true });
+              } else if (!AppState.loadedSplitStationId) {
+                syncSplitFares(false, { initialTargetFare: carryFare });
+              } else if (carryFare != null) {
+                const customEl = document.getElementById('s-target-custom');
+                const hasCustom = Boolean(customEl && customEl.value.trim());
+                const hasSelected = Boolean(AppState.selectedTargetFares && AppState.selectedTargetFares.size > 0);
+                if (!hasSelected && !hasCustom) {
+                  if (AppState.selectedTargetFares && typeof AppState.selectedTargetFares.add === 'function') {
+                    AppState.selectedTargetFares.add(carryFare);
+                  }
+                  if (typeof renderSplitPinnedSummary === 'function') renderSplitPinnedSummary();
+                  if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
                 }
-                if (typeof renderSplitPinnedSummary === 'function') renderSplitPinnedSummary();
-                if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
               }
             }
           }
