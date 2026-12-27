@@ -206,8 +206,9 @@ export const APP_BODY_HTML = `
 
     <section id="journey-builder-bar" class="card journey-builder-bar is-slim" aria-label="手繰り行程ビルダー">
       <div id="journey-builder-header" class="journey-builder-header"></div>
-      <div id="journey-builder-body" class="journey-builder-body">
+      <div id="journey-builder-body" class="journey-builder-body hidden">
         <div id="journey-legs-region"></div>
+        <div id="journey-fare-bar" class="journey-fare-bar"></div>
         <div id="journey-goal-bar" class="journey-goal-bar hidden">
           <div id="journey-goal-editor" class="journey-goal-editor hidden">
             <div class="journey-goal-editor-row">

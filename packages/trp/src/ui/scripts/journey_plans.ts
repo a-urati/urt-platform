@@ -23,7 +23,7 @@ export const JOURNEY_PLANS_SCRIPT = `
       goalEditorOpen: false,
       editingLegIndex: null,
       editReplaceMode: 'splice', // 'splice' | 'truncate'
-      collapsed: false,
+      collapsed: true,
       statusMsg: '',
       statusIsErr: false,
       fareSourceNote: '',
@@ -440,7 +440,7 @@ export const JOURNEY_PLANS_SCRIPT = `
       JourneyState.goalReached = false;
       JourneyState.goalEditorOpen = false;
       JourneyState.editingLegIndex = null;
-      JourneyState.collapsed = false;
+      JourneyState.collapsed = true;
       return JourneyState.legs;
     }
 
@@ -566,6 +566,7 @@ export const JOURNEY_PLANS_SCRIPT = `
       const o = opts || {};
       const clean = sanitizeGoalStation(stationEntry);
       JourneyState.goalStation = clean;
+      if (clean) JourneyState.collapsed = false;
       JourneyState.goalEditorOpen = false;
       closeGoalPickersIfOpen();
       JourneyState.goalReached = Boolean(
@@ -1005,12 +1006,13 @@ export const JOURNEY_PLANS_SCRIPT = `
           connText = '下の駅から1区間目を追加';
         }
         return '<div class="journey-route-stage is-zero-leg">' +
-          renderOriginEndpointPanelHtml(origin, { allowChange: true }) +
           '<span class="leg-hop journey-stage-connector">' +
             '<span class="leg-conn is-dashed" aria-hidden="true"></span>' +
             '<span class="journey-stage-pill' + (connWarn ? ' is-warn' : '') + '">' + escapeHtml(connText) + '</span>' +
             '<span class="leg-conn is-dashed is-arrow" aria-hidden="true"></span>' +
           '</span>' +
+          renderOriginEndpointPanelHtml(origin, { allowChange: true }) +
+          '<span class="journey-stage-mid-arrow" aria-hidden="true">→</span>' +
           renderGoalEndpointPanelHtml(goal, { sameAsOrigin: isSameAsOrigin }) +
         '</div>';
       }
@@ -1244,6 +1246,127 @@ export const JOURNEY_PLANS_SCRIPT = `
       metaEl.innerHTML = projectionHtml;
     }
 
+    const JOURNEY_DEFAULT_PRESET_FARES = [146, 157, 167, 178, 209, 230, 318, 406, 483, 561, 649, 726, 858, 935];
+
+    function getJourneySelectableFares() {
+      const loaded = Array.isArray(AppState.loadedReachableFares) ? AppState.loadedReachableFares : [];
+      if (loaded.length > 0) {
+        return loaded
+          .map((r) => ({ ic_fare: Number(r.ic_fare), station_count: Number(r.station_count || 0) }))
+          .filter((r) => Number.isFinite(r.ic_fare) && r.ic_fare > 0)
+          .sort((a, b) => a.ic_fare - b.ic_fare);
+      }
+      const fareSet = new Set(JOURNEY_DEFAULT_PRESET_FARES);
+      if (typeof FareCatalog !== 'undefined' && Array.isArray(FareCatalog.allFares)) {
+        for (const f of FareCatalog.allFares) {
+          const n = Number(f);
+          if (Number.isFinite(n) && n > 0 && n <= 1600) fareSet.add(n);
+        }
+      }
+      if (typeof PinnedFaresFav !== 'undefined' && typeof PinnedFaresFav.getRawItems === 'function') {
+        for (const f of PinnedFaresFav.getRawItems()) {
+          const n = Number(f);
+          if (Number.isFinite(n) && n > 0) fareSet.add(n);
+        }
+      }
+      if (JourneyState.targetFare) fareSet.add(Number(JourneyState.targetFare));
+      if (AppState.selectedReachableFare) fareSet.add(Number(AppState.selectedReachableFare));
+      return Array.from(fareSet)
+        .sort((a, b) => a - b)
+        .map((f) => ({ ic_fare: f, station_count: null }));
+    }
+
+    function renderJourneyFareBar() {
+      const el = document.getElementById('journey-fare-bar');
+      if (!el) return;
+      const isEditing = typeof JourneyState.editingLegIndex === 'number' && Boolean(JourneyState.legs[JourneyState.editingLegIndex]);
+      if (JourneyState.collapsed && !isEditing) return;
+
+      const fares = getJourneySelectableFares();
+      const rawCur = Number(AppState.selectedReachableFare || AppState.lastReachableFare || JourneyState.targetFare || 0);
+      const curFare = Number.isFinite(rawCur) && rawCur > 0 ? rawCur : null;
+      const curIdx = curFare != null ? fares.findIndex((r) => r.ic_fare === curFare) : -1;
+      const hasLoadedOrigin = Array.isArray(AppState.loadedReachableFares) && AppState.loadedReachableFares.length > 0;
+
+      const pinnedSet = new Set(
+        typeof PinnedFaresFav !== 'undefined' && typeof PinnedFaresFav.getRawItems === 'function'
+          ? PinnedFaresFav.getRawItems().map(Number)
+          : []
+      );
+      const targetNum = JourneyState.targetFare != null ? Number(JourneyState.targetFare) : null;
+
+      let corridorFareCounts = null;
+      const goal = getActiveGoalStationSafe();
+      const activeCorridor = JourneyState.corridorData && JourneyState.corridorData.ok ? JourneyState.corridorData : null;
+      const corridorMode = sanitizeCorridorMode(JourneyState.corridorMode);
+      if (
+        hasLoadedOrigin &&
+        goal &&
+        activeCorridor &&
+        corridorMode !== 'all' &&
+        !JourneyState.goalReached &&
+        typeof computeCorridorFareCountMap === 'function'
+      ) {
+        const visitedIds = typeof getJourneyVisitedStationIds === 'function' ? getJourneyVisitedStationIds() : new Set();
+        const prevStationId = typeof getJourneyPreviousStationId === 'function' ? getJourneyPreviousStationId() : '';
+        corridorFareCounts = computeCorridorFareCountMap(activeCorridor, corridorMode, {
+          suicaOnly: Boolean(AppState.reachableSuicaOnly),
+          visitedIds,
+          prevStationId,
+          targetFare: targetNum
+        });
+      }
+
+      const placeholderOpt = curFare == null
+        ? '<option value="" selected>狙い目IC運賃を選択...</option>'
+        : '';
+      const optsHtml = placeholderOpt + fares.map((r) => {
+        const f = r.ic_fare;
+        const marks = (targetNum === f ? '🧭' : '') + (pinnedSet.has(f) ? '★' : '');
+        let suffix = '';
+        if (r.station_count != null) {
+          suffix = corridorFareCounts
+            ? '（絞込' + (corridorFareCounts.get(f) || 0) + ' / 全' + r.station_count + '駅）'
+            : '（' + r.station_count + '駅）';
+        }
+        const label = (marks ? marks + ' ' : '') + 'IC ' + f + '円' + suffix;
+        return '<option value="' + f + '"' + (f === curFare ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+      }).join('');
+
+      const prevDisabled = curIdx <= 0;
+      const nextDisabled = curFare == null ? fares.length === 0 : (curIdx < 0 || curIdx >= fares.length - 1);
+
+      el.classList.remove('hidden');
+      el.innerHTML =
+        '<span class="journey-fare-bar-label">🎟 狙い目運賃</span>' +
+        '<div class="journey-fare-bar-ctl">' +
+          '<button type="button" class="result-fare-step-btn" data-journey-fare-step="-1"' + (prevDisabled ? ' disabled' : '') + ' title="一つ安いIC運賃へ">◀</button>' +
+          '<select id="j-fare-select" class="journey-fare-select" aria-label="行程ビルダーの狙い目IC運賃を選択">' + optsHtml + '</select>' +
+          '<button type="button" class="result-fare-step-btn" data-journey-fare-step="1"' + (nextDisabled ? ' disabled' : '') + ' title="一つ高いIC運賃へ">▶</button>' +
+        '</div>';
+    }
+
+    async function applyJourneyInlineFare(nextFare) {
+      const fNum = Number(nextFare);
+      if (!Number.isFinite(fNum) || fNum <= 0) return;
+      AppState.selectedReachableFare = fNum;
+      AppState.cockpitDraftFare = null;
+      AppState.routeFareOverlayEnabled = true;
+      AppState.routeFareOverlayFare = fNum;
+      JourneyState.targetFare = fNum;
+      JourneyState.fareSourceNote = '行程ビルダーから狙い目 IC ' + fNum + '円 を選択中';
+      JourneyState.fareSourceIsWarn = false;
+      if (typeof renderReachableFareChips === 'function') renderReachableFareChips();
+      renderJourneyFareBar();
+      if (typeof renderRouteMap === 'function') renderRouteMap(false);
+      const hasOrigin = Boolean(AppState.loadedReachableStationId || resolveCurrentOriginForJourney());
+      if (hasOrigin && typeof runReachableSearch === 'function') {
+        await runReachableSearch(fNum);
+      } else {
+        renderJourneyBuilderBar();
+      }
+    }
+
     function renderJourneyBuilderBar(opts) {
       const bar = document.getElementById('journey-builder-bar');
       if (!bar) return;
@@ -1315,6 +1438,8 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (isCollapsed) {
         return;
       }
+
+      renderJourneyFareBar();
 
       const hlFare = hasLegs
         ? (stats.dominantCount >= 2 ? stats.dominantFare : JourneyState.targetFare)
@@ -2043,6 +2168,22 @@ export const JOURNEY_PLANS_SCRIPT = `
         return;
       }
 
+      const jFareStepBtn = targetEl.closest('[data-journey-fare-step]');
+      if (jFareStepBtn) {
+        ev.preventDefault();
+        const delta = Number(jFareStepBtn.getAttribute('data-journey-fare-step')) || 0;
+        const fares = getJourneySelectableFares();
+        if (fares.length > 0 && delta !== 0) {
+          const curFare = Number(AppState.selectedReachableFare || AppState.lastReachableFare || JourneyState.targetFare || 0);
+          const curIdx = fares.findIndex((r) => r.ic_fare === curFare);
+          const nextIdx = curIdx < 0 ? (delta > 0 ? 0 : fares.length - 1) : (curIdx + delta);
+          if (nextIdx >= 0 && nextIdx < fares.length) {
+            await applyJourneyInlineFare(fares[nextIdx].ic_fare);
+          }
+        }
+        return;
+      }
+
       const jActBtn = targetEl.closest('[data-journey-action]');
       if (jActBtn) {
         ev.preventDefault();
@@ -2126,6 +2267,15 @@ export const JOURNEY_PLANS_SCRIPT = `
         return;
       }
     });
+
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('change', async (ev) => {
+        const t = ev && ev.target;
+        if (t && t.id === 'j-fare-select') {
+          await applyJourneyInlineFare(t.value);
+        }
+      });
+    }
 
     (function initJourneyAndSavedPlans() {
       loadJourneyDraft();

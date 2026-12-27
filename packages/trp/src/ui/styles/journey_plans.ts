@@ -263,7 +263,104 @@ export const JOURNEY_PLANS_CSS = `
       margin: 2px 0 8px;
     }
     .journey-route-stage.is-zero-leg {
-      gap: 8px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-areas:
+        "status status status"
+        "origin arrow goal";
+      align-items: stretch;
+      gap: 6px 5px;
+    }
+    .journey-route-stage.is-zero-leg .journey-stage-connector {
+      grid-area: status;
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+    .journey-route-stage.is-zero-leg .journey-endpoint-panel.is-origin {
+      grid-area: origin;
+      min-width: 0;
+      width: 100%;
+      padding: 7px 8px;
+    }
+    .journey-route-stage.is-zero-leg .journey-endpoint-panel.is-goal {
+      grid-area: goal;
+      min-width: 0;
+      width: 100%;
+      padding: 7px 8px;
+    }
+    .journey-route-stage.is-zero-leg .journey-panel-head {
+      flex-wrap: wrap;
+      gap: 3px 6px;
+    }
+    .journey-route-stage.is-zero-leg .journey-panel-station {
+      font-size: clamp(0.84rem, 3.6vw, 0.98rem);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .journey-route-stage.is-zero-leg .journey-panel-empty-cta {
+      font-size: clamp(0.72rem, 3.1vw, 0.8rem);
+      white-space: normal;
+      line-height: 1.25;
+    }
+    .journey-stage-mid-arrow {
+      grid-area: arrow;
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 900;
+      color: #0b6e4f;
+      padding: 0 1px;
+      user-select: none;
+    }
+    .journey-fare-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      padding: 6px 9px;
+      margin: 0 0 8px;
+      border-radius: 9px;
+      border: 1px solid #cce3d6;
+      background: #f5fbf8;
+    }
+    .journey-fare-bar.hidden {
+      display: none;
+    }
+    .journey-fare-bar-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #074f38;
+      white-space: nowrap;
+    }
+    .journey-fare-bar-ctl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 170px;
+      min-width: 0;
+      justify-content: flex-end;
+    }
+    .journey-fare-select {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 240px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1.5px solid #0b6e4f;
+      background: #ffffff;
+      color: #074f38;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .journey-fare-select:focus {
+      outline: 2px solid rgba(11, 110, 79, 0.28);
+      outline-offset: 1px;
     }
     .journey-endpoint-panel {
       display: inline-flex;

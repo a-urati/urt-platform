@@ -1037,6 +1037,7 @@ export const FARES_SCRIPT = `
 
       updatePinSelectedButton();
       updateFareStepButtons();
+      if (typeof renderJourneyFareBar === 'function') renderJourneyFareBar();
     }
 
     function selectAndSearchReachableFare(fareVal) {
