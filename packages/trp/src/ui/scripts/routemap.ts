@@ -407,6 +407,9 @@ export const ROUTEMAP_SCRIPT = `
           const prevSt = resolveStoredStation(targetPrev);
           if (prevSt) syncRouteMapToStation(prevSt, '.st-stop.selected-from');
           else renderRouteMap(true, '.st-stop.selected-from');
+          if (typeof syncJourneyOriginFromInput === 'function') {
+            await syncJourneyOriginFromInput({ skipRenderResults: true });
+          }
           await syncReachableFares(true);
         });
         btnsEl.appendChild(undoBtn);
@@ -419,6 +422,19 @@ export const ROUTEMAP_SCRIPT = `
           : '';
         const matchBadgeHtml = (overlayFare != null && pending.fare != null && Number(pending.fare) === Number(overlayFare))
           ? '<span class="badge badge-hit">🎯 目標運賃</span>'
+          : '';
+        const currentGoal = typeof getActiveGoalStationSafe === 'function'
+          ? getActiveGoalStationSafe()
+          : ((typeof JourneyState !== 'undefined' && JourneyState.goalStation) ? JourneyState.goalStation : null);
+        const isPendingGoal = Boolean(
+          currentGoal &&
+          ((pending.id && currentGoal.id && String(pending.id) === String(currentGoal.id)) ||
+            normalizeStationKey(pending.name) === normalizeStationKey(currentGoal.name))
+        );
+        const pendingOriginNorm = rFromInput ? normalizeStationKey(rFromInput.value) : '';
+        const isPendingSameOrigin = Boolean(pendingOriginNorm && normalizeStationKey(pending.name) === pendingOriginNorm);
+        const goalBadgeHtml = isPendingGoal
+          ? ('<span class="badge badge-goal">' + (isPendingSameOrigin ? '🏁 設定中の目的駅（同駅）' : '🏁 目的駅（設定中）') + '</span>')
           : '';
         const pendingSignHtml = typeof renderStationSignMiniHtml === 'function'
           ? renderStationSignMiniHtml({
@@ -433,7 +449,7 @@ export const ROUTEMAP_SCRIPT = `
         infoEl.innerHTML =
           pendingSignHtml +
           '<div class="routemap-action-station-meta">' +
-            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">' + fareChipHtml + matchBadgeHtml + '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;">' + fareChipHtml + matchBadgeHtml + goalBadgeHtml + '</div>' +
             '<span class="routemap-action-hint">駅名標タップで駅情報・駅ナカ飲食を開く</span>' +
           '</div>';
 
@@ -493,6 +509,9 @@ export const ROUTEMAP_SCRIPT = `
           if (nextId && typeof recordStationUsage === 'function') recordStationUsage(nextId, nextName, true);
           if (typeof syncAllAcControls === 'function') syncAllAcControls();
           renderRouteMap(true, '.st-stop.selected-from');
+          if (typeof syncJourneyOriginFromInput === 'function') {
+            await syncJourneyOriginFromInput({ skipRenderResults: true });
+          }
           await syncReachableFares(true);
         });
 
@@ -524,7 +543,13 @@ export const ROUTEMAP_SCRIPT = `
         const hopBtn = document.createElement('button');
         hopBtn.type = 'button';
         hopBtn.className = 'rm-act-btn';
-        hopBtn.textContent = (typeof JourneyState !== 'undefined' && typeof JourneyState.editingLegIndex === 'number') ? '✎ この駅に変更' : ((typeof JourneyState !== 'undefined' && Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0) ? '🧭 行程に追加' : '🧭 行程開始');
+        const isEditingLeg = typeof JourneyState !== 'undefined' && typeof JourneyState.editingLegIndex === 'number';
+        const hasJourneyLegs = typeof JourneyState !== 'undefined' && Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0;
+        hopBtn.textContent = isEditingLeg
+          ? '✎ この駅に変更'
+          : (isPendingGoal
+            ? (hasJourneyLegs ? '🏁 目的駅でゴール' : '🏁 目的駅で行程開始')
+            : (hasJourneyLegs ? '🧭 行程に追加' : '🧭 行程開始'));
         hopBtn.addEventListener('click', async () => {
           if (typeof appendJourneyHop === 'function') {
             await appendJourneyHop(pending.id || '', pending.name, {
@@ -534,8 +559,36 @@ export const ROUTEMAP_SCRIPT = `
           }
         });
 
+        const goalBtn = document.createElement('button');
+        goalBtn.type = 'button';
+        goalBtn.className = 'rm-act-btn goal' + (isPendingGoal ? ' is-active' : '');
+        goalBtn.dataset.routemapAction = 'toggle-goal';
+        goalBtn.textContent = isPendingGoal ? '🏁 目的駅を解除' : '🏁 目的駅に設定';
+        goalBtn.addEventListener('click', async () => {
+          const resolvedEntry = pending.id ? null : StationRegistry.byNormName.get(normalizeStationKey(pending.name));
+          const targetId = pending.id || (resolvedEntry ? resolvedEntry.id : '');
+          const targetName = pending.name;
+          AppState.routeMapPendingStation = null;
+          if (isPendingGoal) {
+            if (typeof clearJourneyGoalStation === 'function') {
+              await clearJourneyGoalStation();
+            }
+          } else if (targetId && typeof setJourneyGoalStation === 'function') {
+            const jGoalEl = document.getElementById('j-goal');
+            if (jGoalEl) jGoalEl.value = targetName;
+            if (typeof recordStationUsage === 'function') recordStationUsage(targetId, targetName, true);
+            if (typeof syncAllAcControls === 'function') syncAllAcControls();
+            await setJourneyGoalStation({ id: targetId, name: targetName });
+            if (typeof renderFrequentOriginsChips === 'function') renderFrequentOriginsChips();
+          }
+          renderRouteMap(false);
+        });
+
         btnsEl.appendChild(splitBtn);
         btnsEl.appendChild(hopBtn);
+        if (typeof setJourneyGoalStation === 'function') {
+          btnsEl.appendChild(goalBtn);
+        }
         btnsEl.appendChild(infoBtn);
         btnsEl.appendChild(switchBtn);
         appendUndoBtn();
@@ -690,9 +743,12 @@ export const ROUTEMAP_SCRIPT = `
       const selectedFromNorm = AppState.currentTab === 'reachable'
         ? normalizeStationKey(document.getElementById('r-from').value)
         : normalizeStationKey(document.getElementById('s-from').value);
+      const reachableGoalNorm = (AppState.currentTab === 'reachable' && typeof JourneyState !== 'undefined' && JourneyState.goalStation && JourneyState.goalStation.name)
+        ? normalizeStationKey(JourneyState.goalStation.name)
+        : '';
       const selectedToNorm = AppState.currentTab === 'split'
         ? normalizeStationKey(document.getElementById('s-to').value)
-        : '';
+        : reachableGoalNorm;
       const selectedViaNormSet = new Set(
         AppState.currentTab === 'split' && Array.isArray(AppState.splitMustStops)
           ? AppState.splitMustStops.map((x) => normalizeStationKey(x.name))
@@ -1485,6 +1541,8 @@ export const ROUTEMAP_SCRIPT = `
           : '';
 
         const isOriginStop = stNorm === selectedFromNorm;
+        const isGoalStop = Boolean(reachableGoalNorm && stNorm === reachableGoalNorm);
+        if (isGoalStop) stopEl.classList.add('is-goal-stop');
         const labelBlockHtml = isOriginStop
           ? '<div class="st-origin-board">' +
               '<span class="st-origin-badge">発駅</span>' +
@@ -1495,6 +1553,9 @@ export const ROUTEMAP_SCRIPT = `
 
         const xferAnchorTag = (isTransferAnchor && !isOriginStop)
           ? '<div class="st-xfer-anchor-badge">乗換</div>'
+          : '';
+        const goalAnchorTag = isGoalStop
+          ? '<div class="st-goal-badge">🏁 目的駅</div>'
           : '';
 
         const rmLeftArea = !isLeftEnd ? getLineEdgeArea(currentLine, stations[idx - 1].station_id, st.station_id) : null;
@@ -1541,6 +1602,7 @@ export const ROUTEMAP_SCRIPT = `
             '<div ' + rmRightSegAttr + '></div>' +
           '</div>' +
           labelBlockHtml +
+          goalAnchorTag +
           rmBoundaryHtml +
           rmPassTagHtml +
           xferAnchorTag +
@@ -1556,6 +1618,9 @@ export const ROUTEMAP_SCRIPT = `
               if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
               if (typeof syncAllAcControls === 'function') syncAllAcControls();
               renderRouteMap(false);
+              if (typeof syncJourneyOriginFromInput === 'function') {
+                await syncJourneyOriginFromInput({ skipRenderResults: true });
+              }
               await syncReachableFares(true);
               return;
             }

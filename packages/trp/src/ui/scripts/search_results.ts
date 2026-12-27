@@ -437,6 +437,43 @@ export const SEARCH_RESULTS_SCRIPT = `
       const corridorEvalTargetFare = (typeof JourneyState !== 'undefined' && JourneyState.targetFare != null)
         ? JourneyState.targetFare
         : AppState.lastReachableFare;
+      const corridorGoalStation = typeof getActiveGoalStationSafe === 'function'
+        ? getActiveGoalStationSafe()
+        : ((typeof JourneyState !== 'undefined' && JourneyState.goalStation && JourneyState.goalStation.id)
+          ? JourneyState.goalStation
+          : null);
+      const corridorHasLegs = typeof JourneyState !== 'undefined' && Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0;
+      const corridorStartId = corridorHasLegs ? String(JourneyState.legs[0].from_station_id || '') : String(fromId || '');
+      const corridorDestId = corridorGoalStation
+        ? String(corridorGoalStation.id)
+        : (corridorHasLegs ? String(JourneyState.legs[JourneyState.legs.length - 1].to_station_id || '') : '');
+      const corridorCanSplitCompare = Boolean(corridorStartId && corridorDestId && corridorStartId !== corridorDestId);
+      const corridorCarryViaCount = (corridorCanSplitCompare && corridorHasLegs && typeof getJourneyCarryableViaStations === 'function')
+        ? getJourneyCarryableViaStations(corridorStartId, corridorDestId).length
+        : 0;
+      const buildCorridorHelpButtonsHtml = (opts) => {
+        const o = opts || {};
+        const btns = [];
+        if (corridorHasLegs) {
+          btns.push('<button type="button" class="corridor-rescue-btn" data-journey-action="undo">↩ 1区間戻す</button>');
+        }
+        if (corridorMode === 'forward' && o.detourCount > 0) {
+          btns.push('<button type="button" class="corridor-rescue-btn" data-corridor-mode="detour">🔀 回り道あり（' + o.detourCount + '駅）で見る</button>');
+        } else if (corridorMode === 'forward' && o.allowDetourWithoutCount) {
+          btns.push('<button type="button" class="corridor-rescue-btn" data-corridor-mode="detour">🔀 回り道ありへ緩和</button>');
+        }
+        if (corridorMode !== 'all') {
+          const allLabel = o.allCount != null ? ('🌐 全駅（' + o.allCount + '駅）を見る') : '🌐 全駅へ緩和';
+          btns.push('<button type="button" class="corridor-rescue-btn" data-corridor-mode="all">' + allLabel + '</button>');
+        }
+        if (corridorCanSplitCompare) {
+          btns.push('<button type="button" class="corridor-rescue-btn is-split" data-journey-action="compare-split">✂️ 条件を引き継いで分割探索へ</button>');
+          if (corridorCarryViaCount > 0) {
+            btns.push('<button type="button" class="corridor-rescue-btn" data-journey-action="compare-split-with-via">✂️ 途中駅(' + corridorCarryViaCount + '駅)も必須経由で分割探索</button>');
+          }
+        }
+        return btns.join('');
+      };
 
       let corridorRescueHtml = '';
       let baseStations = suicaBaseStations;
@@ -461,10 +498,7 @@ export const SEARCH_RESULTS_SCRIPT = `
               '<div class="corridor-empty-rescue-title">🏁 目的駅「' + goalNameEsc + '」向け（' + modeLabel + '）では IC ' + escapeHtml(String(AppState.lastReachableFare)) + '円 の該当駅が 0 駅です。</div>' +
               '<div>上の料金プルダウンで別運賃を選ぶか、抽出条件を広げて確認できます。</div>' +
               '<div class="corridor-empty-rescue-btns">' +
-                (corridorMode === 'forward' && detourCnt > 0
-                  ? '<button type="button" class="corridor-rescue-btn" data-corridor-mode="detour">🔀 回り道あり（' + detourCnt + '駅）で見る</button>'
-                  : '') +
-                '<button type="button" class="corridor-rescue-btn" data-corridor-mode="all">🌐 全駅（' + allCnt + '駅）を見る</button>' +
+                buildCorridorHelpButtonsHtml({ detourCount: detourCnt, allCount: allCnt }) +
               '</div>' +
             '</div>';
         }
@@ -869,6 +903,45 @@ export const SEARCH_RESULTS_SCRIPT = `
             '<span>' + escapeHtml(JourneyState.fareSourceNote) + '</span>' +
           '</div>'
         : '';
+      const corridorModeShort = corridorMode === 'forward' ? '前進のみ' : '回り道あり';
+      const corridorStatusStripHtml = (corridorActive && corridorGoalStation)
+        ? '<div class="corridor-active-strip">' +
+            '<span>🎯 <strong>' + escapeHtml(corridorGoalStation.name) + '</strong>方向へ絞り込み中（' + corridorModeShort + ' / 絞込 ' + baseStations.length + '駅・全' + suicaBaseStations.length + '駅）</span>' +
+            '<span class="corridor-active-strip-btns">' +
+              (corridorMode === 'forward'
+                ? '<button type="button" class="corridor-strip-btn" data-corridor-mode="detour">🔀 回り道あり</button>'
+                : '') +
+              '<button type="button" class="corridor-strip-btn" data-corridor-mode="all">🌐 全駅を表示</button>' +
+            '</span>' +
+          '</div>'
+        : '';
+      const isFareSourceWarn = typeof JourneyState !== 'undefined' && Boolean(JourneyState.fareSourceIsWarn);
+      const isRemainingBelowTarget = Boolean(
+        activeCorridor &&
+        activeCorridor.ok &&
+        Number(activeCorridor.direct_fare) > 0 &&
+        Number(corridorEvalTargetFare) > 0 &&
+        Number(activeCorridor.direct_fare) < Number(corridorEvalTargetFare) &&
+        !(typeof JourneyState !== 'undefined' && JourneyState.goalReached)
+      );
+      let corridorHintHelpHtml = '';
+      if (!corridorRescueHtml && (isFareSourceWarn || isRemainingBelowTarget)) {
+        const hintReasons = [];
+        if (isFareSourceWarn) {
+          hintReasons.push('この駅から狙い目の同一運賃に一致する区間がありません');
+        }
+        if (isRemainingBelowTarget && corridorGoalStation) {
+          hintReasons.push('「' + corridorGoalStation.name + '」までの残り直行運賃（IC ' + activeCorridor.direct_fare + '円）が狙い目運賃（IC ' + corridorEvalTargetFare + '円）を下回っています');
+        }
+        const helpBtnsHtml = buildCorridorHelpButtonsHtml({ allowDetourWithoutCount: true });
+        if (helpBtnsHtml) {
+          corridorHintHelpHtml =
+            '<div class="corridor-hint-help">' +
+              '<div class="corridor-hint-help-title">💡 手繰り条件の見直しヒント：' + escapeHtml(hintReasons.join('／')) + '</div>' +
+              '<div class="corridor-empty-rescue-btns">' + helpBtnsHtml + '</div>' +
+            '</div>';
+        }
+      }
 
       const reachSortHtml = SortableUI.renderSortSelectHtml(ReachableResultsSort, { ariaLabel: '到達駅の並び順' });
       const slideCls = reachableFilterSlideDir > 0
@@ -882,6 +955,8 @@ export const SEARCH_RESULTS_SCRIPT = `
           '<div class="reachable-head-controls">' + reachSortHtml + suicaFilterHtml + '</div>' +
         '</div>' +
         fareOriginBannerHtml +
+        corridorStatusStripHtml +
+        corridorHintHelpHtml +
         noticeHtml +
         filterHtml +
         filterNavHtml +

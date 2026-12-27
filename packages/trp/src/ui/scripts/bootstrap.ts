@@ -51,6 +51,7 @@ export const BOOTSTRAP_SCRIPT = `
             if (changed) {
               originChangedOnSwitch = true;
               rFromEl.value = srcVal;
+              if (typeof syncJourneyOriginFromInput === 'function') syncJourneyOriginFromInput({ skipRenderResults: true });
               syncReachableFares(true);
             } else if (!AppState.loadedReachableStationId) {
               syncReachableFares(false);
@@ -368,6 +369,16 @@ export const BOOTSTRAP_SCRIPT = `
       requestAnimationFrame(() => snapRouteMapToOrigin('smooth'));
     });
 
+    const onReachableFromPicked = async (forceReload) => {
+      if (typeof syncJourneyOriginFromInput === 'function') {
+        await syncJourneyOriginFromInput({ skipRenderResults: true });
+      }
+      await syncReachableFares(forceReload);
+      if (typeof syncJourneyOriginFromInput === 'function') {
+        await syncJourneyOriginFromInput({ skipRenderResults: true });
+      }
+    };
+
     const onSplitFromPicked = async (forceReload) => {
       sanitizeSplitMustStopsAgainstEndpoints();
       await syncSplitFares(forceReload);
@@ -405,15 +416,17 @@ export const BOOTSTRAP_SCRIPT = `
       }
     };
 
-    setupKanaPicker('r-from', 'btn-r-from-kana', 'kp-r-from', syncReachableFares, '.st-stop.selected-from');
+    const goalPickerOpts = { getStationBadge: typeof getJourneyGoalStationBadge === 'function' ? getJourneyGoalStationBadge : null };
+    const originPickerOpts = { getStationBadge: typeof getReachableOriginStationBadge === 'function' ? getReachableOriginStationBadge : null };
+    setupKanaPicker('r-from', 'btn-r-from-kana', 'kp-r-from', onReachableFromPicked, '.st-stop.selected-from', originPickerOpts);
     setupKanaPicker('s-from', 'btn-s-from-kana', 'kp-s-from', onSplitFromPicked, '.st-stop.selected-from');
     setupKanaPicker('s-to', 'btn-s-to-kana', 'kp-s-to', onSplitToPicked, '.st-stop.selected-to');
     setupKanaPicker('s-must-stop-input', 'btn-s-must-stop-kana', 'kp-s-must-stop', onSplitMustStopPicked, '.st-stop.selected-via');
     if (document.getElementById('j-goal') && typeof onJourneyGoalPicked === 'function') {
-      setupKanaPicker('j-goal', 'btn-j-goal-kana', 'kp-j-goal', onJourneyGoalPicked, '.st-stop.selected-to');
+      setupKanaPicker('j-goal', 'btn-j-goal-kana', 'kp-j-goal', onJourneyGoalPicked, '.st-stop.selected-to', goalPickerOpts);
     }
 
-    document.getElementById('r-from').addEventListener('input', () => renderFrequentOriginsFor('r-freq-origins', 'r-from', syncReachableFares));
+    document.getElementById('r-from').addEventListener('input', () => renderFrequentOriginsFor('r-freq-origins', 'r-from', onReachableFromPicked));
     document.getElementById('s-from').addEventListener('input', () => {
       renderFrequentOriginsFor('s-freq-origins', 's-from', onSplitFromPicked);
       syncSplitOriginGuard();
@@ -432,12 +445,12 @@ export const BOOTSTRAP_SCRIPT = `
         if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
       });
     }
-    setupAutocomplete('r-from', 'ac-r-from', syncReachableFares, '.st-stop.selected-from');
+    setupAutocomplete('r-from', 'ac-r-from', onReachableFromPicked, '.st-stop.selected-from', originPickerOpts);
     setupAutocomplete('s-from', 'ac-s-from', onSplitFromPicked, '.st-stop.selected-from');
     setupAutocomplete('s-to', 'ac-s-to', onSplitToPicked, '.st-stop.selected-to');
     setupAutocomplete('s-must-stop-input', 'ac-s-must-stop', onSplitMustStopPicked, '.st-stop.selected-via');
     if (document.getElementById('j-goal') && typeof onJourneyGoalPicked === 'function') {
-      setupAutocomplete('j-goal', 'ac-j-goal', onJourneyGoalPicked, '.st-stop.selected-to');
+      setupAutocomplete('j-goal', 'ac-j-goal', onJourneyGoalPicked, '.st-stop.selected-to', goalPickerOpts);
     }
 
     document.getElementById('btn-r-nearest').addEventListener('click', () => loadNearestStations('r-from', 'r-nearest-chips'));
@@ -454,7 +467,11 @@ export const BOOTSTRAP_SCRIPT = `
     renderSavedNearLinesBar();
     renderSourceChips();
     renderRouteMap(false);
-    ensureStationsLoaded();
+    Promise.resolve(ensureStationsLoaded()).then(() => {
+      if (typeof syncJourneyOriginFromInput === 'function') {
+        syncJourneyOriginFromInput({ skipRenderResults: true });
+      }
+    });
     preloadFareCatalogAndCleanPins();
   
     (function initIosFontScaleToggle() {

@@ -621,6 +621,13 @@ export const ROUTEMAP_CSS = `
     .rm-act-btn:hover:not(:disabled) { border-color: var(--primary); background: #eef7f3; color: var(--primary-dark); }
     .rm-act-btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
     .rm-act-btn.primary:hover:not(:disabled) { background: var(--primary-dark); color: #fff; }
+    .rm-act-btn.goal { border-color: #15803d; background: #f0fdf4; color: #14532d; }
+    .rm-act-btn.goal:hover:not(:disabled) { border-color: #15803d; background: #15803d; color: #fff; }
+    .rm-act-btn.goal.is-active { border-color: #15803d; background: #15803d; color: #fff; }
+    .rm-act-btn.goal.is-active:hover:not(:disabled) { background: #166534; border-color: #166534; color: #fff; }
+    .badge-goal { background: #dcfce7; color: #14532d; border: 1px solid #86efac; }
+    .st-goal-badge { margin-top: 2px; font-size: 0.63rem; font-weight: 800; color: #14532d; background: #dcfce7; border: 1px solid #22c55e; border-radius: 999px; padding: 0 5px; line-height: 1.35; white-space: nowrap; }
+    .st-stop.is-goal-stop .st-circle { background: #dcfce7; border-color: #15803d !important; box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.25); }
     .rm-act-btn.undo { border-color: #94a3b8; background: #fff; color: #334155; }
     .rm-act-btn.close { padding: 4px 8px; border-color: transparent; background: transparent; color: #64748b; font-size: 0.86rem; }
     .rm-act-btn.close:hover { background: rgba(15, 23, 42, 0.06); color: #0f172a; }

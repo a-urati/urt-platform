@@ -112,13 +112,64 @@ export const STATION_PICKER_SCRIPT = `
       return bd;
     }
 
+    const SheetPortalOrigins = new WeakMap();
+
+    function shouldRecordAsOriginUsage(inputId) {
+      return inputId !== 's-to' && inputId !== 's-must-stop-input';
+    }
+
+    function portalSheetToBody(el) {
+      if (!el || !document.body || typeof document.body.appendChild !== 'function') return;
+      if (el.parentNode === document.body) return;
+      if (!el.parentNode || typeof el.parentNode.insertBefore !== 'function') return;
+      const anchor = typeof document.createComment === 'function'
+        ? document.createComment('trp-sheet-portal-anchor')
+        : document.createElement('span');
+      if (anchor && anchor.nodeType === 1) {
+        anchor.className = 'hidden';
+        if (typeof anchor.setAttribute === 'function') anchor.setAttribute('aria-hidden', 'true');
+      }
+      el.parentNode.insertBefore(anchor, el);
+      SheetPortalOrigins.set(el, anchor);
+      document.body.appendChild(el);
+    }
+
+    function restoreSheetFromBody(el) {
+      if (!el || !SheetPortalOrigins.has(el)) return;
+      const anchor = SheetPortalOrigins.get(el);
+      SheetPortalOrigins.delete(el);
+      if (anchor && anchor.parentNode && typeof anchor.parentNode.insertBefore === 'function') {
+        anchor.parentNode.insertBefore(el, anchor);
+        if (typeof anchor.remove === 'function') anchor.remove();
+        else if (typeof anchor.parentNode.removeChild === 'function') anchor.parentNode.removeChild(anchor);
+      }
+    }
+
+    function resetSheetState(el) {
+      if (!el) return;
+      el.classList.remove('is-sheet-open');
+      if (el.style) {
+        el.style.top = '';
+        el.style.maxHeight = '';
+      }
+      restoreSheetFromBody(el);
+    }
+
+    function setSheetOpenState(el, asSheet) {
+      if (!el) return;
+      if (asSheet) {
+        el.classList.add('is-sheet-open');
+        portalSheetToBody(el);
+      } else {
+        resetSheetState(el);
+      }
+    }
+
     function syncActiveSheetGeometry() {
       const openSheets = document.querySelectorAll('.ac-dropdown.is-sheet-open:not(.hidden), .kana-picker.is-sheet-open:not(.hidden)');
       if (!isMobileSheetViewport()) {
         openSheets.forEach((el) => {
-          el.classList.remove('is-sheet-open');
-          el.style.top = '';
-          el.style.maxHeight = '';
+          resetSheetState(el);
         });
         const bd = document.getElementById('trp-picker-sheet-backdrop');
         if (bd) bd.classList.add('hidden');
@@ -131,6 +182,7 @@ export const STATION_PICKER_SCRIPT = `
       const availH = vv ? Math.round(vv.height - 16) : Math.round((window.innerHeight || 640) - 16);
       const maxH = Math.max(120, availH);
       openSheets.forEach((el) => {
+        portalSheetToBody(el);
         el.style.top = topOffset + 'px';
         el.style.maxHeight = maxH + 'px';
       });
@@ -159,11 +211,24 @@ export const STATION_PICKER_SCRIPT = `
       }
     });
 
-    function setupKanaPicker(inputId, btnId, panelId, onSelectCallback, focusSelector) {
+    function renderStationPickerBadgeHtml(getStationBadge, stationId) {
+      if (typeof getStationBadge !== 'function' || !stationId) return '';
+      const badge = getStationBadge(String(stationId));
+      if (!badge || !badge.label) return '';
+      const tone = (badge.tone === 'warn' || badge.tone === 'muted' || badge.tone === 'info')
+        ? badge.tone
+        : 'info';
+      return '<span class="station-picker-badge is-' + tone + '">' + escapeHtml(badge.label) + '</span>';
+    }
+
+    function setupKanaPicker(inputId, btnId, panelId, onSelectCallback, focusSelector, pickerOpts) {
       const inputEl = document.getElementById(inputId);
       const btnEl = document.getElementById(btnId);
       const panelEl = document.getElementById(panelId);
       if (!inputEl || !btnEl || !panelEl) return;
+      const getStationBadge = pickerOpts && typeof pickerOpts.getStationBadge === 'function'
+        ? pickerOpts.getStationBadge
+        : null;
 
       const state = {
         open: false,
@@ -205,16 +270,14 @@ export const STATION_PICKER_SCRIPT = `
       function renderPicker() {
         if (!state.open) {
           panelEl.classList.add('hidden');
-          panelEl.classList.remove('is-sheet-open');
-          panelEl.style.top = '';
-          panelEl.style.maxHeight = '';
+          resetSheetState(panelEl);
           btnEl.classList.remove('active');
           btnEl.setAttribute('aria-expanded', 'false');
           syncSheetBackdropState();
           return;
         }
         panelEl.classList.remove('hidden');
-        panelEl.classList.toggle('is-sheet-open', isMobileSheetViewport());
+        setSheetOpenState(panelEl, isMobileSheetViewport());
         btnEl.classList.add('active');
         btnEl.setAttribute('aria-expanded', 'true');
         syncSheetBackdropState();
@@ -260,10 +323,12 @@ export const STATION_PICKER_SCRIPT = `
           const color = getPrimaryLineColor({ station_id: st.id });
           const lineHint = formatLinesLabel({ station_id: st.id }, 2);
           const titleAttr = lineHint ? st.name + '（' + st.kana + ' / ' + lineHint + '）' : st.name + '（' + st.kana + '）';
+          const pickerBadgeHtml = renderStationPickerBadgeHtml(getStationBadge, st.id);
           return '<button type="button" class="kana-st-btn" data-kana-station-id="' + escapeHtml(st.id) + '" title="' + escapeHtml(titleAttr) + '">' +
             '<span class="line-dot" style="background:' + color + '"></span>' +
             escapeHtml(st.name) +
             (st.kana ? ' <small>' + escapeHtml(st.kana) + '</small>' : '') +
+            pickerBadgeHtml +
             (extraBadgeHtml || '') +
           '</button>';
         };
@@ -524,8 +589,9 @@ export const STATION_PICKER_SCRIPT = `
           const st = sid ? StationRegistry.byId.get(sid) : null;
           if (st) {
             inputEl.value = st.name;
-            if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, inputId !== 's-to' && inputId !== 's-must-stop-input');
+            if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, shouldRecordAsOriginUsage(inputId));
             if (typeof syncAllAcControls === 'function') syncAllAcControls();
+            if (typeof renderFrequentOriginsChips === 'function') renderFrequentOriginsChips();
             close();
             syncRouteMapToStation(st, focusSelector);
             if (onSelectCallback) onSelectCallback(true);
@@ -601,10 +667,13 @@ export const STATION_PICKER_SCRIPT = `
       KanaPickerControllers.set(inputId, { open, close, isOpen: () => state.open });
     }
 
-    function setupAutocomplete(inputId, dropdownId, onSelectCallback, focusSelector) {
+    function setupAutocomplete(inputId, dropdownId, onSelectCallback, focusSelector, pickerOpts) {
       const inputEl = document.getElementById(inputId);
       const dropEl = document.getElementById(dropdownId);
       if (!inputEl || !dropEl) return;
+      const getStationBadge = pickerOpts && typeof pickerOpts.getStationBadge === 'function'
+        ? pickerOpts.getStationBadge
+        : null;
 
       let shellEl = inputEl.parentElement && inputEl.parentElement.classList.contains('ac-combo-shell')
         ? inputEl.parentElement
@@ -722,9 +791,7 @@ export const STATION_PICKER_SCRIPT = `
           sheetSearchInput.blur();
         }
         dropEl.classList.add('hidden');
-        dropEl.classList.remove('is-sheet-open');
-        dropEl.style.top = '';
-        dropEl.style.maxHeight = '';
+        resetSheetState(dropEl);
         syncSheetBackdropState();
       }
 
@@ -748,7 +815,7 @@ export const STATION_PICKER_SCRIPT = `
       function selectStationFromDropdown(st) {
         inputEl.value = st.name;
         if (sheetSearchInput) sheetSearchInput.value = st.name;
-        if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, inputId !== 's-to' && inputId !== 's-must-stop-input');
+        if (typeof recordStationUsage === 'function') recordStationUsage(st.id, st.name, shouldRecordAsOriginUsage(inputId));
         syncComboControls();
         closeDropdown();
         closeAllKanaPickers();
@@ -842,11 +909,12 @@ export const STATION_PICKER_SCRIPT = `
         const color = getPrimaryLineColor({ station_id: st.id });
         const lineLabel = formatLinesLabel({ station_id: st.id }, 2);
         const extraTag = opts && opts.tagText ? '<span class="ac-meta-tag">' + escapeHtml(opts.tagText) + '</span>' : '';
+        const pickerBadgeHtml = renderStationPickerBadgeHtml(getStationBadge, st.id);
         const kanaHtml = st.kana ? '<span class="ac-kana">' + escapeHtml(st.kana) + '</span>' : '';
         const main = document.createElement('div');
         main.className = 'ac-item-main';
         main.innerHTML =
-          '<span class="ac-station"><span class="line-dot" style="background:' + color + '"></span>' + escapeHtml(st.name) + kanaHtml + extraTag + '</span>' +
+          '<span class="ac-station"><span class="line-dot" style="background:' + color + '"></span>' + escapeHtml(st.name) + kanaHtml + extraTag + pickerBadgeHtml + '</span>' +
           '<span class="ac-lines">' + escapeHtml(lineLabel) + '</span>';
         row.appendChild(main);
         row.appendChild(makeInlinePinButton(st, 'ac-pin-btn'));
@@ -936,7 +1004,8 @@ export const STATION_PICKER_SCRIPT = `
           const selBtn = document.createElement('button');
           selBtn.type = 'button';
           selBtn.className = 'ac-quick-chip-select';
-          selBtn.innerHTML = indicatorHtml + '<span>' + escapeHtml(st.name) + '</span>' + countBadgeHtml;
+          const pickerBadgeHtml = renderStationPickerBadgeHtml(getStationBadge, st.id);
+          selBtn.innerHTML = indicatorHtml + '<span>' + escapeHtml(st.name) + '</span>' + countBadgeHtml + pickerBadgeHtml;
           selBtn.title = fullLinesText ? (st.name + '（' + fullLinesText + '）— クリックで選択') : (st.name + 'を選択');
           selBtn.addEventListener('click', (e) => {
             e.preventDefault();
@@ -967,7 +1036,7 @@ export const STATION_PICKER_SCRIPT = `
         headerEl.className = 'ac-sheet-header';
         const titleEl = document.createElement('span');
         titleEl.className = 'ac-sheet-title';
-        titleEl.textContent = inputId === 's-to' ? '到着駅を選択' : (inputId === 's-must-stop-input' ? '必ず途中下車する駅を追加' : '出発駅を選択');
+        titleEl.textContent = inputId === 's-to' ? '到着駅を選択' : (inputId === 's-must-stop-input' ? '必ず途中下車する駅を追加' : (inputId === 'j-goal' ? '目的駅を選択' : '出発駅を選択'));
 
         const actionsEl = document.createElement('span');
         actionsEl.className = 'ac-sheet-head-actions';
@@ -1017,6 +1086,7 @@ export const STATION_PICKER_SCRIPT = `
 
         sheetSearchInput.addEventListener('input', () => {
           inputEl.value = sheetSearchInput.value;
+          syncComboControls();
           sheetClearBtn.classList.toggle('hidden', !sheetSearchInput.value);
           renderDropdown(!sheetSearchInput.value.trim());
           const exact = findStationByInputValue(inputEl.value);
@@ -1044,6 +1114,7 @@ export const STATION_PICKER_SCRIPT = `
           e.stopPropagation();
           sheetSearchInput.value = '';
           inputEl.value = '';
+          syncComboControls();
           sheetClearBtn.classList.add('hidden');
           renderDropdown(true);
           renderRouteMap(false);
@@ -1078,7 +1149,7 @@ export const STATION_PICKER_SCRIPT = `
         const showBrowseSections = !qNorm || (lastBrowseMode && isExactInput);
 
         if (useSheet) {
-          dropEl.classList.add('is-sheet-open');
+          setSheetOpenState(dropEl, true);
           const bodyEl = ensureMobileSheetShell();
           if (sheetSearchInput && document.activeElement !== sheetSearchInput) {
             sheetSearchInput.value = inputEl.value;
@@ -1089,9 +1160,7 @@ export const STATION_PICKER_SCRIPT = `
           bodyEl.innerHTML = '';
           activeListTarget = bodyEl;
         } else {
-          dropEl.classList.remove('is-sheet-open');
-          dropEl.style.top = '';
-          dropEl.style.maxHeight = '';
+          resetSheetState(dropEl);
           sheetSearchInput = null;
           sheetClearBtn = null;
           sheetGrpBtn = null;
@@ -1366,15 +1435,32 @@ export const STATION_PICKER_SCRIPT = `
           sheetSearchInput.value = inputEl.value;
           if (sheetClearBtn) sheetClearBtn.classList.toggle('hidden', !inputEl.value);
         }
+        const renderOpts = isMobileSheetViewport() ? { focusSearch: true } : undefined;
         if (!inputEl.value.trim()) {
-          renderDropdown(true);
+          renderDropdown(true, renderOpts);
         } else {
-          renderDropdown(false);
+          renderDropdown(false, renderOpts);
         }
         const exact = findStationByInputValue(inputEl.value);
         if (exact) syncRouteMapToStation(exact, focusSelector);
         else renderRouteMap(false);
         if (onSelectCallback) onSelectCallback(false);
+      });
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!dropEl.classList.contains('hidden')) {
+            e.preventDefault();
+            closeDropdown();
+          }
+          return;
+        }
+        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+          const exact = findStationByInputValue(inputEl.value);
+          if (exact) {
+            e.preventDefault();
+            selectStationFromDropdown(exact);
+          }
+        }
       });
       inputEl.addEventListener('focus', async () => {
         if (inputEl.disabled) return;
@@ -1439,14 +1525,10 @@ export const STATION_PICKER_SCRIPT = `
       }, 3500);
     }
 
-    function renderFrequentOriginsFor(barId, inputId, onPicked) {
-      const bar = document.getElementById(barId);
-      const inputEl = document.getElementById(inputId);
-      if (!bar || !inputEl) return;
-
+    function buildMergedFrequentStations(maxFreq) {
       const pinned = loadPinnedOrigins();
       const usageMap = loadStationUsage();
-      const freq = getFrequentOrigins(5);
+      const freq = getFrequentOrigins(maxFreq || 5);
       const merged = [];
       const seenNorm = new Set();
 
@@ -1462,7 +1544,9 @@ export const STATION_PICKER_SCRIPT = `
         merged.push({
           id: sid || '',
           name: displayName,
-          sortKey: PinnedOriginsFav.getKey(p),
+          sortKey: (typeof PinnedOriginsFav !== 'undefined' && PinnedOriginsFav && typeof PinnedOriginsFav.getKey === 'function')
+            ? PinnedOriginsFav.getKey(p)
+            : '',
           count: u ? (u.originCount != null ? Number(u.originCount || 0) : Number(u.count || 0)) : 0,
           pinned: true
         });
@@ -1481,6 +1565,15 @@ export const STATION_PICKER_SCRIPT = `
           pinned: false
         });
       }
+      return { pinned, usageMap, merged };
+    }
+
+    function renderFrequentOriginsFor(barId, inputId, onPicked) {
+      const bar = document.getElementById(barId);
+      const inputEl = document.getElementById(inputId);
+      if (!bar || !inputEl) return;
+
+      const { pinned, usageMap, merged } = buildMergedFrequentStations(5);
 
       const rawCurrent = (inputEl.value || '').trim();
       const currentSt = rawCurrent ? findStationByInputValue(rawCurrent) : null;
@@ -1607,12 +1700,102 @@ export const STATION_PICKER_SCRIPT = `
       });
     }
 
+    function renderFrequentGoalsBar() {
+      const bar = document.getElementById('j-freq-goals');
+      const inputEl = document.getElementById('j-goal');
+      if (!bar || !inputEl) return;
+
+      const { merged } = buildMergedFrequentStations(5);
+
+      const isZeroLeg = typeof JourneyState === 'undefined' || !Array.isArray(JourneyState.legs) || JourneyState.legs.length === 0;
+      const curOrigin = (isZeroLeg && typeof resolveCurrentOriginForJourney === 'function')
+        ? resolveCurrentOriginForJourney()
+        : null;
+      const curOriginId = curOrigin && curOrigin.id ? String(curOrigin.id) : '';
+      const curOriginNorm = curOrigin && curOrigin.name ? normalizeStationKey(curOrigin.name) : '';
+      const curGoal = (typeof JourneyState !== 'undefined' && JourneyState.goalStation) ? JourneyState.goalStation : null;
+      const curGoalId = curGoal && curGoal.id ? String(curGoal.id) : '';
+      const curGoalNorm = curGoal && curGoal.name ? normalizeStationKey(curGoal.name) : '';
+
+      const renderSig = [
+        isZeroLeg ? 'Z1' : 'Z0',
+        curOriginId,
+        curOriginNorm,
+        curGoalId,
+        curGoalNorm,
+        merged.slice(0, 8).map((x) => (x.pinned ? 'P:' : 'F:') + x.name + ':' + x.count).join(',')
+      ].join('|');
+      if (bar.dataset && bar.dataset.renderSig === renderSig) return;
+      if (bar.dataset) bar.dataset.renderSig = renderSig;
+
+      if (merged.length === 0) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      const chipsHtml = merged.slice(0, 8).map((item) => {
+        const itemNorm = normalizeStationKey(item.name);
+        const isSameOrigin = Boolean(
+          isZeroLeg &&
+          ((curOriginId && item.id && String(item.id) === curOriginId) || (curOriginNorm && itemNorm === curOriginNorm))
+        );
+        const isCurrentGoal = Boolean(
+          (curGoalId && item.id && String(item.id) === curGoalId) || (curGoalNorm && itemNorm === curGoalNorm)
+        );
+        const cls = 'chip ' + (item.pinned ? 'chip-origin-pinned' : 'chip-near')
+          + (isSameOrigin ? ' is-same-origin-chip' : '')
+          + (isCurrentGoal ? ' is-current-goal-chip' : '');
+        const suffixHtml = isSameOrigin
+          ? ' <small class="freq-chip-role-tag">発駅</small>'
+          : (isCurrentGoal
+            ? ' <small class="freq-chip-role-tag is-goal">設定中</small>'
+            : (item.count > 0 ? ' <small>(' + item.count + ')</small>' : ''));
+        const titleText = isSameOrigin
+          ? (item.name + '（現在の発駅と同じ・周回ルートとして設定可）')
+          : (item.name + 'を目的駅に設定');
+        return '<button type="button" class="' + cls + '" data-freq-goal-id="' + escapeHtml(item.id || '') + '" data-freq-goal-name="' + escapeHtml(item.name) + '" title="' + escapeHtml(titleText) + '">' +
+          (item.pinned ? '📌 ' : '') + escapeHtml(item.name) + suffixHtml +
+        '</button>';
+      }).join('');
+
+      bar.innerHTML = '<span class="freq-origins-label">よく使う駅:</span><span class="journey-freq-goal-list">' + chipsHtml + '</span>';
+
+      if (bar.dataset && bar.dataset.freqGoalBound) return;
+      if (bar.dataset) bar.dataset.freqGoalBound = '1';
+      bar.addEventListener('click', async (ev) => {
+        const target = ev.target && ev.target.closest ? ev.target : null;
+        if (!target) return;
+        const btn = target.closest('[data-freq-goal-name]');
+        if (!btn) return;
+        const gid = btn.getAttribute('data-freq-goal-id') || '';
+        const gname = btn.getAttribute('data-freq-goal-name') || '';
+        if (!gname) return;
+        await ensureStationsLoaded();
+        const st = (gid && StationRegistry.byId.get(gid)) || findStationByInputValue(gname);
+        const resolvedId = st ? st.id : gid;
+        const resolvedName = st ? st.name : gname;
+        if (!resolvedId || !resolvedName) return;
+        inputEl.value = resolvedName;
+        if (typeof recordStationUsage === 'function') recordStationUsage(resolvedId, resolvedName, true);
+        if (typeof syncAllAcControls === 'function') syncAllAcControls();
+        if (st && typeof syncRouteMapToStation === 'function') syncRouteMapToStation(st, '.st-stop.selected-to');
+        if (typeof setJourneyGoalStation === 'function') {
+          await setJourneyGoalStation({ id: resolvedId, name: resolvedName });
+        }
+        renderFrequentOriginsChips();
+      });
+    }
+
     function renderFrequentOriginsChips() {
-      renderFrequentOriginsFor('r-freq-origins', 'r-from', syncReachableFares);
+      const onRFromPicked = typeof onReachableFromPicked === 'function' ? onReachableFromPicked : syncReachableFares;
+      renderFrequentOriginsFor('r-freq-origins', 'r-from', onRFromPicked);
       renderFrequentOriginsFor('s-freq-origins', 's-from', async (forceReload) => {
         await syncSplitFares(forceReload);
         if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
       });
+      renderFrequentGoalsBar();
     }
 
     async function loadNearestStations(inputId, chipBoxId) {
@@ -1648,7 +1831,10 @@ export const STATION_PICKER_SCRIPT = `
             }
             if (typeof syncAllAcControls === 'function') syncAllAcControls();
             syncRouteMapToStation(regEntry, '.st-stop.selected-from');
-            if (inputId === 'r-from') await syncReachableFares(true);
+            if (inputId === 'r-from') {
+              if (typeof syncJourneyOriginFromInput === 'function') await syncJourneyOriginFromInput({ skipRenderResults: true });
+              await syncReachableFares(true);
+            }
             else if (inputId === 's-from') {
               await syncSplitFares(true);
               if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();

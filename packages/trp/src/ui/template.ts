@@ -40,6 +40,7 @@ export const APP_BODY_HTML = `
           <button class="btn btn-sub btn-kana" id="btn-r-from-kana" type="button" aria-expanded="false" aria-controls="kp-r-from">50音</button>
           <button class="btn btn-sub" id="btn-r-nearest" type="button">現在地</button>
         </div>
+        <div class="journey-origin-same-warn hidden" id="r-from-goal-warn" role="status"></div>
         <div class="kana-picker hidden" id="kp-r-from"></div>
         <div class="freq-origins-bar hidden" id="r-freq-origins"></div>
         <div class="chips hidden" id="r-nearest-chips"></div>
@@ -204,25 +205,36 @@ export const APP_BODY_HTML = `
     </section>
 
     <section id="journey-builder-bar" class="card journey-builder-bar is-slim" aria-label="手繰り行程ビルダー">
-      <div id="journey-goal-bar" class="journey-goal-bar">
-        <span class="journey-goal-label">🏁 手繰り目的駅（任意）</span>
-        <div class="journey-goal-input-group">
-          <div class="ac-wrap">
-            <input id="j-goal" class="journey-goal-input" type="text" autocomplete="off" placeholder="例: 横浜（経路上の駅に絞込）" aria-label="手繰りビルダーの目的駅（任意）" />
-            <div id="ac-j-goal" class="ac-dropdown hidden"></div>
+      <div id="journey-builder-header" class="journey-builder-header"></div>
+      <div id="journey-builder-body" class="journey-builder-body">
+        <div id="journey-legs-region"></div>
+        <div id="journey-goal-bar" class="journey-goal-bar">
+          <div id="journey-goal-editor" class="journey-goal-editor">
+            <div class="journey-goal-editor-row">
+              <span class="journey-goal-label">🏁 目的駅を設定（任意）</span>
+              <div class="journey-goal-input-group">
+                <div class="input-wrap ac-wrap">
+                  <input id="j-goal" class="journey-goal-input" type="text" autocomplete="off" placeholder="例: 横浜（経路上の駅に絞込）" aria-label="手繰りビルダーの目的駅（任意）" />
+                  <div id="ac-j-goal" class="ac-dropdown hidden"></div>
+                </div>
+                <button type="button" id="btn-j-goal-kana" class="journey-goal-kana-btn" aria-expanded="false" aria-controls="kp-j-goal" title="50音から目的駅を選ぶ">50音</button>
+                <button type="button" id="btn-j-goal-cancel-edit" class="journey-goal-cancel-btn hidden" data-journey-action="close-goal-editor" title="目的駅の変更フォームを閉じる">閉じる</button>
+              </div>
+            </div>
+            <div id="kp-j-goal" class="kana-picker hidden"></div>
+            <div id="j-freq-goals" class="freq-origins-bar journey-freq-goals hidden"></div>
           </div>
-          <button type="button" id="btn-j-goal-kana" class="journey-goal-kana-btn" title="50音から目的駅を選ぶ">あ</button>
-          <button type="button" id="btn-j-goal-clear" class="journey-goal-clear-btn hidden" title="目的駅の絞り込みを解除">解除</button>
+          <div id="journey-corridor-bar" class="journey-corridor-bar hidden">
+            <div id="journey-corridor-modes" class="journey-corridor-modes" role="group" aria-label="目的駅への抽出モード">
+              <button type="button" class="journey-mode-btn" data-corridor-mode="forward" aria-pressed="false" title="目的駅に近づく駅のみ（迂回+20%以内・折り返し除外）">🎯 前進のみ</button>
+              <button type="button" class="journey-mode-btn active" data-corridor-mode="detour" aria-pressed="true" title="並行路線・軽い回り道（+50%以内）と次1手で同額ゴールできる駅を表示">🔀 回り道あり</button>
+              <button type="button" class="journey-mode-btn" data-corridor-mode="all" aria-pressed="false" title="絞り込みをオフにして全到達駅を表示">🌐 全駅</button>
+            </div>
+            <div id="journey-goal-meta" class="journey-goal-meta hidden"></div>
+          </div>
         </div>
-        <div id="journey-corridor-modes" class="journey-corridor-modes hidden" role="group" aria-label="目的駅への抽出モード">
-          <button type="button" class="journey-mode-btn" data-corridor-mode="forward" aria-pressed="false" title="目的駅に近づく駅のみ（迂回+20%以内・折り返し除外）">🎯 前進のみ</button>
-          <button type="button" class="journey-mode-btn active" data-corridor-mode="detour" aria-pressed="true" title="並行路線・軽い回り道（+50%以内）と次1手で同額ゴールできる駅を表示">🔀 回り道あり</button>
-          <button type="button" class="journey-mode-btn" data-corridor-mode="all" aria-pressed="false" title="絞り込みをオフにして全到達駅を表示">🌐 全駅</button>
-        </div>
-        <div id="kp-j-goal" class="kana-picker hidden" style="width:100%;"></div>
-        <div id="journey-goal-meta" class="journey-goal-meta hidden"></div>
+        <div id="journey-footer-region"></div>
       </div>
-      <div id="journey-legs-region"></div>
     </section>
     <section id="results" class="card hidden"></section>
   </main>
