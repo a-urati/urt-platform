@@ -740,14 +740,14 @@ export const ROUTEMAP_SCRIPT = `
       const lineColor = getLineColor(currentLine.line_name);
       const stations = Array.isArray(currentLine.stations) ? currentLine.stations : [];
 
-      const selectedFromNorm = AppState.currentTab === 'reachable'
-        ? normalizeStationKey(document.getElementById('r-from').value)
-        : normalizeStationKey(document.getElementById('s-from').value);
+      const fromInputEl = document.getElementById(AppState.currentTab === 'reachable' ? 'r-from' : 's-from');
+      const selectedFromNorm = normalizeStationKey(fromInputEl ? fromInputEl.value : '');
       const reachableGoalNorm = (AppState.currentTab === 'reachable' && typeof JourneyState !== 'undefined' && JourneyState.goalStation && JourneyState.goalStation.name)
         ? normalizeStationKey(JourneyState.goalStation.name)
         : '';
+      const sToInputEl = AppState.currentTab === 'split' ? document.getElementById('s-to') : null;
       const selectedToNorm = AppState.currentTab === 'split'
-        ? normalizeStationKey(document.getElementById('s-to').value)
+        ? normalizeStationKey(sToInputEl ? sToInputEl.value : '')
         : reachableGoalNorm;
       const selectedViaNormSet = new Set(
         AppState.currentTab === 'split' && Array.isArray(AppState.splitMustStops)
@@ -1614,7 +1614,8 @@ export const ROUTEMAP_SCRIPT = `
           if (AppState.currentTab === 'reachable') {
             if (!selectedFromNorm) {
               AppState.routeMapPendingStation = null;
-              document.getElementById('r-from').value = stName;
+              const rFromEl = document.getElementById('r-from');
+              if (rFromEl) rFromEl.value = stName;
               if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
               if (typeof syncAllAcControls === 'function') syncAllAcControls();
               renderRouteMap(false);
@@ -1640,7 +1641,8 @@ export const ROUTEMAP_SCRIPT = `
             // アクションバー表示時の縦ジャンプは抑制
           } else if (AppState.splitPickTarget === 'from') {
             AppState.routeMapPendingStation = null;
-            document.getElementById('s-from').value = stName;
+            const sFromEl = document.getElementById('s-from');
+            if (sFromEl) sFromEl.value = stName;
             if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
             if (typeof syncAllAcControls === 'function') syncAllAcControls();
             renderRouteMap(false);
@@ -1650,7 +1652,8 @@ export const ROUTEMAP_SCRIPT = `
           } else if (AppState.splitPickTarget === 'via') {
             AppState.routeMapPendingStation = null;
             if (typeof hasResolvedSplitOrigin === 'function' && !hasResolvedSplitOrigin()) {
-              document.getElementById('s-from').value = stName;
+              const sFromEl = document.getElementById('s-from');
+              if (sFromEl) sFromEl.value = stName;
               if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
               if (typeof syncAllAcControls === 'function') syncAllAcControls();
               renderRouteMap(false);
@@ -1668,7 +1671,8 @@ export const ROUTEMAP_SCRIPT = `
           } else {
             AppState.routeMapPendingStation = null;
             if (typeof hasResolvedSplitOrigin === 'function' && !hasResolvedSplitOrigin()) {
-              document.getElementById('s-from').value = stName;
+              const sFromEl = document.getElementById('s-from');
+              if (sFromEl) sFromEl.value = stName;
               if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
               if (typeof syncAllAcControls === 'function') syncAllAcControls();
               renderRouteMap(false);
@@ -1676,7 +1680,8 @@ export const ROUTEMAP_SCRIPT = `
               if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
               if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
             } else {
-              document.getElementById('s-to').value = stName;
+              const sToEl = document.getElementById('s-to');
+              if (sToEl) sToEl.value = stName;
               if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, false);
               if (typeof sanitizeSplitMustStopsAgainstEndpoints === 'function') sanitizeSplitMustStopsAgainstEndpoints();
               if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
@@ -2083,7 +2088,8 @@ export const ROUTEMAP_SCRIPT = `
             const sub = c.stationName + (c.distText ? '・' + c.distText : '');
             const isAct = c.lineName === AppState.activeRouteLine;
             const isSav = isSavedNearLine(c.lineName);
-            const dotColor = isAct ? getContrastTextColor(color) : color;
+            const rawDotColor = isAct ? getContrastTextColor(color) : color;
+            const dotColor = typeof sanitizeCssColor === 'function' ? sanitizeCssColor(rawDotColor, '#0b6e4f') : '#0b6e4f';
             return '<span class="routemap-near-item' + (isAct ? ' active' : '') + (isSav ? ' is-fav' : '') + '">' +
               '<button type="button" class="routemap-near-chip' + (isAct ? ' active' : '') + '" data-line-name="' + escapeHtml(c.lineName) + '">' +
                 '<span class="line-dot" style="background:' + dotColor + '"></span>' +
@@ -2248,11 +2254,32 @@ export const ROUTEMAP_SCRIPT = `
       syncNearLineHeaderSelect();
     }
 
+    function showNearestRouteLineNotice(msg) {
+      const nearBar = document.getElementById('routemap-near-bar');
+      if (nearBar) {
+        nearBar.classList.remove('hidden');
+        nearBar.innerHTML =
+          '<span class="chips-hint" role="status">' + escapeHtml(msg) + '</span>' +
+          '<button type="button" class="routemap-near-close" id="btn-routemap-near-notice-close" title="通知を閉じる" aria-label="通知を閉じる">✕</button>';
+        const closeBtn = document.getElementById('btn-routemap-near-notice-close');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', () => {
+            nearBar.classList.add('hidden');
+            nearBar.innerHTML = '';
+          });
+        }
+        return;
+      }
+      if (typeof console !== 'undefined' && typeof console.warn === 'function') {
+        console.warn('[TRP]', msg);
+      }
+    }
+
     async function switchToNearestRouteLine() {
       const btn = document.getElementById('btn-routemap-near-line');
       if (btn && btn.disabled) return;
       if (!navigator.geolocation) {
-        alert('このブラウザでは位置情報が利用できません');
+        showNearestRouteLineNotice('このブラウザでは位置情報が利用できません');
         return;
       }
       const defaultLabel = '📍 現在地付近';
@@ -2289,10 +2316,13 @@ export const ROUTEMAP_SCRIPT = `
             renderNearCandidatesBar();
             applyNearLineCandidate(nearCandidates[0]);
           } else {
-            alert('現在地付近に収録路線が見つかりませんでした');
+            showNearestRouteLineNotice('現在地付近に収録路線が見つかりませんでした');
           }
-        } catch (e) {
-          alert('現在地付近の路線取得に失敗しました: ' + (e.message || e));
+        } catch (err) {
+          if (typeof console !== 'undefined' && typeof console.warn === 'function') {
+            console.warn('[TRP] 現在地付近の路線取得に失敗:', err);
+          }
+          showNearestRouteLineNotice('現在地付近の路線取得に失敗しました');
         } finally {
           if (btn) {
             btn.disabled = false;
@@ -2305,9 +2335,9 @@ export const ROUTEMAP_SCRIPT = `
           btn.textContent = defaultLabel;
         }
         const code = err && typeof err.code === 'number' ? err.code : 0;
-        if (code === 1) alert('位置情報の取得が許可されませんでした');
-        else if (code === 3) alert('位置情報の取得がタイムアウトしました');
-        else alert('現在地を取得できませんでした');
+        if (code === 1) showNearestRouteLineNotice('位置情報の取得が許可されませんでした');
+        else if (code === 3) showNearestRouteLineNotice('位置情報の取得がタイムアウトしました');
+        else showNearestRouteLineNotice('現在地を取得できませんでした');
       }, { enableHighAccuracy: false, timeout: 8000 });
     }
 

@@ -52,9 +52,36 @@ export const CORE_SCRIPT = `
       return idx > 0 ? s.slice(0, idx) : s;
     }
 
+    function sanitizeCssColor(rawColor, fallback) {
+      const hexRe = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+      const varRe = /^var\\(--[A-Za-z0-9_-]+(?:\\s*,\\s*#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}))?\\)$/;
+      const fbRaw = String(fallback || '').trim();
+      const safeFallback = hexRe.test(fbRaw) ? fbRaw : '#0b6e4f';
+      const raw = String(rawColor || '').trim();
+      if (hexRe.test(raw) || varRe.test(raw)) return raw;
+      return safeFallback;
+    }
+
+    function sanitizeHttpUrl(rawUrl, fallback) {
+      const fb = fallback !== undefined ? String(fallback) : '';
+      const raw = String(rawUrl || '').trim();
+      if (!raw) return fb;
+      const lower = raw.toLowerCase();
+      if (!lower.startsWith('https://') && !lower.startsWith('http://')) return fb;
+      if (/[\\s<>"'\\x00-\\x1f\\x7f]/.test(raw)) return fb;
+      if (typeof URL === 'function') {
+        try {
+          const parsed = new URL(raw);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return fb;
+        } catch (_) {
+          return fb;
+        }
+      }
+      return raw;
+    }
+
     function renderTrainFaceIconHtml(lineColor, extraClass, variant) {
-      const raw = String(lineColor || '').trim();
-      const safeColor = (/^#[0-9a-fA-F]{3,8}$/.test(raw) || raw.startsWith('var(')) ? raw : '#0b6e4f';
+      const safeColor = sanitizeCssColor(lineColor, '#0b6e4f');
       const cls = extraClass ? ('train-face-icon ' + extraClass) : 'train-face-icon';
       if (variant === 'fav') {
         return '<svg class="' + cls + ' is-fav" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
@@ -327,8 +354,72 @@ export const CORE_SCRIPT = `
       routeMapWatchersBound: false,
       routeLineHitCache: null,
       reachableActiveLineOnly: false,
-      nearLineCandidates: []
+      nearLineCandidates: [],
+      highFareOpen: null,
+      highFareRemember: null,
+      highFareSuicaOnly: false,
+      lastSplitRenderedCandidates: new Map(),
+      routeLineStepList: [],
+      routeLineTabsOpen: false,
+      routeMapCollapsed: true,
+      splitCarriedFromJourney: null,
+      journeyMiniDockScrollBound: false
     };
+
+    function getSplitMustStopIds() {
+      return Array.isArray(AppState.splitMustStops)
+        ? AppState.splitMustStops
+            .map((x) => (x && typeof x === 'object' ? String(x.id || '') : String(x || '')))
+            .filter(Boolean)
+        : [];
+    }
+
+    function resetReachableSearchState(opts) {
+      const o = opts || {};
+      AppState.loadedReachableStationId = '';
+      AppState.loadedReachableFares = [];
+      AppState.loadedReachableStationDisplay = '';
+      AppState.selectedReachableFare = null;
+      if (!o.keepDraft) {
+        AppState.cockpitDraftFare = null;
+        AppState.cockpitDraftOriginId = null;
+      }
+      AppState.routeFareOverlayFare = null;
+      AppState.lastReachableFromId = '';
+      AppState.lastReachableFromName = '';
+      AppState.lastReachableFare = null;
+      AppState.lastReachableStations = [];
+      AppState.lastReachableHeader = '';
+      if (AppState.lastSearchMode === 'reachable') {
+        AppState.lastSearchMode = '';
+        const resBox = document.getElementById('results');
+        if (resBox) resBox.classList.add('hidden');
+      }
+    }
+
+    function resetSplitSearchState(opts) {
+      const o = opts || {};
+      if (o.clearStation) AppState.loadedSplitStationId = '';
+      if (o.clearTargetSelection && typeof clearSplitTargetSelection === 'function') {
+        clearSplitTargetSelection({ silent: true });
+      }
+      AppState.lastSplitData = null;
+      if (o.clearFromStation) AppState.lastSplitFromStation = null;
+      AppState.lastSplitToStation = null;
+      AppState.lastSplitQuery = null;
+      if (AppState.lastSplitAltSwapMap && typeof AppState.lastSplitAltSwapMap.clear === 'function') {
+        AppState.lastSplitAltSwapMap.clear();
+      }
+      if (AppState.lastSplitRenderedCandidates instanceof Map) {
+        AppState.lastSplitRenderedCandidates.clear();
+      }
+      if (AppState.lastSearchMode === 'split') {
+        AppState.lastSearchMode = '';
+        const resBox = document.getElementById('results');
+        if (resBox) resBox.classList.add('hidden');
+      }
+      if (typeof syncSplitSearchButtonDirty === 'function') syncSplitSearchButtonDirty(false);
+    }
     function loadStationUsage() {
       const parsed = readStorageJson(STATION_USAGE_STORAGE_KEY, {});
       return parsed && typeof parsed === 'object' ? parsed : {};

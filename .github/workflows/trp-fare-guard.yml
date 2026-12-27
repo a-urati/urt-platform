@@ -49,6 +49,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit -p packages/trp/tsconfig.json
       - run: npm run verify:trp-fares
+      - run: npm test --workspace=packages/trp
 
   maintenance-monitor:
     if: >-

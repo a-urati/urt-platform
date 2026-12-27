@@ -423,6 +423,11 @@ export const JOURNEY_PLANS_SCRIPT = `
     }
 
     function clearLegacyJourneyDraftStorage() {
+      if (typeof removeStorage === 'function') {
+        removeStorage(JOURNEY_DRAFT_STORAGE_KEY);
+        return;
+      }
+      // core.ts 未ロードの単体 VM テスト環境向けフォールバック
       try {
         if (typeof localStorage !== 'undefined' && localStorage && typeof localStorage.removeItem === 'function') {
           localStorage.removeItem(JOURNEY_DRAFT_STORAGE_KEY);
@@ -2778,8 +2783,8 @@ export const JOURNEY_PLANS_SCRIPT = `
     (function initJourneyAndSavedPlans() {
       loadJourneyDraft();
       renderSavedPlansShell();
-      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !window.__journeyMiniDockScrollBound) {
-        window.__journeyMiniDockScrollBound = true;
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && typeof AppState !== 'undefined' && !AppState.journeyMiniDockScrollBound) {
+        AppState.journeyMiniDockScrollBound = true;
         let dockRaf = null;
         const onViewportMove = () => {
           if (dockRaf != null) return;

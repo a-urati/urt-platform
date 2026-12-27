@@ -1124,28 +1124,16 @@ export const FARES_SCRIPT = `
       const rawOptPref = optObj.preferredFare != null ? Number(optObj.preferredFare) : null;
       const optPreferredFare = (rawOptPref != null && Number.isInteger(rawOptPref) && rawOptPref > 0) ? rawOptPref : null;
       const optPreferredLabel = optObj.preferredFareLabel ? String(optObj.preferredFareLabel) : '';
-      const rawInput = document.getElementById('r-from').value;
+      const rFromEl = document.getElementById('r-from');
       const hint = document.getElementById('r-fares-hint');
       const container = document.getElementById('r-fare-chips');
+      if (!rFromEl || !hint || !container) return;
+      const rawInput = rFromEl.value;
 
       if (!rawInput.trim()) {
         clearReachableFallbackNotice();
-        AppState.loadedReachableStationId = '';
-        AppState.loadedReachableFares = [];
-        AppState.loadedReachableStationDisplay = '';
-        AppState.selectedReachableFare = null;
-        AppState.cockpitDraftFare = null;
-        AppState.cockpitDraftOriginId = null;
-        AppState.routeFareOverlayFare = null;
-        AppState.lastReachableFromId = '';
-        AppState.lastReachableFromName = '';
-        AppState.lastReachableFare = null;
-        AppState.lastReachableStations = [];
-        AppState.lastReachableHeader = '';
-        if (AppState.lastSearchMode === 'reachable') {
-          AppState.lastSearchMode = '';
-          const resBox = document.getElementById('results');
-          if (resBox) resBox.classList.add('hidden');
+        if (typeof resetReachableSearchState === 'function') {
+          resetReachableSearchState();
         }
         container.innerHTML = '';
         hint.className = 'chips-hint';
@@ -1165,12 +1153,14 @@ export const FARES_SCRIPT = `
 
       if (!station) {
         clearReachableFallbackNotice();
-        AppState.loadedReachableStationId = '';
-        AppState.loadedReachableFares = [];
-        AppState.loadedReachableStationDisplay = '';
+        if (typeof resetReachableSearchState === 'function') {
+          resetReachableSearchState({ keepDraft: true });
+        }
         container.innerHTML = '';
         hint.className = 'error-banner';
         hint.textContent = '「' + cleanDisplayStation(rawInput) + '」は現在の収録駅マスタに含まれていません。候補リストまたは下の路線図から選択してください。';
+        updateSelectedFareBanner();
+        renderRouteMap(false);
         return;
       }
 
@@ -1261,24 +1251,16 @@ export const FARES_SCRIPT = `
       const rawInitialFare = opts && opts.initialTargetFare != null ? Number(opts.initialTargetFare) : null;
       const initialTargetFare = (rawInitialFare != null && Number.isFinite(rawInitialFare) && rawInitialFare > 0) ? rawInitialFare : null;
       const replaceTargetFare = Boolean(opts && opts.replaceTargetFare);
-      const rawInput = document.getElementById('s-from').value;
+      const sFromEl = document.getElementById('s-from');
       const hint = document.getElementById('s-target-hint');
       const container = document.getElementById('s-target-chips');
+      if (!sFromEl || !hint || !container) return;
+      const rawInput = sFromEl.value;
 
       if (!rawInput.trim()) {
-        AppState.loadedSplitStationId = '';
-        clearSplitTargetSelection({ silent: true });
-        AppState.lastSplitData = null;
-        AppState.lastSplitFromStation = null;
-        AppState.lastSplitToStation = null;
-        AppState.lastSplitQuery = null;
-        if (AppState.lastSplitAltSwapMap) AppState.lastSplitAltSwapMap.clear();
-        if (AppState.lastSearchMode === 'split') {
-          AppState.lastSearchMode = '';
-          const resBox = document.getElementById('results');
-          if (resBox) resBox.classList.add('hidden');
+        if (typeof resetSplitSearchState === 'function') {
+          resetSplitSearchState({ clearStation: true, clearTargetSelection: true, clearFromStation: true });
         }
-        if (typeof syncSplitSearchButtonDirty === 'function') syncSplitSearchButtonDirty(false);
         container.innerHTML = '';
         hint.className = 'chips-hint';
         hint.textContent = '※出発駅を選ぶと、利用可能なIC運賃チップが表示されます（直接入力も可）';

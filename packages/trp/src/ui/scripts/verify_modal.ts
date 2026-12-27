@@ -136,13 +136,17 @@ export const VERIFY_MODAL_SCRIPT = `
 
         if (linksBox && Array.isArray(data.lookup_links)) {
           linksBox.innerHTML = data.lookup_links.map((lk) => {
-            const urlStr = String(lk.url || '');
+            const rawUrl = String((lk && lk.url) || '').trim();
+            const safeUrl = typeof sanitizeHttpUrl === 'function'
+              ? sanitizeHttpUrl(rawUrl, '')
+              : ((rawUrl.toLowerCase().startsWith('https://') || rawUrl.toLowerCase().startsWith('http://')) ? rawUrl : '');
+            if (!safeUrl) return '';
             let autoSrc = '';
-            if (urlStr.includes('jreast.co.jp')) autoSrc = 'jre_official';
-            else if (urlStr.includes('yahoo.co.jp') || urlStr.includes('jorudan.co.jp')) autoSrc = 'transit_app';
+            if (safeUrl.includes('jreast.co.jp')) autoSrc = 'jre_official';
+            else if (safeUrl.includes('yahoo.co.jp') || safeUrl.includes('jorudan.co.jp')) autoSrc = 'transit_app';
             return '<a class="verify-link-btn js-lookup-link" data-auto-source="' + autoSrc + '" href="' +
-              escapeHtml(urlStr) + '" target="_blank" rel="noopener noreferrer">🔗 ' + escapeHtml(lk.label) + '</a>';
-          }).join('');
+              escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer">🔗 ' + escapeHtml(lk.label) + '</a>';
+          }).filter(Boolean).join('');
         }
 
         if (historyBox) {

@@ -1799,8 +1799,15 @@ export const STATION_PICKER_SCRIPT = `
     }
 
     async function loadNearestStations(inputId, chipBoxId) {
-      if (!navigator.geolocation) return alert('位置情報が利用できません');
       const chipBox = document.getElementById(chipBoxId);
+      if (!navigator.geolocation) {
+        if (chipBox) {
+          chipBox.classList.remove('hidden');
+          chipBox.innerHTML = '<span class="chips-hint" role="status">位置情報が利用できません</span>';
+        }
+        return;
+      }
+      if (!chipBox) return;
       chipBox.classList.remove('hidden');
       chipBox.innerHTML = '<span class="chips-hint">現在地周辺のJR駅を検索中...</span>';
 
@@ -1819,7 +1826,8 @@ export const STATION_PICKER_SCRIPT = `
           }
           chipBox.innerHTML = '';
           const selectStation = async (stObj) => {
-            document.getElementById(inputId).value = stObj.name;
+            const targetInput = document.getElementById(inputId);
+            if (targetInput) targetInput.value = stObj.name;
             chipBox.querySelectorAll('.chip').forEach((el) => {
               el.classList.toggle('active', el.dataset.stationId === stObj.id);
             });
@@ -1844,7 +1852,8 @@ export const STATION_PICKER_SCRIPT = `
 
           normalized.forEach((s, idx) => {
             const lineText = formatLinesLabel({ station_id: s.id }, 2);
-            const color = getPrimaryLineColor({ station_id: s.id });
+            const rawColor = getPrimaryLineColor({ station_id: s.id });
+            const color = typeof sanitizeCssColor === 'function' ? sanitizeCssColor(rawColor, '#0b6e4f') : '#0b6e4f';
             const chip = document.createElement('span');
             chip.className = 'chip chip-near' + (idx === 0 ? ' active' : '');
             chip.dataset.stationId = s.id;

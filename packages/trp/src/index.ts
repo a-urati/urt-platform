@@ -631,7 +631,6 @@ app.post('/api/fares/verify', async (c) => {
     observed_fare?: number;
     evidence_source?: string;
     note?: string;
-    admin_token?: string;
   };
 
   try {

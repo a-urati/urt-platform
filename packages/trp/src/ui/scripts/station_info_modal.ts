@@ -262,7 +262,11 @@ export const STATION_INFO_MODAL_SCRIPT = `
 
       heroBox.innerHTML = renderStationSignHeroHtml(entry, StationInfoModalState.lineName);
 
-      const mustIds = Array.isArray(AppState.splitMustStopIds) ? AppState.splitMustStopIds : [];
+      const mustIds = typeof getSplitMustStopIds === 'function'
+        ? getSplitMustStopIds()
+        : (Array.isArray(AppState.splitMustStops)
+            ? AppState.splitMustStops.map((x) => (x && typeof x === 'object' ? x.id : x)).filter(Boolean)
+            : []);
       const isMust = Boolean(sid && mustIds.includes(sid));
       const mustBtnLabel = isMust
         ? '✓ 必須途中下車に指定済（解除）'
@@ -375,7 +379,11 @@ export const STATION_INFO_MODAL_SCRIPT = `
         const entry = getStationEntryByIdOrName(StationInfoModalState.stationId, StationInfoModalState.stationName);
         if (act === 'toggle-must') {
           if (!entry.id) return;
-          const mustIds = Array.isArray(AppState.splitMustStopIds) ? AppState.splitMustStopIds : [];
+          const mustIds = typeof getSplitMustStopIds === 'function'
+            ? getSplitMustStopIds()
+            : (Array.isArray(AppState.splitMustStops)
+                ? AppState.splitMustStops.map((x) => (x && typeof x === 'object' ? x.id : x)).filter(Boolean)
+                : []);
           if (mustIds.includes(entry.id)) {
             if (typeof removeSplitMustStopStation === 'function') removeSplitMustStopStation(entry.id);
             renderStationInfoModalBody();

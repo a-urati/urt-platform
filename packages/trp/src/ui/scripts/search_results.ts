@@ -96,16 +96,12 @@ export const SEARCH_RESULTS_SCRIPT = `
     function getShowFareTypeIconPref() {
       if (typeof showFareTypeIconState === 'boolean') return showFareTypeIconState;
       let initial = true;
-      try {
-        const v = localStorage.getItem(FARE_TYPE_ICON_PREF_KEY);
-        if (v === '0' || v === '1') {
-          initial = v === '1';
-        } else {
-          const legacy = localStorage.getItem(LEGACY_IC_ICON_PREF_KEY);
-          if (legacy === '0' || legacy === '1') initial = legacy === '1';
-        }
-      } catch (_e) {
-        initial = true;
+      const v = typeof readStorage === 'function' ? readStorage(FARE_TYPE_ICON_PREF_KEY, null) : null;
+      if (v === '0' || v === '1') {
+        initial = v === '1';
+      } else {
+        const legacy = typeof readStorage === 'function' ? readStorage(LEGACY_IC_ICON_PREF_KEY, null) : null;
+        if (legacy === '0' || legacy === '1') initial = legacy === '1';
       }
       showFareTypeIconState = initial;
       return showFareTypeIconState;
@@ -113,9 +109,9 @@ export const SEARCH_RESULTS_SCRIPT = `
 
     function setShowFareTypeIconPref(show) {
       showFareTypeIconState = Boolean(show);
-      try {
-        localStorage.setItem(FARE_TYPE_ICON_PREF_KEY, showFareTypeIconState ? '1' : '0');
-      } catch (_e) {}
+      if (typeof writeStorage === 'function') {
+        writeStorage(FARE_TYPE_ICON_PREF_KEY, showFareTypeIconState ? '1' : '0');
+      }
     }
 
     function renderFareTypeToggleButton(opts) {
@@ -1065,7 +1061,9 @@ export const SEARCH_RESULTS_SCRIPT = `
     let reachableSearchAbortCtrl = null;
 
     async function runReachableSearch(fareVal) {
-      const rawInput = document.getElementById('r-from').value;
+      const rFromEl = document.getElementById('r-from');
+      if (!rFromEl) return;
+      const rawInput = rFromEl.value;
       if (!rawInput.trim() || !fareVal) return;
 
       if (reachableSearchAbortCtrl) {
@@ -1533,11 +1531,15 @@ export const SEARCH_RESULTS_SCRIPT = `
             badges.push('<span class="badge badge-warn">未検定区間あり (' + unverifiedCount + '/' + c.legs.length + ')</span>');
           }
 
-          const timelineMustIdSet = new Set(
-            Array.isArray(AppState.splitMustStopIds)
-              ? AppState.splitMustStopIds
-              : (Array.isArray(data && data.mustStopIds) ? data.mustStopIds : [])
-          );
+          const fallbackMustIds = typeof getSplitMustStopIds === 'function'
+            ? getSplitMustStopIds()
+            : (Array.isArray(AppState.splitMustStops)
+                ? AppState.splitMustStops.map((x) => (x && typeof x === 'object' ? x.id : x)).filter(Boolean)
+                : []);
+          const resolvedMustStopIds = Array.isArray(data && data.mustStopIds)
+            ? data.mustStopIds
+            : fallbackMustIds;
+          const timelineMustIdSet = new Set(resolvedMustStopIds);
           const timelineParts = [];
           c.legs.forEach((leg, idx) => {
             if (idx === 0) {
@@ -1672,7 +1674,7 @@ export const SEARCH_RESULTS_SCRIPT = `
             toName: toSt.name,
             directFare: data.directFare,
             targetFares: Array.from(AppState.selectedTargetFares || []),
-            mustStopIds: Array.isArray(AppState.splitMustStopIds) ? AppState.splitMustStopIds.slice() : []
+            mustStopIds: resolvedMustStopIds.slice()
           });
           const isSavedCand = typeof isSplitPlanSaved === 'function' && isSplitPlanSaved(routeKey, candSig);
           const splitCardActionsHtml =
@@ -1776,8 +1778,10 @@ export const SEARCH_RESULTS_SCRIPT = `
         splitAutoSearchTimer = null;
       }
 
-      const fromInput = document.getElementById('s-from').value;
-      const toInput = document.getElementById('s-to').value;
+      const sFromEl = document.getElementById('s-from');
+      const sToEl = document.getElementById('s-to');
+      const fromInput = sFromEl ? sFromEl.value : '';
+      const toInput = sToEl ? sToEl.value : '';
       if (!fromInput.trim() || !toInput.trim()) {
         if (isAuto) return;
         const box = document.getElementById('results');
