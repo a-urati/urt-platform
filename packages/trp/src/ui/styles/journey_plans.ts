@@ -1369,4 +1369,244 @@ export const JOURNEY_PLANS_CSS = `
       border-color: #eab308;
       color: #854d0e;
     }
+    /* Phase 1F-1: 1区間以上ステージの横スクロール1行化・モバイル展開時非sticky・極薄ボトムミニドック */
+    .journey-route-stage.has-legs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      padding: 2px 2px 5px;
+    }
+    .journey-route-stage.has-legs > * {
+      flex: 0 0 auto;
+    }
+    @media (max-width: 768px) {
+      .journey-builder-bar:not(.is-collapsed) {
+        position: static;
+        top: auto;
+        z-index: auto;
+        padding: 8px 10px;
+      }
+      .journey-builder-bar:not(.is-collapsed) .journey-builder-header {
+        padding-bottom: 5px;
+      }
+      .journey-builder-bar:not(.is-collapsed) .journey-actions {
+        gap: 5px;
+      }
+      .journey-builder-bar:not(.is-collapsed) .journey-btn {
+        padding: 5px 8px;
+        font-size: 0.72rem;
+      }
+    }
+    body.has-journey-mini-dock {
+      padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    .journey-mini-dock {
+      position: fixed;
+      left: 8px;
+      right: 8px;
+      bottom: max(8px, env(safe-area-inset-bottom, 0px));
+      z-index: 65;
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px 6px 10px;
+      border-radius: 12px;
+      border: 1.5px solid #0b6e4f;
+      background: rgba(246, 253, 249, 0.97);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 22px rgba(7, 79, 56, 0.24);
+      font-size: 0.75rem;
+      color: #0f172a;
+    }
+    .journey-mini-dock.is-editing {
+      border-color: #d97706;
+      background: rgba(255, 251, 235, 0.98);
+    }
+    .journey-mini-dock.hidden {
+      display: none;
+    }
+    .journey-mini-dock-summary {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border: none;
+      background: transparent;
+      padding: 2px 0;
+      text-align: left;
+      font: inherit;
+      color: #0f172a;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .journey-mini-dock-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+    .journey-mini-dock-actions {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .journey-mini-dock-fare {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 3px;
+      border-radius: 999px;
+      border: 1px solid #a7d7c5;
+      background: #ffffff;
+    }
+    .journey-mini-dock-fare-val {
+      font-size: 0.71rem;
+      font-weight: 800;
+      color: #074f38;
+      padding: 0 2px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .journey-mini-dock-btn {
+      min-height: 28px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1.5px solid #0b6e4f;
+      background: #e6f4ee;
+      color: #074f38;
+      font-size: 0.71rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .journey-mini-dock-btn.is-primary {
+      background: #0b6e4f;
+      color: #ffffff;
+    }
+
+    /* Phase 1F-2/3: 残目安タップ＆1区間ブレイクダウンのインライン分割提案パネル */
+    .journey-ghost-pill.is-actionable,
+    .journey-stage-pill.is-actionable {
+      cursor: pointer;
+      border: 1.5px solid #0b6e4f;
+      background: #e6f4ee;
+      color: #074f38;
+      font-weight: 800;
+      box-shadow: 0 1px 2px rgba(7, 79, 56, 0.14);
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+    .journey-ghost-pill.is-actionable:hover,
+    .journey-stage-pill.is-actionable:hover {
+      background: #d1ece0;
+      color: #053d2b;
+    }
+    .journey-ghost-pill.is-actionable:active,
+    .journey-stage-pill.is-actionable:active {
+      transform: scale(0.97);
+    }
+    .journey-edit-banner-actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .journey-btn.is-split-leg {
+      border-color: #0b6e4f;
+      background: #e6f4ee;
+      color: #074f38;
+    }
+    .journey-btn.is-split-leg:hover {
+      background: #d1ece0;
+      color: #053d2b;
+    }
+    .journey-mini-split-panel {
+      margin: 8px 0;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1.5px solid #0b6e4f;
+      background: #ffffff;
+      box-shadow: 0 4px 14px rgba(7, 79, 56, 0.12);
+    }
+    .journey-mini-split-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #074f38;
+    }
+    .journey-mini-split-direct {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 8px;
+      margin-bottom: 7px;
+      border-radius: 8px;
+      border: 1px dashed #93c5ab;
+      background: #f4fbf7;
+      font-size: 0.75rem;
+      color: #0f172a;
+    }
+    .journey-mini-split-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .journey-mini-split-card {
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid #d7e7df;
+      background: #f9fcfa;
+    }
+    .journey-mini-split-path {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.45;
+      margin-bottom: 4px;
+      word-break: keep-all;
+    }
+    .journey-mini-split-fare-hit {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      font-weight: 800;
+    }
+    .journey-mini-split-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.73rem;
+      color: #334155;
+    }
+    .journey-mini-split-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid #e2ece7;
+      font-size: 0.72rem;
+      color: #475569;
+    }
+
 `;

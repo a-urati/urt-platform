@@ -15,6 +15,7 @@ export const BOOTSTRAP_SCRIPT = `
         JourneyState.goalEditorOpen = false;
         if (typeof closeGoalPickersIfOpen === 'function') closeGoalPickersIfOpen();
         if (typeof renderJourneyBuilderBar === 'function') renderJourneyBuilderBar();
+        if (typeof syncJourneyMiniDockVisibility === 'function') syncJourneyMiniDockVisibility();
       }
 
       syncPinnedFaresAcrossViews();

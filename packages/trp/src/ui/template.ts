@@ -238,6 +238,7 @@ export const APP_BODY_HTML = `
       </div>
     </section>
     <section id="results" class="card hidden"></section>
+    <div id="journey-mini-dock" class="journey-mini-dock hidden" role="region" aria-label="手繰り行程クイックバー"></div>
   </main>
   <footer>
     ※本ツールはJR東日本SuicaエリアのIC運賃計算用ユーティリティです。定期券区間内の乗車はリピートポイント集計対象外となります。
