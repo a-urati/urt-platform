@@ -208,10 +208,10 @@ export const APP_BODY_HTML = `
       <div id="journey-builder-header" class="journey-builder-header"></div>
       <div id="journey-builder-body" class="journey-builder-body">
         <div id="journey-legs-region"></div>
-        <div id="journey-goal-bar" class="journey-goal-bar">
-          <div id="journey-goal-editor" class="journey-goal-editor">
+        <div id="journey-goal-bar" class="journey-goal-bar hidden">
+          <div id="journey-goal-editor" class="journey-goal-editor hidden">
             <div class="journey-goal-editor-row">
-              <span class="journey-goal-label">🏁 目的駅を設定（任意）</span>
+              <span id="journey-goal-editor-label" class="journey-goal-label">🏁 目的駅を設定</span>
               <div class="journey-goal-input-group">
                 <div class="input-wrap ac-wrap">
                   <input id="j-goal" class="journey-goal-input" type="text" autocomplete="off" placeholder="例: 横浜（経路上の駅に絞込）" aria-label="手繰りビルダーの目的駅（任意）" />

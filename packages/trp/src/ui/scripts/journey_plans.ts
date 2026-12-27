@@ -551,6 +551,17 @@ export const JOURNEY_PLANS_SCRIPT = `
       }
     }
 
+    function closeGoalEditorAndResetInput() {
+      JourneyState.goalEditorOpen = false;
+      closeGoalPickersIfOpen();
+      const jGoal = document.getElementById('j-goal');
+      if (jGoal) {
+        jGoal.value = JourneyState.goalStation ? JourneyState.goalStation.name : '';
+        if (typeof syncAllAcControls === 'function') syncAllAcControls();
+      }
+      renderJourneyBuilderBar();
+    }
+
     async function setJourneyGoalStation(stationEntry, opts) {
       const o = opts || {};
       const clean = sanitizeGoalStation(stationEntry);
@@ -923,16 +934,18 @@ export const JOURNEY_PLANS_SCRIPT = `
 
     function renderGoalEndpointPanelHtml(goal, panelOpts) {
       const po = panelOpts || {};
+      const isEditorOpen = Boolean(JourneyState.goalEditorOpen);
       if (!goal || !goal.id || !goal.name) {
-        return '<button type="button" class="journey-endpoint-panel is-goal is-empty" data-journey-action="open-goal-editor" title="目的駅を設定して経路上の駅に絞り込む">' +
+        return '<button type="button" class="journey-endpoint-panel is-goal is-empty' + (isEditorOpen ? ' is-editor-open' : '') + '" data-journey-action="open-goal-editor" aria-expanded="' + (isEditorOpen ? 'true' : 'false') + '" title="' + (isEditorOpen ? '目的駅の入力フォームを閉じる' : '目的駅を設定して経路上の駅に絞り込む') + '">' +
           '<span class="journey-panel-tag">🏁 目的駅（任意）</span>' +
-          '<span class="journey-panel-empty-cta">＋ 目的駅を設定</span>' +
+          '<span class="journey-panel-empty-cta">' + (isEditorOpen ? '✕ 入力を閉じる' : '＋ 目的駅を設定') + '</span>' +
         '</button>';
       }
       const cls = 'journey-endpoint-panel is-goal'
         + (po.reached ? ' is-reached' : '')
         + (po.ghost ? ' is-ghost' : '')
-        + (po.sameAsOrigin ? ' is-same' : '');
+        + (po.sameAsOrigin ? ' is-same' : '')
+        + (isEditorOpen ? ' is-editor-open' : '');
       const ghostAttr = po.ghost ? ' data-goal-ghost="1"' : '';
       const tagText = po.reached ? '🏁 目的駅（到達済）' : '🏁 目的駅';
       const titleText = po.reached ? '目的駅に到達済み' : (po.sameAsOrigin ? '発駅と同じ駅（周回）' : '設定中の目的駅');
@@ -940,7 +953,7 @@ export const JOURNEY_PLANS_SCRIPT = `
         '<div class="journey-panel-head">' +
           '<span class="journey-panel-tag">' + tagText + '</span>' +
           '<span class="journey-panel-actions">' +
-            '<button type="button" class="journey-panel-btn" data-journey-action="open-goal-editor" title="目的駅を変更">変更</button>' +
+            '<button type="button" class="journey-panel-btn' + (isEditorOpen ? ' is-active' : '') + '" data-journey-action="open-goal-editor" aria-expanded="' + (isEditorOpen ? 'true' : 'false') + '" title="' + (isEditorOpen ? '目的駅の変更フォームを閉じる' : '目的駅を変更') + '">' + (isEditorOpen ? '編集中' : '変更') + '</button>' +
             '<button type="button" class="journey-panel-btn is-danger" data-journey-action="clear-goal" title="目的駅の設定を解除">解除</button>' +
           '</span>' +
         '</div>' +
@@ -1145,9 +1158,10 @@ export const JOURNEY_PLANS_SCRIPT = `
       const goalBar = document.getElementById('journey-goal-bar');
       const hasLegs = Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0;
       const goal = JourneyState.goalStation;
-      const showEditor = !goal || Boolean(JourneyState.goalEditorOpen);
+      const showEditor = Boolean(JourneyState.goalEditorOpen);
 
       if (goalBar) {
+        goalBar.classList.toggle('hidden', !showEditor && !goal);
         goalBar.classList.toggle('has-legs', hasLegs);
         goalBar.classList.toggle('has-goal', Boolean(goal));
       }
@@ -1155,8 +1169,13 @@ export const JOURNEY_PLANS_SCRIPT = `
       const editorEl = document.getElementById('journey-goal-editor');
       if (editorEl) editorEl.classList.toggle('hidden', !showEditor);
 
+      const editorLabel = document.getElementById('journey-goal-editor-label');
+      if (editorLabel) {
+        editorLabel.textContent = goal ? '🏁 目的駅を変更' : '🏁 目的駅を設定';
+      }
+
       const cancelEditBtn = document.getElementById('btn-j-goal-cancel-edit');
-      if (cancelEditBtn) cancelEditBtn.classList.toggle('hidden', !(goal && JourneyState.goalEditorOpen));
+      if (cancelEditBtn) cancelEditBtn.classList.toggle('hidden', !showEditor);
 
       const inputEl = document.getElementById('j-goal');
       if (inputEl && document.activeElement !== inputEl && !JourneyState.goalEditorOpen) {
@@ -2035,27 +2054,24 @@ export const JOURNEY_PLANS_SCRIPT = `
         else if (act === 'compare-split-with-via') await openJourneyInSplitCompare({ includeVias: true });
         else if (act === 'clear-goal') await clearJourneyGoalStation();
         else if (act === 'open-goal-editor') {
-          JourneyState.collapsed = false;
-          JourneyState.goalEditorOpen = true;
-          renderJourneyBuilderBar();
-          const jGoal = document.getElementById('j-goal');
-          if (jGoal) {
-            if (typeof jGoal.scrollIntoView === 'function') {
-              jGoal.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          if (JourneyState.goalEditorOpen) {
+            closeGoalEditorAndResetInput();
+          } else {
+            JourneyState.collapsed = false;
+            JourneyState.goalEditorOpen = true;
+            renderJourneyBuilderBar();
+            const jGoal = document.getElementById('j-goal');
+            if (jGoal) {
+              if (typeof jGoal.scrollIntoView === 'function') {
+                jGoal.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }
+              if (typeof jGoal.focus === 'function') jGoal.focus();
+              if (typeof jGoal.select === 'function' && jGoal.value && document.activeElement === jGoal) jGoal.select();
             }
-            if (typeof jGoal.focus === 'function') jGoal.focus();
-            if (typeof jGoal.select === 'function' && jGoal.value && document.activeElement === jGoal) jGoal.select();
           }
         }
         else if (act === 'close-goal-editor') {
-          JourneyState.goalEditorOpen = false;
-          closeGoalPickersIfOpen();
-          const jGoal = document.getElementById('j-goal');
-          if (jGoal) {
-            jGoal.value = JourneyState.goalStation ? JourneyState.goalStation.name : '';
-            if (typeof syncAllAcControls === 'function') syncAllAcControls();
-          }
-          renderJourneyBuilderBar();
+          closeGoalEditorAndResetInput();
         }
         else if (act === 'continue-past-goal') await continuePastReachedGoal();
         else if (act === 'cancel-edit') await cancelEditingJourneyLeg();

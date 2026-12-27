@@ -359,6 +359,17 @@ export const JOURNEY_PLANS_CSS = `
       background: #fef2f2;
       border-color: #ef4444;
     }
+    .journey-panel-btn.is-active {
+      border-color: #0b6e4f;
+      background: #0b6e4f;
+      color: #ffffff;
+    }
+    .journey-endpoint-panel.is-goal.is-editor-open {
+      border-style: solid;
+      border-color: #0b6e4f;
+      background: #eef8f3;
+      box-shadow: 0 0 0 2px rgba(11, 110, 79, 0.14);
+    }
     .journey-panel-station {
       font-size: 0.98rem;
       font-weight: 900;

@@ -252,11 +252,20 @@ describe('Phase 1E-4 回帰テスト（リロード初期化・開閉と解除�
     const legsEl = els.get('journey-legs-region')!;
     const footerEl = els.get('journey-footer-region')!;
 
-    assert.equal(editorEl.classList.contains('hidden'), false);
+    const goalBarEl = els.get('journey-goal-bar')!;
+    assert.equal(editorEl.classList.contains('hidden'), true, '未設定時は二重提示を避けるため目的駅フォームをデフォルト非表示にすること');
+    assert.equal(goalBarEl.classList.contains('hidden'), true, '未設定かつフォーム閉じ時は空のゴールバー領域を隠すこと');
     assert.equal(cancelBtn.classList.contains('hidden'), true);
     assert.match(headerEl.innerHTML, /▲ 畳む/);
     assert.match(legsEl.innerHTML, /journey-endpoint-panel is-origin/);
     assert.match(legsEl.innerHTML, /＋ 目的駅を設定/);
+
+    state.goalEditorOpen = true;
+    renderBar();
+    assert.equal(editorEl.classList.contains('hidden'), false, '＋目的駅を設定タップ時はフォームが展開されること');
+    assert.equal(goalBarEl.classList.contains('hidden'), false);
+    assert.equal(cancelBtn.classList.contains('hidden'), false, '未設定から開いたフォームも閉じるボタンで閉じられること');
+    assert.match(legsEl.innerHTML, /✕ 入力を閉じる/);
 
     await setGoal({ id: 'jre_yokohama', name: '横浜' });
     assert.equal(editorEl.classList.contains('hidden'), true);
