@@ -9,11 +9,7 @@
   "workers_dev": false,
   "routes": [
     {
-      "pattern": "app.urt-lab.net/trp",
-      "zone_name": "urt-lab.net"
-    },
-    {
-      "pattern": "app.urt-lab.net/trp/*",
+      "pattern": "app.urt-lab.net/trp*",
       "zone_name": "urt-lab.net"
     }
   ],
