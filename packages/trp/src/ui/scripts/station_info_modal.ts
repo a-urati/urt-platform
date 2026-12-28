@@ -127,9 +127,10 @@ export const STATION_INFO_MODAL_SCRIPT = `
       const displayName = typeof cleanDisplayStation === 'function' ? cleanDisplayStation(rawName) : String(rawName || '');
       const role = o.role || 'via';
       const lineName = o.lineName || (sid && typeof formatLinesLabel === 'function' ? formatLinesLabel({ station_id: sid }, 1) : '');
-      const lineColor = o.lineColor || (o.lineName && typeof getLineColor === 'function'
+      const rawLineColor = o.lineColor || (o.lineName && typeof getLineColor === 'function'
         ? getLineColor(o.lineName)
         : (sid && typeof getPrimaryLineColor === 'function' ? getPrimaryLineColor({ station_id: sid }) : '#0b6e4f'));
+      const lineColor = typeof sanitizeCssColor === 'function' ? sanitizeCssColor(rawLineColor, '#0b6e4f') : '#0b6e4f';
       const showLineLabel = o.showLineLabel !== false && Boolean(lineName) && (role === 'via' || role === 'must');
       const spotIcons = o.showIcons !== false ? renderStationSpotIconsHtml(sid, 2) : '';
       const roleCls = 'role-' + role;
@@ -137,7 +138,7 @@ export const STATION_INFO_MODAL_SCRIPT = `
       const titleText = displayName + 'の駅情報・駅ナカ飲食・途中下車操作を開く';
 
       return '<button type="button" class="ekimei-mini ' + roleCls + ' js-open-station-info"' +
-        ' style="--line-color:' + escapeHtml(lineColor) + ';"' +
+        ' style="--line-color:' + lineColor + ';"' +
         ' data-station-id="' + escapeHtml(sid) + '"' +
         ' data-station-name="' + escapeHtml(displayName) + '"' +
         ' data-line-name="' + escapeHtml(lineName) + '"' +
@@ -161,14 +162,16 @@ export const STATION_INFO_MODAL_SCRIPT = `
       const primaryLine = (preferredLineName && lines.includes(preferredLineName))
         ? preferredLineName
         : (lines[0] || preferredLineName || '');
-      const stripeColor = primaryLine && typeof getLineColor === 'function'
+      const rawStripeColor = primaryLine && typeof getLineColor === 'function'
         ? getLineColor(primaryLine)
         : '#0b6e4f';
+      const stripeColor = typeof sanitizeCssColor === 'function' ? sanitizeCssColor(rawStripeColor, '#0b6e4f') : '#0b6e4f';
 
       const linePillsHtml = lines.slice(0, 8).map((ln) => {
         const sName = typeof shortLineName === 'function' ? shortLineName(ln) : ln;
-        const c = typeof getLineColor === 'function' ? getLineColor(ln) : '#0b6e4f';
-        return '<span class="ekimei-hero-line-pill"><span class="line-dot" style="background:' + escapeHtml(c) + ';"></span>' + escapeHtml(sName) + '</span>';
+        const rawC = typeof getLineColor === 'function' ? getLineColor(ln) : '#0b6e4f';
+        const c = typeof sanitizeCssColor === 'function' ? sanitizeCssColor(rawC, '#0b6e4f') : '#0b6e4f';
+        return '<span class="ekimei-hero-line-pill"><span class="line-dot" style="background:' + c + ';"></span>' + escapeHtml(sName) + '</span>';
       }).join('');
 
       const metaBadges = [];
@@ -185,7 +188,7 @@ export const STATION_INFO_MODAL_SCRIPT = `
         metaBadges.push('<span class="ekimei-hero-meta-badge">' + b.icon + ' ' + escapeHtml(b.label) + '</span>');
       }
 
-      return '<div class="ekimei-hero" style="--line-color:' + escapeHtml(stripeColor) + ';">' +
+      return '<div class="ekimei-hero" style="--line-color:' + stripeColor + ';">' +
         '<div class="ekimei-hero-kana">' + escapeHtml(kana) + '</div>' +
         '<div class="ekimei-hero-name">' + escapeHtml(name) + '</div>' +
         '<div class="ekimei-hero-stripe" aria-hidden="true"></div>' +
@@ -309,10 +312,26 @@ export const STATION_INFO_MODAL_SCRIPT = `
       setStationSheetStatus('', false);
       renderStationInfoModalBody();
       modal.classList.remove('hidden');
+      if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+        const rawCtx = String((opts && opts.context) || '');
+        const roleMap = { origin: 'origin', dest: 'dest', to: 'dest', via: 'via', must: 'via', reachable: 'reachable', routemap: 'routemap', journey: 'journey' };
+        const triggerRole = roleMap[rawCtx] || 'other';
+        const hasBadges = Boolean(StationInfoModalState.stationId && getStationAmenityBadges(StationInfoModalState.stationId).length > 0);
+        Telemetry.track('station_sheet_open', { trigger_role: triggerRole, has_amenity_badges: hasBadges });
+        if (StationInfoModalState.stationId && typeof Telemetry.trackStation === 'function') {
+          Telemetry.trackStation({
+            stationId: StationInfoModalState.stationId,
+            lineName: StationInfoModalState.lineName || '',
+            metricType: 'station_sheet_open',
+          });
+        }
+      }
     }
 
     function syncViewsAfterAmenityChange() {
       if (typeof renderSplitMustStopChips === 'function') renderSplitMustStopChips();
+      if (typeof renderJourneyBuilderBar === 'function') renderJourneyBuilderBar();
+      if (typeof renderRouteMap === 'function') renderRouteMap(false);
       if (AppState.lastSearchMode === 'split' && typeof renderSplitResults === 'function') {
         renderSplitResults();
       } else if (AppState.lastSearchMode === 'reachable' && typeof renderReachableResults === 'function') {
@@ -349,15 +368,34 @@ export const STATION_INFO_MODAL_SCRIPT = `
         return;
       }
 
-      const mustChip = targetEl.closest('.must-stop-chip');
-      if (mustChip && !targetEl.closest('.must-stop-chip-rm, [data-remove-must-stop]')) {
+      const mustChip = targetEl.closest('.split-must-stop-chip, .must-stop-chip');
+      if (mustChip && !targetEl.closest('.split-must-stop-remove, .must-stop-chip-rm, [data-remove-must-stop]')) {
         const rmBtn = mustChip.querySelector('[data-remove-must-stop]');
-        const sid = mustChip.getAttribute('data-station-id') || (rmBtn && rmBtn.getAttribute('data-remove-must-stop')) || '';
+        const sid = mustChip.getAttribute('data-must-stop-id') || mustChip.getAttribute('data-station-id') || (rmBtn && rmBtn.getAttribute('data-remove-must-stop')) || '';
         if (sid) {
           ev.preventDefault();
           openStationInfoModal(sid, { context: 'must' });
           return;
         }
+      }
+
+      const extLinkEl = targetEl.closest('a.station-ext-link[data-ext-key]');
+      if (extLinkEl) {
+        const extKey = extLinkEl.getAttribute('data-ext-key') || '';
+        if (extKey && typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+          Telemetry.track('station_ext_link_click', { ext_key: extKey }, { immediate: true });
+          if (StationInfoModalState.stationId && typeof Telemetry.trackStation === 'function') {
+            Telemetry.trackStation(
+              {
+                stationId: StationInfoModalState.stationId,
+                lineName: StationInfoModalState.lineName || '',
+                metricType: 'ext_link_' + extKey,
+              },
+              { immediate: true }
+            );
+          }
+        }
+        return;
       }
 
       const amenityBtn = targetEl.closest('[data-station-amenity-toggle]');
@@ -376,6 +414,10 @@ export const STATION_INFO_MODAL_SCRIPT = `
       if (actionBtn) {
         ev.preventDefault();
         const act = actionBtn.getAttribute('data-station-sheet-action') || '';
+        const actMap = { 'toggle-must': 'toggle_must', 'journey-hop': 'journey_hop', 'set-origin': 'set_origin', 'go-split-tab': 'go_split_tab' };
+        if (actMap[act] && typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+          Telemetry.track('station_sheet_action', { action: actMap[act] });
+        }
         const entry = getStationEntryByIdOrName(StationInfoModalState.stationId, StationInfoModalState.stationName);
         if (act === 'toggle-must') {
           if (!entry.id) return;
@@ -423,18 +465,13 @@ export const STATION_INFO_MODAL_SCRIPT = `
         if (act === 'set-origin') {
           if (!entry.name) return;
           const isSplit = AppState.currentTab === 'split';
-          const inputEl = document.getElementById(isSplit ? 's-from' : 'r-from');
-          if (inputEl) inputEl.value = entry.name;
-          if (entry.id && typeof recordStationUsage === 'function') recordStationUsage(entry.id, entry.name, true);
-          if (typeof syncAllAcControls === 'function') syncAllAcControls();
           closeStationInfoModal();
           if (isSplit) {
-            if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
-            if (typeof syncSplitFares === 'function') await syncSplitFares(true);
-            if (typeof renderRouteMap === 'function') renderRouteMap(true, '.st-stop.selected-from');
-          } else {
-            if (typeof renderRouteMap === 'function') renderRouteMap(true, '.st-stop.selected-from');
-            if (typeof syncReachableFares === 'function') await syncReachableFares(true);
+            if (typeof applySplitOriginStation === 'function') {
+              await applySplitOriginStation(entry, { routeMapMode: 'render' });
+            }
+          } else if (typeof applyReachableOriginStation === 'function') {
+            await applyReachableOriginStation(entry, { routeMapMode: 'render' });
           }
           return;
         }

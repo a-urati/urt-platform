@@ -9,8 +9,19 @@ export const VERIFY_MODAL_SCRIPT = `
       fromId: '',
       toId: '',
       selectedSource: '',
-      sourceManuallyPicked: false
+      sourceManuallyPicked: false,
+      reqSeq: 0,
+      submitting: false
     };
+
+    function setVerifySubmitting(isSubmitting) {
+      VerifyModalState.submitting = Boolean(isSubmitting);
+      const modal = document.getElementById('verify-modal');
+      if (!modal) return;
+      modal.querySelectorAll('[data-verify-action]').forEach((btn) => {
+        btn.disabled = VerifyModalState.submitting;
+      });
+    }
 
     function renderSourceChips() {
       const box = document.getElementById('verify-source-chips');
@@ -49,6 +60,7 @@ export const VERIFY_MODAL_SCRIPT = `
     }
 
     function closeVerifyModal() {
+      VerifyModalState.reqSeq += 1;
       const el = document.getElementById('verify-modal');
       if (el) el.classList.add('hidden');
     }
@@ -87,6 +99,7 @@ export const VERIFY_MODAL_SCRIPT = `
       const tokenInput = document.getElementById('verify-admin-token');
       if (!modal || !pairBox) return;
 
+      const reqSeq = ++VerifyModalState.reqSeq;
       const preserveSource = Boolean(opts && opts.preserveSource);
       VerifyModalState.fromId = fromId;
       VerifyModalState.toId = toId;
@@ -109,6 +122,7 @@ export const VERIFY_MODAL_SCRIPT = `
 
       try {
         const data = await apiGet('/api/fares/check?from=' + encodeURIComponent(fromId) + '&to=' + encodeURIComponent(toId));
+        if (reqSeq !== VerifyModalState.reqSeq) return;
         const p = data.pair;
 
         const verifiedText = p.verified_at
@@ -162,18 +176,22 @@ export const VERIFY_MODAL_SCRIPT = `
           }
         }
       } catch (err) {
+        if (reqSeq !== VerifyModalState.reqSeq) return;
         pairBox.innerHTML = '<div class="error-banner">区間の読み込みに失敗しました: ' + escapeHtml(err.message) + '</div>';
       }
     }
 
     async function submitVerifyAction(action) {
+      if (VerifyModalState.submitting) return;
       const obsInput = document.getElementById('verify-observed-fare');
       const noteInput = document.getElementById('verify-note');
       const tokenInput = document.getElementById('verify-admin-token');
+      const targetFromId = VerifyModalState.fromId;
+      const targetToId = VerifyModalState.toId;
 
       const payload = {
-        from_station_id: VerifyModalState.fromId,
-        to_station_id: VerifyModalState.toId,
+        from_station_id: targetFromId,
+        to_station_id: targetToId,
         action: action,
         evidence_source: VerifyModalState.selectedSource || undefined,
         note: noteInput ? noteInput.value.trim() : ''
@@ -195,6 +213,7 @@ export const VERIFY_MODAL_SCRIPT = `
         try { sessionStorage.setItem(ADMIN_TOKEN_SESSION_KEY, token); } catch (_) {}
       }
 
+      setVerifySubmitting(true);
       setVerifyStatus('送信中...', false);
       try {
         const data = await apiJson('/api/fares/verify', {
@@ -211,11 +230,17 @@ export const VERIFY_MODAL_SCRIPT = `
         };
         const doneMsg = msgMap[data.applied_mode] || '記録しました。';
 
-        await openVerifyModal(VerifyModalState.fromId, VerifyModalState.toId, { preserveSource: true });
-        setVerifyStatus(doneMsg, false);
+        if (VerifyModalState.fromId === targetFromId && VerifyModalState.toId === targetToId) {
+          await openVerifyModal(targetFromId, targetToId, { preserveSource: true });
+          if (VerifyModalState.fromId === targetFromId && VerifyModalState.toId === targetToId) {
+            setVerifyStatus(doneMsg, false);
+          }
+        }
         await refreshActiveSearchAfterVerify();
       } catch (err) {
         setVerifyStatus('送信エラー: ' + (err && err.message ? err.message : String(err)), true);
+      } finally {
+        setVerifySubmitting(false);
       }
     }
 

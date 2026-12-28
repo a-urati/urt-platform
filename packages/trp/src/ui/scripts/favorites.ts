@@ -248,21 +248,35 @@ export const FAVORITES_SCRIPT = `
 
     // 分割ルート候補のソート（節約額／狙い目／乗換数／今の所要ロス／朝昼夜平均ロス）
     function getSplitOverheadMinutes(c) {
-      if (c && c.transfer_timing && c.transfer_timing.total_overhead_minutes) {
-        const cur = Number(c.transfer_timing.total_overhead_minutes.current);
-        if (Number.isFinite(cur)) return cur;
-      }
-      const reentry = Number(c && c.total_reentry_minutes);
-      return Number.isFinite(reentry) && reentry > 0 ? reentry : 999;
+      return resolveSplitOverheadMinutes(c, 'current');
     }
 
     function getSplitAvgOverheadMinutes(c) {
-      if (c && c.transfer_timing && c.transfer_timing.total_overhead_minutes) {
-        const avg = Number(c.transfer_timing.total_overhead_minutes.avg_all_day);
-        if (Number.isFinite(avg)) return avg;
+      return resolveSplitOverheadMinutes(c, 'avg_all_day');
+    }
+
+    function resolveSplitOverheadMinutes(c, timingField) {
+      const toNum = (v) => {
+        if (typeof parseNullableFiniteNumber === 'function') return parseNullableFiniteNumber(v);
+        if (v === null || v === undefined || v === '') return null;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      };
+      const stopCount = toNum(c && c.stop_count);
+      const allowZero = stopCount === 0;
+      const timingVal = toNum(
+        c && c.transfer_timing && c.transfer_timing.total_overhead_minutes
+          ? c.transfer_timing.total_overhead_minutes[timingField]
+          : null
+      );
+      if (timingVal !== null && (timingVal > 0 || (allowZero && timingVal === 0))) {
+        return timingVal;
       }
-      const reentry = Number(c && c.total_reentry_minutes);
-      return Number.isFinite(reentry) && reentry > 0 ? reentry : 999;
+      const reentry = toNum(c && c.total_reentry_minutes);
+      if (reentry !== null && (reentry > 0 || (allowZero && reentry === 0))) {
+        return reentry;
+      }
+      return 999;
     }
 
     function compareSplitTieBreak(a, b) {

@@ -111,6 +111,13 @@ export const APP_BODY_HTML = `
         <div class="split-target-selected-bar hidden" id="s-target-selected-bar" role="status" aria-live="polite"></div>
         <div class="chips" id="s-target-chips"></div>
         <input id="s-target-custom" type="text" placeholder="直接指定（カンマ区切り可 例: 155, 199, 209）" style="margin-top:6px; padding:9px 10px;" />
+        <div class="split-strict-row" id="s-strict-row">
+          <label class="split-strict-toggle">
+            <input type="checkbox" id="s-strict-target-only" />
+            <span>指定運賃帯のみで構成（全区間一致チェック・厳密モード）</span>
+          </label>
+          <span class="split-strict-note" id="s-strict-note">※回収したいIC運賃を1つ以上選ぶと有効になります</span>
+        </div>
       </div>
       <div class="field">
         <label>途中下車の最大回数</label>
@@ -145,6 +152,23 @@ export const APP_BODY_HTML = `
       </div>
       <button class="btn" id="btn-s-search" type="button" style="width:100%">分割ルートを探索</button>
     </section>
+    <section id="line-advisor-panel" class="card line-advisor-panel" aria-label="よく使う路線の回収しやすい運賃帯アドバイザー">
+      <div class="line-advisor-head">
+        <div class="line-advisor-title-wrap">
+          <h2 class="line-advisor-title">よく使う路線の回収しやすい運賃帯（上位3〜5件）</h2>
+          <p class="meta line-advisor-meta" id="line-advisor-meta">路線ごとの回収しやすいIC運賃帯と分割コース候補を確認できます</p>
+        </div>
+        <button type="button" class="btn btn-sub line-advisor-toggle-btn" id="btn-line-advisor-toggle" aria-expanded="false" aria-controls="line-advisor-body">開く</button>
+      </div>
+      <div id="line-advisor-body" class="line-advisor-body hidden">
+        <div class="line-advisor-controls">
+          <select id="line-advisor-select" class="line-advisor-select" aria-label="分析する路線を選択"></select>
+          <button type="button" class="btn btn-sub line-advisor-refresh-btn" id="btn-line-advisor-refresh">再集計</button>
+        </div>
+        <div id="line-advisor-list" class="line-advisor-list"></div>
+      </div>
+    </section>
+
 
     <section id="routemap-panel" class="card">
       <div class="routemap-header" id="routemap-header">
@@ -241,7 +265,11 @@ export const APP_BODY_HTML = `
     <div id="journey-mini-dock" class="journey-mini-dock hidden" role="region" aria-label="手繰り行程クイックバー"></div>
   </main>
   <footer>
-    ※本ツールはJR東日本SuicaエリアのIC運賃計算用ユーティリティです。定期券区間内の乗車はリピートポイント集計対象外となります。
+    <div>※本ツールはJR東日本SuicaエリアのIC運賃計算用ユーティリティです。定期券区間内の乗車はリピートポイント集計対象外となります。</div>
+    <div class="footer-meta-row">
+      <button type="button" id="btn-open-telemetry-modal" class="footer-privacy-link">研究協力・匿名データ収集について（ON/OFF設定）</button>
+      <span id="footer-telemetry-badge" class="footer-telemetry-badge hidden" aria-live="polite"></span>
+    </div>
   </footer>
 
 `;
@@ -310,6 +338,75 @@ export const STATION_INFO_MODAL_HTML = `
         <div id="station-info-amenities" class="station-amenity-chips"></div>
         <div class="station-future-note">※設定したタグは分割結果・到達駅の駅名標にアイコン表示されます（今後、みんなの駅ナカ飲食投稿や周辺祭事情報の表示にも対応予定です）。</div>
       </div>
+    </div>
+  </div>
+`;
+
+export const TELEMETRY_MODAL_HTML = `
+  <div id="telemetry-modal" class="verify-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="telemetry-modal-title">
+    <div class="verify-modal telemetry-modal">
+      <div class="verify-modal-header">
+        <h3 id="telemetry-modal-title">研究協力・匿名データ収集について</h3>
+        <button type="button" class="verify-modal-close" data-telemetry-close="1" aria-label="閉じる">✕</button>
+      </div>
+
+      <p class="telemetry-lead">
+        本ツール（TRP）では、UI改善および情報社会学・観光社会学の研究（移動のゲーミフィケーション、途中下車・周遊行動の誘発効果等）のため、個人を特定できない匿名利用データを収集しています。
+      </p>
+
+      <div id="telemetry-current-state" class="telemetry-state-banner">現在：確認中...</div>
+
+      <div class="telemetry-toggle-card">
+        <label class="telemetry-toggle-label" for="telemetry-optin-toggle">
+          <input type="checkbox" id="telemetry-optin-toggle" checked />
+          <span><strong>匿名利用データの送信に協力する</strong>（いつでもOFFに変更できます）</span>
+        </label>
+        <div class="telemetry-toggle-note">※設定はこのブラウザ内に保存されます。OFFにした場合、以降の操作はサーバーへ一切送信されません。</div>
+      </div>
+
+      <div class="telemetry-section">
+        <h4>送信される情報（2系統に完全分離して記録）</h4>
+        <ul>
+          <li><strong>行動イベント（匿名IDと紐づくが駅名は含まない）：</strong>ランダム生成の匿名UUID・タブ内セッションID・操作順、JST日付・曜日区分（平日/土休日）・時間帯区分・月内区分、初回流入元（UTM・参照元ドメイン）、月間乗車回数帯、運賃帯・並び替え・絞り込み等の探索条件属性、端末区分（スマホ/タブレット/PC）。</li>
+          <li><strong>駅・路線別の日別カウント（匿名IDと完全に切り離して加算）：</strong>駅・路線ごとの日別選択回数、駅情報シート開封数、公式・グルメ等外部リンク押下数のみ。</li>
+        </ul>
+      </div>
+
+      <div class="telemetry-section">
+        <h4>送信・保存しない情報</h4>
+        <ul>
+          <li>氏名・メールアドレス等の個人情報、IPアドレス、GPS位置情報、分秒単位の時刻、詳細なブラウザ文字列（フルUA）、自由入力テキスト。</li>
+          <li>匿名IDと具体的な利用駅・発着駅を結び付ける履歴データ。</li>
+        </ul>
+      </div>
+
+      <div class="telemetry-section">
+        <h4>利用目的・送信先・管理主体</h4>
+        <ul>
+          <li><strong>運営・研究主体：</strong>吉田 達（URT Lab 運営者）</li>
+          <li><strong>送信先：</strong>運営者が管理するサーバー（app.urt-lab.net）</li>
+          <li><strong>利用目的：</strong>本ツールの機能改善、および統計的処理を施した学術論文・研究発表・技術報告への活用（個人が特定される形で公表することはありません）。</li>
+        </ul>
+      </div>
+
+      <div class="telemetry-reset-box">
+        <div class="telemetry-anon-row">
+          <span>現在の匿名ID：</span>
+          <code id="telemetry-anon-id-preview">-</code>
+        </div>
+        <button type="button" id="btn-telemetry-reset-anon" class="telemetry-reset-btn">匿名IDをリセット（新しいIDを再発行）</button>
+        <div class="telemetry-toggle-note">※リセット後の操作は過去の記録と切り離されます。送信済みの匿名記録は個人を特定できない設計のため、さかのぼって個別削除することはできません。</div>
+      </div>
+
+      <details class="verify-admin-details" style="margin-top:10px;">
+        <summary>運営者向け：dev確認モード（本番データ非汚染）</summary>
+        <div class="verify-row" style="margin-top:6px;">
+          <input id="telemetry-dev-admin-token" type="password" placeholder="ADMIN_TOKEN（任意）" />
+          <button type="button" id="btn-telemetry-dev-ping" class="telemetry-reset-btn">dev疎通テスト</button>
+        </div>
+      </details>
+
+      <div id="telemetry-modal-status" class="verify-status-msg hidden"></div>
     </div>
   </div>
 `;

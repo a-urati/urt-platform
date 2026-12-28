@@ -565,4 +565,25 @@ export const MODAL_CSS = `
         padding: 4px 10px;
       }
     }
+
+    .footer-meta-row { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .footer-privacy-link { background: transparent; border: 1px solid #cbd5e1; color: #334155; border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; font-weight: 600; }
+    .footer-privacy-link:hover { background: #f1f5f9; color: #0f172a; }
+    .footer-telemetry-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .footer-telemetry-badge.hidden { display: none; }
+    .telemetry-modal { font-size: 0.88rem; line-height: 1.55; }
+    .telemetry-lead { margin: 0 0 10px; color: #334155; }
+    .telemetry-state-banner { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 0.84rem; color: #0f172a; margin-bottom: 10px; }
+    .telemetry-toggle-card { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+    .telemetry-toggle-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 0.88rem; color: #0f172a; }
+    .telemetry-toggle-label input { margin-top: 3px; width: 16px; height: 16px; flex: 0 0 auto; }
+    .telemetry-toggle-note { margin-top: 6px; font-size: 0.76rem; color: #475569; line-height: 1.45; }
+    .telemetry-section { margin-bottom: 10px; }
+    .telemetry-section h4 { margin: 0 0 4px; font-size: 0.86rem; color: #0f172a; }
+    .telemetry-section ul { margin: 0; padding-left: 18px; color: #334155; font-size: 0.82rem; }
+    .telemetry-section li { margin-bottom: 4px; }
+    .telemetry-reset-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+    .telemetry-anon-row { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #475569; margin-bottom: 8px; flex-wrap: wrap; }
+    .telemetry-reset-btn { border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .telemetry-reset-btn:hover { background: #f1f5f9; }
 `;

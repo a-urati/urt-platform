@@ -1788,13 +1788,80 @@ export const STATION_PICKER_SCRIPT = `
       });
     }
 
+    async function applyReachableOriginStation(stationObj, opts) {
+      const o = opts || {};
+      const st = stationObj && stationObj.id
+        ? (StationRegistry.byId.get(String(stationObj.id)) || { id: String(stationObj.id), name: cleanDisplayStation(stationObj.name || '') })
+        : (stationObj && stationObj.name ? (findStationByInputValue(stationObj.name) || { id: '', name: cleanDisplayStation(stationObj.name) }) : null);
+      if (!st || !st.name) return;
+      const rFromEl = document.getElementById('r-from');
+      if (rFromEl && o.setInput !== false) rFromEl.value = st.name;
+      if (st.id && o.recordUsage !== false && typeof recordStationUsage === 'function') {
+        recordStationUsage(st.id, st.name, true);
+      }
+      if (typeof syncAllAcControls === 'function') syncAllAcControls();
+      const mapMode = o.routeMapMode || 'switch';
+      if (mapMode === 'switch' && typeof syncRouteMapToStation === 'function') {
+        syncRouteMapToStation(st, '.st-stop.selected-from');
+      } else if (mapMode === 'render' && typeof renderRouteMap === 'function') {
+        renderRouteMap(true, '.st-stop.selected-from');
+      } else if (mapMode === 'render-no-scroll' && typeof renderRouteMap === 'function') {
+        renderRouteMap(false);
+      }
+      if (typeof syncJourneyOriginFromInput === 'function') {
+        await syncJourneyOriginFromInput({ skipRenderResults: true });
+      }
+      if (typeof syncReachableFares === 'function') {
+        await syncReachableFares(o.forceReload !== false);
+      }
+      renderFrequentOriginsChips();
+    }
+
+    async function applySplitOriginStation(stationObj, opts) {
+      const o = opts || {};
+      const st = stationObj && stationObj.id
+        ? (StationRegistry.byId.get(String(stationObj.id)) || { id: String(stationObj.id), name: cleanDisplayStation(stationObj.name || '') })
+        : (stationObj && stationObj.name ? (findStationByInputValue(stationObj.name) || { id: '', name: cleanDisplayStation(stationObj.name) }) : null);
+      if (!st || !st.name) return;
+      const sFromEl = document.getElementById('s-from');
+      if (sFromEl && o.setInput !== false) sFromEl.value = st.name;
+      if (st.id && o.recordUsage !== false && typeof recordStationUsage === 'function') {
+        recordStationUsage(st.id, st.name, true);
+      }
+      if (typeof sanitizeSplitMustStopsAgainstEndpoints === 'function') sanitizeSplitMustStopsAgainstEndpoints();
+      if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+      if (typeof syncAllAcControls === 'function') syncAllAcControls();
+      const mapMode = o.routeMapMode || 'switch';
+      if (mapMode === 'switch' && typeof syncRouteMapToStation === 'function') {
+        syncRouteMapToStation(st, '.st-stop.selected-from');
+      } else if (mapMode === 'render' && typeof renderRouteMap === 'function') {
+        renderRouteMap(true, '.st-stop.selected-from');
+      } else if (mapMode === 'render-no-scroll' && typeof renderRouteMap === 'function') {
+        renderRouteMap(false);
+      }
+      if (typeof syncSplitFares === 'function') {
+        await syncSplitFares(o.forceReload !== false, o.syncFaresOpts);
+      }
+      if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+      renderFrequentOriginsChips();
+      if (o.autoSearch !== false && typeof scheduleAutoSplitSearch === 'function') {
+        scheduleAutoSplitSearch();
+      }
+    }
+
     function renderFrequentOriginsChips() {
       const onRFromPicked = typeof onReachableFromPicked === 'function' ? onReachableFromPicked : syncReachableFares;
+      const onSFromPicked = typeof onSplitFromPicked === 'function'
+        ? onSplitFromPicked
+        : async (forceReload) => {
+            if (typeof sanitizeSplitMustStopsAgainstEndpoints === 'function') sanitizeSplitMustStopsAgainstEndpoints();
+            if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+            await syncSplitFares(forceReload);
+            if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+            if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+          };
       renderFrequentOriginsFor('r-freq-origins', 'r-from', onRFromPicked);
-      renderFrequentOriginsFor('s-freq-origins', 's-from', async (forceReload) => {
-        await syncSplitFares(forceReload);
-        if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
-      });
+      renderFrequentOriginsFor('s-freq-origins', 's-from', onSFromPicked);
       renderFrequentGoalsBar();
     }
 
@@ -1826,27 +1893,20 @@ export const STATION_PICKER_SCRIPT = `
           }
           chipBox.innerHTML = '';
           const selectStation = async (stObj) => {
-            const targetInput = document.getElementById(inputId);
-            if (targetInput) targetInput.value = stObj.name;
             chipBox.querySelectorAll('.chip').forEach((el) => {
               el.classList.toggle('active', el.dataset.stationId === stObj.id);
             });
             const regEntry = (stObj.id && StationRegistry.byId.get(stObj.id))
               || findStationByInputValue(stObj.name)
               || { id: stObj.id, name: stObj.name };
-            if (regEntry && regEntry.id && typeof recordStationUsage === 'function') {
-              recordStationUsage(regEntry.id, regEntry.name, true);
-            }
-            if (typeof syncAllAcControls === 'function') syncAllAcControls();
-            syncRouteMapToStation(regEntry, '.st-stop.selected-from');
             if (inputId === 'r-from') {
-              if (typeof syncJourneyOriginFromInput === 'function') await syncJourneyOriginFromInput({ skipRenderResults: true });
-              await syncReachableFares(true);
-            }
-            else if (inputId === 's-from') {
-              await syncSplitFares(true);
-              if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
-              if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+              await applyReachableOriginStation(regEntry, { routeMapMode: 'switch' });
+            } else if (inputId === 's-from') {
+              await applySplitOriginStation(regEntry, { routeMapMode: 'switch' });
+            } else {
+              const targetInput = document.getElementById(inputId);
+              if (targetInput) targetInput.value = regEntry.name;
+              if (typeof syncAllAcControls === 'function') syncAllAcControls();
             }
           };
 
@@ -1869,9 +1929,15 @@ export const STATION_PICKER_SCRIPT = `
         } catch (err) {
           chipBox.innerHTML = '<div class="error-banner">周辺駅の取得に失敗しました: ' + escapeHtml(err.message) + '</div>';
         }
-      }, () => {
-        chipBox.innerHTML = '<span class="chips-hint">位置情報の取得が許可されませんでした</span>';
-      });
+      }, (geoErr) => {
+        const code = geoErr && typeof geoErr.code === 'number' ? geoErr.code : 0;
+        const msg = code === 1
+          ? '位置情報の取得が許可されませんでした'
+          : (code === 3
+            ? '位置情報の取得がタイムアウトしました（少し待って再試行してください）'
+            : '現在地を取得できませんでした（電波・GPS設定をご確認ください）');
+        chipBox.innerHTML = '<span class="chips-hint" role="status">' + escapeHtml(msg) + '</span>';
+      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
     }
 
 `;

@@ -479,6 +479,7 @@ export const ROUTEMAP_SCRIPT = `
           const sToEl = document.getElementById('s-to');
           if (sFromEl && fromName) sFromEl.value = fromName;
           if (sToEl) sToEl.value = toName;
+          if (typeof sanitizeSplitMustStopsAgainstEndpoints === 'function') sanitizeSplitMustStopsAgainstEndpoints();
           if (typeof clearSplitTargetSelection === 'function') clearSplitTargetSelection({ silent: true });
           await syncSplitFares(true, { initialTargetFare: targetOverlay, replaceTargetFare: true });
           if (typeof renderSplitPinnedSummary === 'function') renderSplitPinnedSummary();
@@ -502,17 +503,9 @@ export const ROUTEMAP_SCRIPT = `
               name: currentFromName
             };
           }
-          const nextId = pending.id || '';
-          const nextName = pending.name;
+          const nextEntry = { id: pending.id || '', name: pending.name };
           AppState.routeMapPendingStation = null;
-          if (rFromInput) rFromInput.value = nextName;
-          if (nextId && typeof recordStationUsage === 'function') recordStationUsage(nextId, nextName, true);
-          if (typeof syncAllAcControls === 'function') syncAllAcControls();
-          renderRouteMap(true, '.st-stop.selected-from');
-          if (typeof syncJourneyOriginFromInput === 'function') {
-            await syncJourneyOriginFromInput({ skipRenderResults: true });
-          }
-          await syncReachableFares(true);
+          await applyReachableOriginStation(nextEntry, { routeMapMode: 'render' });
         });
 
         const closeBtn = document.createElement('button');
@@ -551,11 +544,18 @@ export const ROUTEMAP_SCRIPT = `
             ? (hasJourneyLegs ? '🏁 目的駅でゴール' : '🏁 目的駅で行程開始')
             : (hasJourneyLegs ? '🧭 行程に追加' : '🧭 行程開始'));
         hopBtn.addEventListener('click', async () => {
+          const hopId = pending.id || '';
+          const hopName = pending.name;
+          const hopFare = pending.fare;
+          const hopLineName = pending.lineName || currentLineName || '';
+          AppState.routeMapPendingStation = null;
           if (typeof appendJourneyHop === 'function') {
-            await appendJourneyHop(pending.id || '', pending.name, {
-              fare: pending.fare,
-              lineName: pending.lineName || currentLineName || ''
+            await appendJourneyHop(hopId, hopName, {
+              fare: hopFare,
+              lineName: hopLineName
             });
+          } else {
+            renderRouteMap(false);
           }
         });
 
@@ -1641,25 +1641,11 @@ export const ROUTEMAP_SCRIPT = `
             // アクションバー表示時の縦ジャンプは抑制
           } else if (AppState.splitPickTarget === 'from') {
             AppState.routeMapPendingStation = null;
-            const sFromEl = document.getElementById('s-from');
-            if (sFromEl) sFromEl.value = stName;
-            if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
-            if (typeof syncAllAcControls === 'function') syncAllAcControls();
-            renderRouteMap(false);
-            await syncSplitFares(true);
-            if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
-            if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+            await applySplitOriginStation({ id: pickedId, name: stName }, { routeMapMode: 'render-no-scroll' });
           } else if (AppState.splitPickTarget === 'via') {
             AppState.routeMapPendingStation = null;
             if (typeof hasResolvedSplitOrigin === 'function' && !hasResolvedSplitOrigin()) {
-              const sFromEl = document.getElementById('s-from');
-              if (sFromEl) sFromEl.value = stName;
-              if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
-              if (typeof syncAllAcControls === 'function') syncAllAcControls();
-              renderRouteMap(false);
-              await syncSplitFares(true);
-              if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
-              if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+              await applySplitOriginStation({ id: pickedId, name: stName }, { routeMapMode: 'render-no-scroll' });
             } else if (pickedId) {
               const already = Array.isArray(AppState.splitMustStops) && AppState.splitMustStops.some((x) => x.id === pickedId);
               if (already && typeof removeSplitMustStopStation === 'function') {
@@ -1671,14 +1657,7 @@ export const ROUTEMAP_SCRIPT = `
           } else {
             AppState.routeMapPendingStation = null;
             if (typeof hasResolvedSplitOrigin === 'function' && !hasResolvedSplitOrigin()) {
-              const sFromEl = document.getElementById('s-from');
-              if (sFromEl) sFromEl.value = stName;
-              if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
-              if (typeof syncAllAcControls === 'function') syncAllAcControls();
-              renderRouteMap(false);
-              await syncSplitFares(true);
-              if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
-              if (typeof scheduleAutoSplitSearch === 'function') scheduleAutoSplitSearch();
+              await applySplitOriginStation({ id: pickedId, name: stName }, { routeMapMode: 'render-no-scroll' });
             } else {
               const sToEl = document.getElementById('s-to');
               if (sToEl) sToEl.value = stName;
@@ -1837,11 +1816,15 @@ export const ROUTEMAP_SCRIPT = `
             const previewNames = seg.items.slice(0, 6).map((x) => cleanDisplayStation(x.st.station_name)).join('・') +
               (seg.items.length > 6 ? ' ほか' : '');
             pillEl.title = seg.fareVal + '円帯（' + seg.items.length + '駅）をタップして展開: ' + previewNames;
+            const leftIsPaper = seg.startIdx > 0 && getLineEdgeArea(currentLine, stations[seg.startIdx - 1].station_id, stations[seg.startIdx].station_id) === 'NONE';
+            const rightIsPaper = seg.endIdx < stations.length - 1 && getLineEdgeArea(currentLine, stations[seg.endIdx].station_id, stations[seg.endIdx + 1].station_id) === 'NONE';
             pillEl.innerHTML =
               '<div class="st-rail-row">' +
-                '<div class="st-rail-seg' + leftEmpty + '" style="background:' + lineColor + '"></div>' +
+                (leftIsPaper
+                  ? '<div class="st-rail-seg is-paper-rail' + leftEmpty + '" title="IC非対応区間（紙のきっぷ）"></div>'
+                  : '<div class="st-rail-seg' + leftEmpty + '" style="background:' + lineColor + '"></div>') +
                 '<span class="st-fold-node" aria-hidden="true">▸</span>' +
-                (seg.endIdx < stations.length - 1 && getLineEdgeArea(currentLine, stations[seg.endIdx].station_id, stations[seg.endIdx + 1].station_id) === 'NONE'
+                (rightIsPaper
                   ? '<div class="st-rail-seg is-paper-rail' + rightEmpty + '" title="IC非対応区間（紙のきっぷ）"></div>'
                   : '<div class="st-rail-seg' + rightEmpty + '" style="background:' + lineColor + '"></div>') +
               '</div>' +

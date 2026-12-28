@@ -1006,6 +1006,27 @@ export const SEARCH_RESULTS_SCRIPT = `
         onlyBtn.addEventListener('click', () => {
           AppState.reachableActiveLineOnly = !AppState.reachableActiveLineOnly;
           renderReachableResults();
+        if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+          const fareNum = Number(fareVal);
+          const hasGoal = Boolean(typeof JourneyState !== 'undefined' && JourneyState && JourneyState.goalStation);
+          const cMode = hasGoal && JourneyState.corridorMode ? JourneyState.corridorMode : 'none';
+          const isResearch = Boolean(!originChanged && AppState.lastReachableStations && AppState.lastReachableStations.length >= 0);
+          Telemetry.track('reachable_search', {
+            fare_yen: fareNum,
+            fare_band: Telemetry.toFareBand(fareNum),
+            result_count: list.length,
+            corridor_mode: cMode,
+            has_goal: hasGoal,
+            is_research: isResearch,
+            suica_only: true,
+          });
+          if (typeof Telemetry.trackStation === 'function') {
+            Telemetry.trackStation({ stationId: station.id, metricType: 'origin_pick' });
+            if (hasGoal && JourneyState.goalStation && JourneyState.goalStation.id) {
+              Telemetry.trackStation({ stationId: JourneyState.goalStation.id, metricType: 'goal_pick' });
+            }
+          }
+        }
         });
       }
 
@@ -1153,6 +1174,10 @@ export const SEARCH_RESULTS_SCRIPT = `
       return AppState.splitMustStops.map((x) => String(x.id)).sort().join(',');
     }
 
+    function getEffectiveStrictTargetOnly() {
+      return Boolean(AppState.splitStrictTargetOnly && getCurrentSplitTargetSignature().length > 0);
+    }
+
     function isSplitQueryDirty() {
       const q = AppState.lastSplitQuery;
       if (!q || AppState.lastSearchMode !== 'split') return false;
@@ -1166,6 +1191,7 @@ export const SEARCH_RESULTS_SCRIPT = `
         || q.maxExtra !== AppState.maxExtra
         || q.splitSuicaOnly !== Boolean(AppState.splitSuicaOnly)
         || Boolean(q.allowBacktrack) !== Boolean(AppState.splitAllowBacktrack)
+        || Boolean(q.strictTargetOnly) !== getEffectiveStrictTargetOnly()
         || prevTargetsSig !== getCurrentSplitTargetSignature()
         || prevMustSig !== getCurrentSplitMustStopSignature();
     }
@@ -1263,6 +1289,59 @@ export const SEARCH_RESULTS_SCRIPT = `
       const invalidCustomHtml = (q.invalidCustom && q.invalidCustom.length > 0)
         ? '<div class="caution-banner">認識できない運賃指定を除外しました: ' + escapeHtml(q.invalidCustom.join('、')) + '</div>'
         : '';
+      const strictActive = Boolean(
+        (data.strictTargetOnly || q.strictTargetOnly) &&
+        Array.isArray(q.targets) &&
+        q.targets.length > 0
+      );
+      const hints = Array.isArray(data.strictRelaxedHints) ? data.strictRelaxedHints : [];
+      const strictFareText = strictActive ? q.targets.map((f) => f + '円').join('・') : '';
+      const hasSplitCandidates = Array.isArray(data.candidates) && data.candidates.length > 0;
+      let strictBannerCls = 'split-strict-banner';
+      let strictBannerMsg = '';
+      if (strictActive) {
+        if (hasSplitCandidates) {
+          strictBannerCls += ' is-ok';
+          strictBannerMsg = '✓ 厳密モード成立（全区間が ' + strictFareText + ' に一致 / ' + data.candidates.length + '件）';
+        } else if (data.directMatchesTarget) {
+          strictBannerCls += ' is-direct';
+          strictBannerMsg = 'ℹ 分割での全区間一致は不成立（直行 ' + data.directFare + '円 が指定運賃に一致）';
+        } else {
+          strictBannerMsg = '✕ 厳密モード不成立（全区間が ' + strictFareText + ' に一致する分割ルートなし）';
+        }
+      }
+      const strictBannerHtml = strictActive
+        ? '<div id="split-strict-banner" class="' + strictBannerCls + '" role="status">' +
+            '<span>' + escapeHtml(strictBannerMsg) + '</span>' +
+            '<button type="button" class="split-dirty-btn" id="btn-relax-strict-mode">通常モードへ緩和して再検索</button>' +
+          '</div>'
+        : '';
+      const bindSplitStrictActions = () => {
+        const relaxBtn = box.querySelector('#btn-relax-strict-mode');
+        if (relaxBtn) {
+          relaxBtn.addEventListener('click', () => {
+            AppState.splitStrictTargetOnly = false;
+            if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
+            runSplitSearch();
+          });
+        }
+        box.querySelectorAll('.js-strict-add-fare').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const rawFares = (btn.getAttribute('data-add-fares') || '')
+              .split(',')
+              .map((v) => Number(v.trim()))
+              .filter((n) => Number.isFinite(n) && n > 0);
+            if (rawFares.length === 0) return;
+            for (const fv of rawFares) {
+              if (AppState.selectedTargetFares && typeof AppState.selectedTargetFares.add === 'function') {
+                AppState.selectedTargetFares.add(fv);
+              }
+            }
+            if (typeof renderSplitPinnedSummary === 'function') renderSplitPinnedSummary();
+            runSplitSearch();
+          });
+        });
+      };
       const bindSplitCarryClearViasBtn = () => {
         const clearCarryViasBtn = box.querySelector('#btn-split-carry-clear-vias');
         if (clearCarryViasBtn) {
@@ -1309,10 +1388,41 @@ export const SEARCH_RESULTS_SCRIPT = `
           : (q.splitSuicaOnly
               ? '許容上乗せ額を広げるか、Suicaフィルタを「すべて表示」に切り替えると候補が増えます。'
               : '許容上乗せ額を広げると候補が増えます。');
-        box.innerHTML = dirtyBannerHtml + carryBannerHtml + invalidCustomHtml +
-          '<p>' + mustPrefix + '分割ルートが見つかりませんでした（' + extraHint + '）。</p>';
+        let hintsHtml = '';
+        if (strictActive && hints.length > 0) {
+          hintsHtml =
+            '<div class="split-strict-hints" id="split-strict-hints">' +
+              '<div class="split-strict-hints-title">惜しい候補（1区間のみ指定外の運賃を含むルート）</div>' +
+              hints.slice(0, 3).map((h) => {
+                const routeTxt = (h.legs || []).map((l) => {
+                  const mark = l.is_target_hit ? '🎯' : '・';
+                  return escapeHtml(l.from_station_name) + '→' + escapeHtml(l.to_station_name) + '(' + mark + l.fare + '円)';
+                }).join(' / ');
+                const nonTargets = Array.isArray(h.non_target_fares)
+                  ? Array.from(new Set(h.non_target_fares.filter((n) => Number.isFinite(Number(n)) && Number(n) > 0)))
+                  : [];
+                const diffStr = h.diff_from_direct === 0
+                  ? '通し同額'
+                  : (h.diff_from_direct > 0 ? '+' + h.diff_from_direct + '円' : h.diff_from_direct + '円');
+                const addBtnHtml = nonTargets.length > 0
+                  ? '<button type="button" class="split-strict-add-btn js-strict-add-fare" data-add-fares="' + escapeHtml(nonTargets.join(',')) + '">' +
+                      escapeHtml(nonTargets.map((f) => f + '円').join('・')) + 'も指定に追加して再検索</button>'
+                  : '';
+                return '<div class="split-strict-hint-item">' +
+                  '<div class="split-strict-hint-route">' + routeTxt + '</div>' +
+                  '<div class="split-strict-hint-meta">' +
+                    '<span>合計 ' + h.total_split_fare + '円（' + diffStr + ' / ロス約' + h.total_overhead_minutes_current + '分）</span>' +
+                    addBtnHtml +
+                  '</div>' +
+                '</div>';
+              }).join('') +
+            '</div>';
+        }
+        box.innerHTML = dirtyBannerHtml + carryBannerHtml + strictBannerHtml + invalidCustomHtml +
+          '<p>' + mustPrefix + '分割ルートが見つかりませんでした（' + extraHint + '）。</p>' + hintsHtml;
         const rerunBtn = box.querySelector('#btn-split-dirty-rerun');
         if (rerunBtn) rerunBtn.addEventListener('click', runSplitSearch);
+        bindSplitStrictActions();
         bindSplitCarryClearViasBtn();
         return;
       }
@@ -1440,7 +1550,7 @@ export const SEARCH_RESULTS_SCRIPT = `
       AppState.lastSplitRenderedCandidates = new Map();
 
       box.innerHTML =
-        dirtyBannerHtml + carryBannerHtml +
+        dirtyBannerHtml + carryBannerHtml + strictBannerHtml +
         invalidCustomHtml +
         '<div class="split-results-head">' +
           '<h3>途中下車・多段分割候補（' + groupedList.length + '案 / 元' + data.candidates.length + '件）</h3>' +
@@ -1711,7 +1821,8 @@ export const SEARCH_RESULTS_SCRIPT = `
 
       const rerunBtn = box.querySelector('#btn-split-dirty-rerun');
       if (rerunBtn) rerunBtn.addEventListener('click', runSplitSearch);
-        bindSplitCarryClearViasBtn();
+      bindSplitStrictActions();
+      bindSplitCarryClearViasBtn();
       box.querySelectorAll('[data-alt-swap-key]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const gk = btn.getAttribute('data-alt-swap-key') || '';
@@ -1719,6 +1830,15 @@ export const SEARCH_RESULTS_SCRIPT = `
           if (!gk || !gs) return;
           if (!(AppState.lastSplitAltSwapMap instanceof Map)) AppState.lastSplitAltSwapMap = new Map();
           AppState.lastSplitAltSwapMap.set(gk, gs);
+          if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+            const altFare = Number(AppState.lastSplitData && AppState.lastSplitData.target_fares && AppState.lastSplitData.target_fares[0]) || 200;
+            Telemetry.track('same_fare_station_switch', {
+              fare_yen: altFare >= 100 ? altFare : 200,
+              fare_band: Telemetry.toFareBand(altFare >= 100 ? altFare : 200),
+              detour_km_band: 'unknown',
+              trigger: 'split_candidate',
+            });
+          }
           renderSplitResults();
         });
       });
@@ -1872,6 +1992,7 @@ export const SEARCH_RESULTS_SCRIPT = `
           maxExtra: AppState.maxExtra,
           splitSuicaOnly: Boolean(AppState.splitSuicaOnly),
           allowBacktrack: Boolean(AppState.splitAllowBacktrack),
+          strictTargetOnly: Boolean(AppState.splitStrictTargetOnly && combinedTargets.size > 0),
           targets: Array.from(combinedTargets),
           mustStopIds: activeMustStops.map((x) => x.id),
           mustStopNames: activeMustStops.map((x) => x.name),
@@ -1897,6 +2018,9 @@ export const SEARCH_RESULTS_SCRIPT = `
         if (querySnapshot.allowBacktrack) {
           qs.set('allowBacktrack', '1');
         }
+        if (querySnapshot.strictTargetOnly) {
+          qs.set('strictTargetOnly', '1');
+        }
 
         const fetchOpts = abortCtrl ? { signal: abortCtrl.signal } : undefined;
         const data = await apiGet('/api/split?' + qs.toString(), fetchOpts);
@@ -1906,8 +2030,35 @@ export const SEARCH_RESULTS_SCRIPT = `
         AppState.lastSplitFromStation = fromSt;
         AppState.lastSplitToStation = toSt;
         AppState.lastSplitQuery = querySnapshot;
+        const wasAlreadySplit = Boolean(AppState.lastSplitData);
         AppState.lastSplitAltSwapMap = new Map();
         renderSplitResults();
+        if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+          const cands = Array.isArray(data && data.candidates) ? data.candidates : [];
+          const qTargets = Array.isArray(querySnapshot && querySnapshot.targets) ? querySnapshot.targets : [];
+          const primaryTarget = qTargets.length > 0 ? Number(qTargets[0]) : 0;
+          const hasCombo = cands.some((c) => c && c.dominant_same_count >= 2);
+          Telemetry.track('split_search', {
+            target_fare_yen: primaryTarget,
+            target_fare_count: qTargets.length,
+            fare_band: primaryTarget > 0 ? Telemetry.toFareBand(primaryTarget) : 'none',
+            max_stops: Number(querySnapshot && querySnapshot.maxStops) || 1,
+            must_stop_count: Array.isArray(querySnapshot && querySnapshot.mustStopIds) ? querySnapshot.mustStopIds.length : 0,
+            strict_exact: Boolean(AppState.splitStrictTargetOnly),
+            candidate_count: cands.length,
+            has_same_fare_combo: hasCombo,
+            is_research: wasAlreadySplit,
+          });
+          if (typeof Telemetry.trackStation === 'function') {
+            if (fromSt && fromSt.id) Telemetry.trackStation({ stationId: fromSt.id, metricType: 'origin_pick' });
+            if (toSt && toSt.id) Telemetry.trackStation({ stationId: toSt.id, metricType: 'dest_pick' });
+            if (Array.isArray(AppState.splitMustStops)) {
+              for (const ms of AppState.splitMustStops) {
+                if (ms && ms.id) Telemetry.trackStation({ stationId: ms.id, metricType: 'via_pick' });
+              }
+            }
+          }
+        }
       } catch (err) {
         if (err && err.name === 'AbortError') return;
         if (seq !== AppState.searchSeq) return;

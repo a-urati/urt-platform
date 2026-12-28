@@ -23,6 +23,10 @@ export const SORTABLE_LIST_SCRIPT = `
           if (currentMode === modeKey) return;
           currentMode = modeKey;
           if (storageKey) writeStorage(storageKey, modeKey);
+          if (!silent && typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+            const scope = config.id === 'reachable_results' ? 'reachable' : (config.id === 'split_results' ? 'split' : '');
+            if (scope) Telemetry.track('sort_change', { scope, sort_key: modeKey });
+          }
           if (!silent && typeof config.onChange === 'function') config.onChange(api);
         },
         sortArray: (arr, ctx) => {

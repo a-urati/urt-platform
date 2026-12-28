@@ -621,9 +621,13 @@ export const JOURNEY_PLANS_SCRIPT = `
     }
 
     function setJourneyCorridorMode(mode) {
+      const prevMode = JourneyState.corridorMode;
       const next = sanitizeCorridorMode(mode);
-      if (JourneyState.corridorMode === next) return;
+      if (prevMode === next) return;
       JourneyState.corridorMode = next;
+      if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+        Telemetry.track('corridor_mode_change', { from_mode: prevMode, to_mode: next, trigger: 'toolbar' });
+      }
       saveJourneyDraft();
       renderJourneyBuilderBar();
       if (AppState.lastSearchMode === 'reachable' && typeof renderReachableResults === 'function') {
@@ -2355,6 +2359,13 @@ export const JOURNEY_PLANS_SCRIPT = `
         targetFares: JourneyState.targetFare ? [JourneyState.targetFare] : []
       });
       if (res.ok) {
+        if (res.action !== 'exists' && typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+          const allPlans = typeof loadSavedSplitPlans === 'function' ? loadSavedSplitPlans() : [];
+          Telemetry.track('journey_plan_save', {
+            leg_count: JourneyState.legs.length,
+            saved_total: Math.max(1, Array.isArray(allPlans) ? allPlans.length : 1),
+          });
+        }
         JourneyState.statusMsg = res.action === 'exists'
           ? 'この行程はすでにマイプランに保存済みです。'
           : 'マイプランに保存しました（上の「★ マイプラン」からいつでも開けます）。';
@@ -2436,6 +2447,13 @@ export const JOURNEY_PLANS_SCRIPT = `
     async function openJourneyInSplitCompare(opts) {
       const o = opts || {};
       const legs = Array.isArray(JourneyState.legs) ? JourneyState.legs : [];
+      if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+        Telemetry.track('journey_compare_split', {
+          leg_count: legs.length,
+          carry_via_count: Math.max(0, legs.length - 1),
+          with_via: Boolean(o.carryVias !== false && legs.length > 1),
+        });
+      }
       const goal = getActiveGoalStationSafe();
       let fromId = '';
       let fromName = '';

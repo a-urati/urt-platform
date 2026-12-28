@@ -1,4 +1,4 @@
-import { APP_BODY_HTML, VERIFY_MODAL_HTML, STATION_INFO_MODAL_HTML } from './ui/template.ts';
+import { APP_BODY_HTML, VERIFY_MODAL_HTML, STATION_INFO_MODAL_HTML, TELEMETRY_MODAL_HTML } from './ui/template.ts';
 import { BASE_CSS } from './ui/styles/base.ts';
 import { ROUTEMAP_CSS } from './ui/styles/routemap.ts';
 import { FARES_CSS } from './ui/styles/fares.ts';
@@ -8,6 +8,7 @@ import { SORTABLE_CSS } from './ui/styles/sortable.ts';
 import { STATION_SIGN_CSS } from './ui/styles/station_sign.ts';
 import { JOURNEY_PLANS_CSS } from './ui/styles/journey_plans.ts';
 import { CORE_SCRIPT } from './ui/scripts/core.ts';
+import { TELEMETRY_SCRIPT } from './ui/scripts/telemetry.ts';
 import { SORTABLE_LIST_SCRIPT } from './ui/scripts/sortable_list.ts';
 import { FAVORITES_SCRIPT } from './ui/scripts/favorites.ts';
 import { STATION_PICKER_SCRIPT } from './ui/scripts/station_picker.ts';
@@ -33,6 +34,7 @@ export function renderAppHtml(): string {
 
   const scripts = [
     CORE_SCRIPT,
+    TELEMETRY_SCRIPT,
     SORTABLE_LIST_SCRIPT,
     FAVORITES_SCRIPT,
     STATION_PICKER_SCRIPT,
@@ -58,6 +60,7 @@ ${styles}
 ${APP_BODY_HTML}
 ${VERIFY_MODAL_HTML}
 ${STATION_INFO_MODAL_HTML}
+${TELEMETRY_MODAL_HTML}
   <script>
 ${scripts}
   </script>

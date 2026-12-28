@@ -316,6 +316,9 @@ export const CORE_SCRIPT = `
       reachableSuicaOnly: false,
       splitSuicaOnly: false,
       splitAllowBacktrack: false,
+      splitStrictTargetOnly: false,
+      lineAdvisorSeq: 0,
+      lineAdvisorOpen: false,
       selectedTargetFares: new Set(),
       maxStops: 2,
       maxExtra: 100,
@@ -610,6 +613,12 @@ export const CORE_SCRIPT = `
       };
     }
 
+    function parseNullableFiniteNumber(raw) {
+      if (raw === null || raw === undefined || raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    }
+
     function escapeHtml(raw) {
       return String(raw == null ? '' : raw)
         .replaceAll('&', '&amp;')
@@ -741,7 +750,7 @@ export const CORE_SCRIPT = `
               name: display,
               kana: kana,
               isMajorHub: Number(s.is_major_hub || 0) === 1,
-              reentryMinutes: Number.isFinite(Number(s.reentry_minutes)) ? Number(s.reentry_minutes) : null,
+              reentryMinutes: parseNullableFiniteNumber(s.reentry_minutes),
               suicaArea: s.suica_area ? String(s.suica_area) : ''
             };
             StationRegistry.allStations.push(entry);

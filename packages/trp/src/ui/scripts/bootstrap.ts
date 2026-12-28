@@ -3,6 +3,9 @@ export const BOOTSTRAP_SCRIPT = `
       const skipAutoSync = Boolean(opts && opts.skipAutoSync);
       const prevMode = AppState.currentTab;
       AppState.currentTab = mode;
+      if (!skipAutoSync && prevMode && prevMode !== mode && typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+        Telemetry.track('tab_switch', { from_tab: prevMode, to_tab: mode });
+      }
       const tabReachableEl = document.getElementById('tab-reachable');
       const tabSplitEl = document.getElementById('tab-split');
       const panelReachableEl = document.getElementById('panel-reachable');
@@ -13,6 +16,13 @@ export const BOOTSTRAP_SCRIPT = `
       if (panelReachableEl) panelReachableEl.classList.toggle('hidden', mode !== 'reachable');
       if (panelSplitEl) panelSplitEl.classList.toggle('hidden', mode !== 'split');
       if (rmSplitTargetEl) rmSplitTargetEl.classList.toggle('hidden', mode !== 'split');
+      const advisorEl = document.getElementById('line-advisor-panel');
+      if (advisorEl) {
+        advisorEl.classList.toggle('hidden', mode !== 'reachable');
+        if (mode === 'reachable' && AppState.lineAdvisorOpen && typeof syncLineAdvisorPanel === 'function') {
+          syncLineAdvisorPanel();
+        }
+      }
       closeAllKanaPickers();
       if (typeof closeAllAutocompletes === 'function') closeAllAutocompletes();
       if (mode === 'split' && typeof JourneyState !== 'undefined') {
@@ -491,6 +501,199 @@ export const BOOTSTRAP_SCRIPT = `
     if (btnSNearest) btnSNearest.addEventListener('click', () => loadNearestStations('s-from', 's-nearest-chips'));
     const btnSSearch = document.getElementById('btn-s-search');
     if (btnSSearch) btnSSearch.addEventListener('click', runSplitSearch);
+    const strictChk = document.getElementById('s-strict-target-only');
+    if (strictChk) {
+      strictChk.addEventListener('change', () => {
+        AppState.splitStrictTargetOnly = Boolean(strictChk.checked);
+        if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
+        if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
+      });
+    }
+    const targetCustomEl = document.getElementById('s-target-custom');
+    if (targetCustomEl) {
+      targetCustomEl.addEventListener('input', () => {
+        if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
+      });
+    }
+
+    function populateLineAdvisorOptions() {
+      const sel = document.getElementById('line-advisor-select');
+      if (!sel) return '';
+      const savedLines = Array.isArray(AppState.savedNearLines) ? AppState.savedNearLines : [];
+      const fallbackLines = Array.isArray(CAPITAL_LINE_ORDER) ? CAPITAL_LINE_ORDER.slice(0, 10) : [];
+      const merged = [];
+      const seen = new Set();
+      for (const ln of [...savedLines, ...fallbackLines]) {
+        if (!ln || seen.has(ln)) continue;
+        seen.add(ln);
+        merged.push(ln);
+      }
+      if (merged.length === 0) return '';
+      const prevVal = sel.value;
+      sel.innerHTML = merged
+        .map((ln) => {
+          const prefix = savedLines.includes(ln) ? '★ ' : '';
+          return '<option value="' + escapeHtml(ln) + '">' + escapeHtml(prefix + ln) + '</option>';
+        })
+        .join('');
+      if (prevVal && merged.includes(prevVal)) sel.value = prevVal;
+      else if (AppState.activeRouteLine && merged.includes(AppState.activeRouteLine)) sel.value = AppState.activeRouteLine;
+      else sel.value = merged[0];
+      return sel.value;
+    }
+
+    function setLineAdvisorOpen(nextOpen) {
+      AppState.lineAdvisorOpen = Boolean(nextOpen);
+      const bodyEl = document.getElementById('line-advisor-body');
+      const toggleBtn = document.getElementById('btn-line-advisor-toggle');
+      if (bodyEl) bodyEl.classList.toggle('hidden', !AppState.lineAdvisorOpen);
+      if (toggleBtn) {
+        toggleBtn.textContent = AppState.lineAdvisorOpen ? '閉じる' : '開く';
+        toggleBtn.setAttribute('aria-expanded', AppState.lineAdvisorOpen ? 'true' : 'false');
+      }
+      if (AppState.lineAdvisorOpen) {
+        syncLineAdvisorPanel();
+      }
+    }
+
+    async function syncLineAdvisorPanel() {
+      const panel = document.getElementById('line-advisor-panel');
+      const sel = document.getElementById('line-advisor-select');
+      const listEl = document.getElementById('line-advisor-list');
+      const metaEl = document.getElementById('line-advisor-meta');
+      if (!panel || !sel || !listEl) return;
+
+      const chosenLine = populateLineAdvisorOptions();
+      if (!chosenLine) return;
+
+      const seq = ++AppState.lineAdvisorSeq;
+      const rFromEl = document.getElementById('r-from');
+      const anchorSt = rFromEl ? findStationByInputValue(rFromEl.value) : null;
+      const qs = new URLSearchParams({ line: chosenLine, limit: '5' });
+      if (anchorSt && anchorSt.id) qs.set('anchor', anchorSt.id);
+      if (AppState.reachableSuicaOnly) qs.set('suicaOnly', '1');
+
+      if (metaEl) metaEl.textContent = chosenLine + ' の回収しやすい運賃帯と分割コースを集計中...';
+      try {
+        const data = await apiGet('/api/line-fare-advisor?' + qs.toString());
+        if (seq !== AppState.lineAdvisorSeq) return;
+        const recs = Array.isArray(data && data.recommendations) ? data.recommendations : [];
+        if (metaEl) {
+          metaEl.textContent =
+            data.line_name + '（基準: ' + data.anchor_station_name + ' / ' + data.evaluated_pairs + '区間分析）';
+        }
+        if (recs.length === 0) {
+          listEl.innerHTML = '<div class="meta">該当する運賃帯が見つかりませんでした。</div>';
+          return;
+        }
+        listEl.innerHTML = recs.map((item) => {
+          const course = item.suggested_course;
+          const samples = Array.isArray(item.sample_station_names) && item.sample_station_names.length
+            ? '到達例: ' + item.sample_station_names.join('・')
+            : '';
+          const suicaPct = Math.round((Number(item.suica_ok_ratio) || 0) * 100);
+          const courseLine = course
+            ? '<div class="line-advisor-course">💡 分割案: ' +
+                escapeHtml(course.origin_name) + '→' + escapeHtml(course.suggested_goal_name) +
+                '（' + escapeHtml((course.leg_fares || []).map((f) => f + '円').join(' + ')) +
+                ' / ' + escapeHtml(course.note) + '）</div>'
+            : '';
+          const splitBtnHtml = course
+            ? '<button type="button" class="btn btn-sub line-advisor-apply-btn" ' +
+                'data-origin-id="' + escapeHtml(course.origin_id) + '" ' +
+                'data-origin-name="' + escapeHtml(course.origin_name) + '" ' +
+                'data-goal-id="' + escapeHtml(course.suggested_goal_id) + '" ' +
+                'data-goal-name="' + escapeHtml(course.suggested_goal_name) + '" ' +
+                'data-strict="' + (course.is_strict_exact ? '1' : '0') + '" ' +
+                'data-fare="' + item.fare + '">分割タブで検討</button>'
+            : '';
+          return '<div class="line-advisor-row">' +
+            '<div class="line-advisor-row-main">' +
+              '<div class="line-advisor-row-top">' +
+                '<span class="line-advisor-fare">' + item.fare + '円帯</span>' +
+                '<span class="meta">路線内 ' + item.pair_count + '区間 / 基準駅発 ' + item.anchor_reachable_count + '駅 / Suica可 ' + suicaPct + '%</span>' +
+              '</div>' +
+              (samples ? '<div class="meta">' + escapeHtml(samples) + '</div>' : '') +
+              courseLine +
+            '</div>' +
+            '<div class="line-advisor-actions">' +
+              '<button type="button" class="btn btn-sub line-advisor-pick-fare" data-anchor-name="' + escapeHtml(data.anchor_station_name || '') + '" data-fare="' + item.fare + '">逆引きで確認</button>' +
+              splitBtnHtml +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        listEl.querySelectorAll('.line-advisor-pick-fare').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const fv = Number(btn.getAttribute('data-fare'));
+            const anchorName = btn.getAttribute('data-anchor-name') || '';
+            const rFrom = document.getElementById('r-from');
+            if (rFrom && !rFrom.value.trim() && anchorName) {
+              rFrom.value = anchorName;
+              if (typeof syncReachableFares === 'function') {
+                await syncReachableFares(true);
+              }
+            }
+            if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+              Telemetry.track('line_advisor_action', { action: 'pick_fare', fare_yen: fv > 0 ? fv : 0, is_strict: false });
+              const selEl = document.getElementById('line-advisor-select');
+              if (selEl && selEl.value && typeof Telemetry.trackStation === 'function') {
+                Telemetry.trackStation({ lineName: selEl.value, metricType: 'line_advisor_select' });
+              }
+            }
+            if (fv > 0 && typeof selectAndSearchReachableFare === 'function') {
+              selectAndSearchReachableFare(fv);
+            }
+          });
+        });
+
+        listEl.querySelectorAll('.line-advisor-apply-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const originId = btn.getAttribute('data-origin-id') || '';
+            const originName = btn.getAttribute('data-origin-name') || '';
+            const goalId = btn.getAttribute('data-goal-id') || '';
+            const goalName = btn.getAttribute('data-goal-name') || '';
+            const fv = Number(btn.getAttribute('data-fare'));
+            const preferStrict = btn.getAttribute('data-strict') === '1';
+            const sFrom = document.getElementById('s-from');
+            const sTo = document.getElementById('s-to');
+            const fromMeta = StationRegistry.byId.get(originId);
+            const toMeta = StationRegistry.byId.get(goalId);
+            if (sFrom) sFrom.value = (fromMeta && fromMeta.name) || originName;
+            if (sTo) sTo.value = (toMeta && toMeta.name) || goalName;
+            AppState.splitMustStops = [];
+            if (typeof renderSplitMustStopChips === 'function') renderSplitMustStopChips();
+            switchTab('split', { skipAutoSync: true });
+            if (typeof syncSplitFares === 'function') {
+              await syncSplitFares(true, {
+                initialTargetFare: fv > 0 ? fv : null,
+                replaceTargetFare: true
+              });
+            }
+            AppState.splitStrictTargetOnly = Boolean(preferStrict && fv > 0);
+            if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
+            if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+            if (typeof runSplitSearch === 'function') runSplitSearch();
+          });
+        });
+      } catch (err) {
+        if (seq !== AppState.lineAdvisorSeq) return;
+        if (metaEl) metaEl.textContent = '路線アドバイザーの取得に失敗しました: ' + (err && err.message ? err.message : '');
+      }
+    }
+
+    const advisorToggle = document.getElementById('btn-line-advisor-toggle');
+    if (advisorToggle) advisorToggle.addEventListener('click', () => {
+      const nextOpen = !AppState.lineAdvisorOpen;
+      setLineAdvisorOpen(nextOpen);
+      if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+        Telemetry.track('line_advisor_open', { opened: nextOpen });
+      }
+    });
+    const advisorSelect = document.getElementById('line-advisor-select');
+    if (advisorSelect) advisorSelect.addEventListener('change', syncLineAdvisorPanel);
+    const advisorRefresh = document.getElementById('btn-line-advisor-refresh');
+    if (advisorRefresh) advisorRefresh.addEventListener('click', syncLineAdvisorPanel);
 
 
     renderSplitMustStopChips();
@@ -508,6 +711,8 @@ export const BOOTSTRAP_SCRIPT = `
       }
     });
     preloadFareCatalogAndCleanPins();
+    populateLineAdvisorOptions();
+    if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
   
     (function initIosFontScaleToggle() {
       const btn = document.getElementById('ios-font-toggle');
@@ -543,4 +748,8 @@ export const BOOTSTRAP_SCRIPT = `
         applyLevel();
       });
     })();
+
+    if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.init === 'function') {
+      Telemetry.init();
+    }
 `;

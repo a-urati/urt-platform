@@ -198,6 +198,15 @@ export function checkSuicaLegEligibility(
 const STATIONS_RAW = stationsJson as TrpStation[];
 const EDGES_RAW = edgesJson as TrpEdge[];
 
+export function resolveStationReentryMinutes(
+  s: Pick<TrpStation, 'reentry_minutes' | 'is_major_hub'>
+): number {
+  if (typeof s.reentry_minutes === 'number' && Number.isFinite(s.reentry_minutes) && s.reentry_minutes > 0) {
+    return s.reentry_minutes;
+  }
+  return s.is_major_hub === 1 ? 6 : 3;
+}
+
 const stationList: StationMeta[] = [];
 const stationIndexMap = new Map<string, number>();
 
@@ -212,7 +221,7 @@ for (const s of STATIONS_RAW) {
     lng: s.lng,
     zone_type: s.zone_type,
     is_major_hub: s.is_major_hub === 1 ? 1 : 0,
-    reentry_minutes: s.reentry_minutes ?? (s.is_major_hub === 1 ? 6 : 3),
+    reentry_minutes: resolveStationReentryMinutes(s),
     suica_mask: stationAreasToMask(s.suica_areas),
   });
 }
@@ -777,7 +786,7 @@ export function getAllStations(): BundledStationSummary[] {
       lat: s.lat,
       lng: s.lng,
       fare_category: s.fare_category ?? 'KANSEN',
-      reentry_minutes: s.reentry_minutes ?? (s.is_major_hub ? 5 : 4),
+      reentry_minutes: resolveStationReentryMinutes(s),
     }))
     .sort((a, b) => a.station_id.localeCompare(b.station_id));
   return cachedStationsSummary;

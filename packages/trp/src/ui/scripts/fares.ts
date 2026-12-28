@@ -96,6 +96,9 @@ export const FARES_SCRIPT = `
       }
       const customEl = document.getElementById('s-target-custom');
       if (customEl) customEl.value = '';
+      AppState.splitStrictTargetOnly = false;
+      const strictEl = document.getElementById('s-strict-target-only');
+      if (strictEl) strictEl.checked = false;
       document.querySelectorAll('#s-target-chips .chip-target.active').forEach((el) => {
         el.classList.remove('active');
       });
@@ -105,7 +108,42 @@ export const FARES_SCRIPT = `
       }
     }
 
+    function syncSplitStrictToggleUi() {
+      const rowEl = document.getElementById('s-strict-row');
+      const chkEl = document.getElementById('s-strict-target-only');
+      const noteEl = document.getElementById('s-strict-note');
+      const customEl = document.getElementById('s-target-custom');
+      let targetCount = 0;
+      if (AppState.selectedTargetFares) {
+        AppState.selectedTargetFares.forEach((v) => {
+          const n = Number(v);
+          if (Number.isFinite(n) && n > 0) targetCount += 1;
+        });
+      }
+      const customRaw = (customEl ? customEl.value : '').trim();
+      if (customRaw && typeof parseFareEntries === 'function') {
+        const parsed = parseFareEntries(customRaw);
+        targetCount += (parsed.nums || []).filter((n) => Number.isFinite(n) && n > 0).length;
+      }
+      const checked = Boolean(AppState.splitStrictTargetOnly);
+      if (chkEl) chkEl.checked = checked;
+      const effective = checked && targetCount > 0;
+      if (rowEl) rowEl.classList.toggle('is-active', effective);
+      if (noteEl) {
+        if (targetCount === 0) {
+          noteEl.textContent = checked
+            ? '※回収したいIC運賃を1つ以上選ぶと厳密チェックが適用されます'
+            : '※回収したいIC運賃を1つ以上選ぶと有効になります';
+        } else if (checked) {
+          noteEl.textContent = '🔒 全区間が選択中のIC運賃のみで構成される候補に絞り込みます';
+        } else {
+          noteEl.textContent = '※ONにすると全区間が指定運賃に一致するルートのみ抽出します';
+        }
+      }
+    }
+
     function renderSplitPinnedSummary() {
+      if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
       renderSplitTargetSelectedBar();
       const targetChips = document.getElementById('s-target-chips');
       const hint = document.getElementById('s-target-hint');
