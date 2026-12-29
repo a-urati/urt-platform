@@ -1001,47 +1001,49 @@ export const SEARCH_RESULTS_SCRIPT = `
         });
       });
 
+      const trackReachableRefine = (changedFilter) => {
+        if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+          const fareNum = Math.min(20000, Math.max(0, Number(AppState.lastReachableFare) || 0));
+          const resultsEl = document.getElementById('results');
+          const visibleIds = new Set();
+          if (resultsEl) {
+            resultsEl.querySelectorAll('.js-open-station-info[data-station-role="reachable"]').forEach((node) => {
+              const sid = node.getAttribute('data-station-id');
+              if (sid) visibleIds.add(sid);
+            });
+          }
+          const cnt = Math.min(2000, visibleIds.size);
+          Telemetry.track('reachable_refine', { changed_filter: changedFilter, fare_yen: fareNum, result_count: cnt });
+        }
+      };
+
       const onlyBtn = document.getElementById('btn-reachable-active-line-only');
       if (onlyBtn) {
         onlyBtn.addEventListener('click', () => {
           AppState.reachableActiveLineOnly = !AppState.reachableActiveLineOnly;
           renderReachableResults();
-        if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
-          const fareNum = Number(fareVal);
-          const hasGoal = Boolean(typeof JourneyState !== 'undefined' && JourneyState && JourneyState.goalStation);
-          const cMode = hasGoal && JourneyState.corridorMode ? JourneyState.corridorMode : 'none';
-          const isResearch = Boolean(!originChanged && AppState.lastReachableStations && AppState.lastReachableStations.length >= 0);
-          Telemetry.track('reachable_search', {
-            fare_yen: fareNum,
-            fare_band: Telemetry.toFareBand(fareNum),
-            result_count: list.length,
-            corridor_mode: cMode,
-            has_goal: hasGoal,
-            is_research: isResearch,
-            suica_only: true,
-          });
-          if (typeof Telemetry.trackStation === 'function') {
-            Telemetry.trackStation({ stationId: station.id, metricType: 'origin_pick' });
-            if (hasGoal && JourneyState.goalStation && JourneyState.goalStation.id) {
-              Telemetry.trackStation({ stationId: JourneyState.goalStation.id, metricType: 'goal_pick' });
-            }
-          }
-        }
+          trackReachableRefine('line_only');
         });
       }
 
       document.querySelectorAll('#result-suica-chips [data-suica-only]').forEach((el) => {
         el.addEventListener('click', () => {
-          AppState.reachableSuicaOnly = el.dataset.suicaOnly === '1';
+          const nextSuicaOnly = el.dataset.suicaOnly === '1';
+          const changed = Boolean(AppState.reachableSuicaOnly) !== nextSuicaOnly;
+          AppState.reachableSuicaOnly = nextSuicaOnly;
           renderReachableResults();
+          if (changed) trackReachableRefine('suica_only');
         });
       });
 
       document.querySelectorAll('#result-line-chips .chip').forEach((el) => {
         el.addEventListener('click', () => {
+          const nextLine = el.dataset.line || 'ALL';
+          const changed = Boolean(AppState.reachableActiveLineOnly) || AppState.selectedLineFilter !== nextLine;
           AppState.reachableActiveLineOnly = false;
-          AppState.selectedLineFilter = el.dataset.line || 'ALL';
+          AppState.selectedLineFilter = nextLine;
           renderReachableResults();
+          if (changed) trackReachableRefine('line_only');
         });
       });
 
@@ -1112,6 +1114,7 @@ export const SEARCH_RESULTS_SCRIPT = `
         if (seq !== AppState.searchSeq) return;
 
         const list = Array.isArray(data.stations) ? data.stations : [];
+        const hadPrevReachable = Boolean(AppState.lastReachableFromId);
         const originChanged = station.id !== AppState.lastReachableFromId;
         AppState.lastSearchMode = 'reachable';
         recordStationUsage(station.id, station.name);
@@ -1134,6 +1137,27 @@ export const SEARCH_RESULTS_SCRIPT = `
           renderJourneyBuilderBar();
         }
         renderReachableResults();
+        if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+          const fareNum = Number(fareVal);
+          const hasGoal = Boolean(typeof JourneyState !== 'undefined' && JourneyState && JourneyState.goalStation);
+          const cMode = hasGoal && JourneyState.corridorMode ? JourneyState.corridorMode : 'none';
+          const isResearch = Boolean(hadPrevReachable && !originChanged);
+          Telemetry.track('reachable_search', {
+            fare_yen: fareNum,
+            fare_band: Telemetry.toFareBand(fareNum),
+            result_count: list.length,
+            corridor_mode: cMode,
+            has_goal: hasGoal,
+            is_research: isResearch,
+            suica_only: Boolean(AppState.reachableSuicaOnly),
+          });
+          if (typeof Telemetry.trackStation === 'function') {
+            Telemetry.trackStation({ stationId: station.id, metricType: 'origin_pick' });
+            if (hasGoal && JourneyState.goalStation && JourneyState.goalStation.id) {
+              Telemetry.trackStation({ stationId: JourneyState.goalStation.id, metricType: 'goal_pick' });
+            }
+          }
+        }
       } catch (err) {
         if (err && err.name === 'AbortError') return;
         if (seq !== AppState.searchSeq) return;
@@ -1321,6 +1345,9 @@ export const SEARCH_RESULTS_SCRIPT = `
         if (relaxBtn) {
           relaxBtn.addEventListener('click', () => {
             AppState.splitStrictTargetOnly = false;
+            if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+              Telemetry.track('split_relax', { relax_action: 'disable_strict' });
+            }
             if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
             runSplitSearch();
           });
@@ -1337,6 +1364,9 @@ export const SEARCH_RESULTS_SCRIPT = `
                 AppState.selectedTargetFares.add(fv);
               }
             }
+            if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+              Telemetry.track('split_relax', { relax_action: 'add_target_fare' });
+            }
             if (typeof renderSplitPinnedSummary === 'function') renderSplitPinnedSummary();
             runSplitSearch();
           });
@@ -1348,6 +1378,9 @@ export const SEARCH_RESULTS_SCRIPT = `
           clearCarryViasBtn.addEventListener('click', () => {
             AppState.splitMustStops = [];
             AppState.splitCarriedFromJourney = null;
+            if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+              Telemetry.track('split_relax', { relax_action: 'clear_vias' });
+            }
             if (typeof renderSplitMustStopChips === 'function') renderSplitMustStopChips();
             if (typeof runSplitSearch === 'function') runSplitSearch();
           });
@@ -1693,6 +1726,7 @@ export const SEARCH_RESULTS_SCRIPT = `
                       stationId: leg.to_station_id,
                       stationName: leg.to_station_name,
                       role: viaRole,
+                      telemetryContext: viaRole === 'via' ? 'split_candidate' : 'via',
                       lineName: viaLine,
                       lineColor: viaColor,
                       showLineLabel: true
@@ -2026,11 +2060,21 @@ export const SEARCH_RESULTS_SCRIPT = `
         const data = await apiGet('/api/split?' + qs.toString(), fetchOpts);
         if (seq !== AppState.searchSeq) return;
 
+        const prevSplitFromId = AppState.lastSplitFromStation && AppState.lastSplitFromStation.id ? String(AppState.lastSplitFromStation.id) : '';
+        const prevSplitToId = AppState.lastSplitToStation && AppState.lastSplitToStation.id ? String(AppState.lastSplitToStation.id) : '';
+        const isSameSplitPairResearch = Boolean(
+          AppState.lastSplitData &&
+          prevSplitFromId &&
+          prevSplitToId &&
+          fromSt && fromSt.id &&
+          toSt && toSt.id &&
+          String(fromSt.id) === prevSplitFromId &&
+          String(toSt.id) === prevSplitToId
+        );
         AppState.lastSplitData = data;
         AppState.lastSplitFromStation = fromSt;
         AppState.lastSplitToStation = toSt;
         AppState.lastSplitQuery = querySnapshot;
-        const wasAlreadySplit = Boolean(AppState.lastSplitData);
         AppState.lastSplitAltSwapMap = new Map();
         renderSplitResults();
         if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
@@ -2038,6 +2082,22 @@ export const SEARCH_RESULTS_SCRIPT = `
           const qTargets = Array.isArray(querySnapshot && querySnapshot.targets) ? querySnapshot.targets : [];
           const primaryTarget = qTargets.length > 0 ? Number(qTargets[0]) : 0;
           const hasCombo = cands.some((c) => c && c.dominant_same_count >= 2);
+          let minDiffBand = 'none';
+          const directFareNum = Number(data && data.directFare);
+          if (Number.isFinite(directFareNum) && directFareNum > 0 && cands.length > 0) {
+            const finiteDiffs = cands
+              .map((c) => (c && typeof c.diff_from_direct === 'number' && Number.isFinite(c.diff_from_direct)) ? c.diff_from_direct : null)
+              .filter((v) => v !== null);
+            if (finiteDiffs.length > 0) {
+              const minDiff = Math.min(...finiteDiffs);
+              if (minDiff <= -300) minDiffBand = 'save_300_plus';
+              else if (minDiff <= -100) minDiffBand = 'save_100_299';
+              else if (minDiff <= -1) minDiffBand = 'save_1_99';
+              else if (minDiff === 0) minDiffBand = 'even';
+              else if (minDiff <= 199) minDiffBand = 'extra_1_199';
+              else minDiffBand = 'extra_200_plus';
+            }
+          }
           Telemetry.track('split_search', {
             target_fare_yen: primaryTarget,
             target_fare_count: qTargets.length,
@@ -2047,7 +2107,8 @@ export const SEARCH_RESULTS_SCRIPT = `
             strict_exact: Boolean(AppState.splitStrictTargetOnly),
             candidate_count: cands.length,
             has_same_fare_combo: hasCombo,
-            is_research: wasAlreadySplit,
+            is_research: isSameSplitPairResearch,
+            min_diff_band: minDiffBand,
           });
           if (typeof Telemetry.trackStation === 'function') {
             if (fromSt && fromSt.id) Telemetry.trackStation({ stationId: fromSt.id, metricType: 'origin_pick' });

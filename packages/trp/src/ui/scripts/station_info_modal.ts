@@ -143,6 +143,7 @@ export const STATION_INFO_MODAL_SCRIPT = `
         ' data-station-name="' + escapeHtml(displayName) + '"' +
         ' data-line-name="' + escapeHtml(lineName) + '"' +
         ' data-station-role="' + escapeHtml(role) + '"' +
+        (o.telemetryContext ? (' data-telemetry-role="' + escapeHtml(String(o.telemetryContext)) + '"') : '') +
         ' title="' + escapeHtml(titleText) + '">' +
         '<span class="ekimei-mini-top">' +
           pinHtml +
@@ -300,6 +301,23 @@ export const STATION_INFO_MODAL_SCRIPT = `
       }).join('');
     }
 
+    function resolveStationTriggerRole(rawCtx) {
+      const ctx = String(rawCtx || '');
+      const roleMap = {
+        origin: 'origin',
+        from: 'origin',
+        dest: 'dest',
+        to: 'dest',
+        via: 'via',
+        must: 'via',
+        reachable: 'reachable',
+        split_candidate: 'split_candidate',
+        routemap: 'routemap',
+        journey: 'journey',
+      };
+      return roleMap[ctx] || 'other';
+    }
+
     function openStationInfoModal(stationId, opts) {
       const modal = document.getElementById('station-info-modal');
       if (!modal) return;
@@ -313,9 +331,7 @@ export const STATION_INFO_MODAL_SCRIPT = `
       renderStationInfoModalBody();
       modal.classList.remove('hidden');
       if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
-        const rawCtx = String((opts && opts.context) || '');
-        const roleMap = { origin: 'origin', dest: 'dest', to: 'dest', via: 'via', must: 'via', reachable: 'reachable', routemap: 'routemap', journey: 'journey' };
-        const triggerRole = roleMap[rawCtx] || 'other';
+        const triggerRole = resolveStationTriggerRole(StationInfoModalState.context);
         const hasBadges = Boolean(StationInfoModalState.stationId && getStationAmenityBadges(StationInfoModalState.stationId).length > 0);
         Telemetry.track('station_sheet_open', { trigger_role: triggerRole, has_amenity_badges: hasBadges });
         if (StationInfoModalState.stationId && typeof Telemetry.trackStation === 'function') {
@@ -361,7 +377,7 @@ export const STATION_INFO_MODAL_SCRIPT = `
         const sid = openTrigger.getAttribute('data-station-id') || '';
         const sname = openTrigger.getAttribute('data-station-name') || '';
         const lname = openTrigger.getAttribute('data-line-name') || '';
-        const role = openTrigger.getAttribute('data-station-role') || '';
+        const role = openTrigger.getAttribute('data-telemetry-role') || openTrigger.getAttribute('data-station-role') || '';
         if (sid || sname) {
           openStationInfoModal(sid, { stationName: sname, lineName: lname, context: role });
         }
@@ -383,7 +399,8 @@ export const STATION_INFO_MODAL_SCRIPT = `
       if (extLinkEl) {
         const extKey = extLinkEl.getAttribute('data-ext-key') || '';
         if (extKey && typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
-          Telemetry.track('station_ext_link_click', { ext_key: extKey }, { immediate: true });
+          const triggerRole = resolveStationTriggerRole(StationInfoModalState.context);
+          Telemetry.track('station_ext_link_click', { ext_key: extKey, trigger_role: triggerRole }, { immediate: true });
           if (StationInfoModalState.stationId && typeof Telemetry.trackStation === 'function') {
             Telemetry.trackStation(
               {

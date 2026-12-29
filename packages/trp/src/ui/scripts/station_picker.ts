@@ -1867,8 +1867,16 @@ export const STATION_PICKER_SCRIPT = `
 
     async function loadNearestStations(inputId, chipBoxId) {
       const chipBox = document.getElementById(chipBoxId);
+      const nearestTarget = inputId === 's-from' ? 'split' : (inputId === 'r-from' ? 'reachable' : null);
+      const trackNearest = (ok, reason) => {
+        if (!nearestTarget) return;
+        if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+          Telemetry.track('nearest_station_used', { target: nearestTarget, success: Boolean(ok), reason });
+        }
+      };
       if (!navigator.geolocation) {
         if (chipBox) {
+          trackNearest(false, 'unsupported');
           chipBox.classList.remove('hidden');
           chipBox.innerHTML = '<span class="chips-hint" role="status">位置情報が利用できません</span>';
         }
@@ -1879,15 +1887,20 @@ export const STATION_PICKER_SCRIPT = `
       chipBox.innerHTML = '<span class="chips-hint">現在地周辺のJR駅を検索中...</span>';
 
       navigator.geolocation.getCurrentPosition(async (pos) => {
+        let nearestReported = false;
         try {
           await ensureStationsLoaded();
           const data = await apiGet('/api/nearest?lat=' + pos.coords.latitude + '&lng=' + pos.coords.longitude);
           if (!data.stations || data.stations.length === 0) {
+            nearestReported = true;
+            trackNearest(false, 'no_station');
             chipBox.innerHTML = '<span class="chips-hint">半径3km以内に収録済みのJR駅が見つかりませんでした</span>';
             return;
           }
           const normalized = data.stations.map(normalizeNearestStation).filter((st) => st.name);
           if (normalized.length === 0) {
+            nearestReported = true;
+            trackNearest(false, 'no_station');
             chipBox.innerHTML = '<span class="chips-hint">半径3km以内に収録済みのJR駅が見つかりませんでした</span>';
             return;
           }
@@ -1925,12 +1938,17 @@ export const STATION_PICKER_SCRIPT = `
             chipBox.appendChild(chip);
           });
 
+          nearestReported = true;
+          trackNearest(true, 'ok');
           await selectStation(normalized[0]);
         } catch (err) {
+          if (!nearestReported) trackNearest(false, 'api_error');
           chipBox.innerHTML = '<div class="error-banner">周辺駅の取得に失敗しました: ' + escapeHtml(err.message) + '</div>';
         }
       }, (geoErr) => {
         const code = geoErr && typeof geoErr.code === 'number' ? geoErr.code : 0;
+        const geoReason = code === 1 ? 'denied' : (code === 3 ? 'timeout' : 'unavailable');
+        trackNearest(false, geoReason);
         const msg = code === 1
           ? '位置情報の取得が許可されませんでした'
           : (code === 3

@@ -92,7 +92,8 @@ const FORBIDDEN_STRING_VALUE_RE = /^(?:st_|jre_|odpt\.)|https?:\/\/|@/i;
 type PropValidator =
   | { type: 'boolean' }
   | { type: 'int'; min: number; max: number }
-  | { type: 'enum'; values: readonly string[] };
+  | { type: 'enum'; values: readonly string[] }
+  | { type: 'utm' };
 
 const FARE_BANDS = ['u200', '200_399', '400_599', '600_999', '1000_plus'] as const;
 const FARE_BANDS_OPTIONAL = [...FARE_BANDS, 'none'] as const;
@@ -100,6 +101,34 @@ const TABS = ['reachable', 'split', 'repeat'] as const;
 const CORRIDOR_MODES = ['forward', 'detour', 'all'] as const;
 const CORRIDOR_MODES_OPTIONAL = [...CORRIDOR_MODES, 'none'] as const;
 const RIDES_BANDS_LIST = ['none', '1_3', '4_6', '7_9_reach', '10_plus'] as const;
+const SPLIT_DIFF_BANDS = [
+  'save_300_plus',
+  'save_100_299',
+  'save_1_99',
+  'even',
+  'extra_1_199',
+  'extra_200_plus',
+  'none',
+] as const;
+const STATION_TRIGGER_ROLES = [
+  'origin',
+  'dest',
+  'via',
+  'reachable',
+  'split_candidate',
+  'routemap',
+  'journey',
+  'other',
+] as const;
+const NEAREST_REASONS = [
+  'ok',
+  'unsupported',
+  'denied',
+  'timeout',
+  'unavailable',
+  'no_station',
+  'api_error',
+] as const;
 
 const EVENT_PROP_SCHEMAS: Record<string, Record<string, PropValidator>> = {
   session_start: {
@@ -107,6 +136,9 @@ const EVENT_PROP_SCHEMAS: Record<string, Record<string, PropValidator>> = {
     entry_tab: { type: 'enum', values: TABS },
     has_utm: { type: 'boolean' },
     has_saved_plans: { type: 'boolean' },
+    entry_utm_source: { type: 'utm' },
+    entry_utm_campaign: { type: 'utm' },
+    entry_utm_content: { type: 'utm' },
   },
   tab_switch: {
     from_tab: { type: 'enum', values: TABS },
@@ -136,9 +168,10 @@ const EVENT_PROP_SCHEMAS: Record<string, Record<string, PropValidator>> = {
     candidate_count: { type: 'int', min: 0, max: 100 },
     has_same_fare_combo: { type: 'boolean' },
     is_research: { type: 'boolean' },
+    min_diff_band: { type: 'enum', values: SPLIT_DIFF_BANDS },
   },
   split_relax: {
-    relax_action: { type: 'enum', values: ['disable_strict', 'raise_extra', 'clear_vias', 'increase_stops', 'rerun'] },
+    relax_action: { type: 'enum', values: ['disable_strict', 'raise_extra', 'clear_vias', 'increase_stops', 'add_target_fare', 'rerun'] },
   },
   sort_change: {
     scope: { type: 'enum', values: TABS },
@@ -198,7 +231,7 @@ const EVENT_PROP_SCHEMAS: Record<string, Record<string, PropValidator>> = {
     is_strict: { type: 'boolean' },
   },
   station_sheet_open: {
-    trigger_role: { type: 'enum', values: ['origin', 'dest', 'via', 'reachable', 'routemap', 'journey', 'other'] },
+    trigger_role: { type: 'enum', values: STATION_TRIGGER_ROLES },
     has_amenity_badges: { type: 'boolean' },
   },
   station_sheet_action: {
@@ -206,6 +239,7 @@ const EVENT_PROP_SCHEMAS: Record<string, Record<string, PropValidator>> = {
   },
   station_ext_link_click: {
     ext_key: { type: 'enum', values: ['jr_official', 'maps_food', 'maps_soba'] },
+    trigger_role: { type: 'enum', values: STATION_TRIGGER_ROLES },
   },
   journey_hop_add: {
     leg_count: { type: 'int', min: 1, max: 30 },
@@ -225,6 +259,7 @@ const EVENT_PROP_SCHEMAS: Record<string, Record<string, PropValidator>> = {
   nearest_station_used: {
     target: { type: 'enum', values: ['reachable', 'split', 'routemap'] },
     success: { type: 'boolean' },
+    reason: { type: 'enum', values: NEAREST_REASONS },
   },
   repeat_pair_search: {
     fare_yen: { type: 'int', min: 100, max: 20000 },
@@ -477,6 +512,9 @@ export function sanitizeEventProps(
       if (typeof rawVal === 'string' && !FORBIDDEN_STRING_VALUE_RE.test(rawVal) && rule.values.includes(rawVal)) {
         out[rawKey] = rawVal;
       }
+    } else if (rule.type === 'utm') {
+      const cleanedUtm = sanitizeUtm(rawVal);
+      if (cleanedUtm) out[rawKey] = cleanedUtm;
     }
   }
   return out;

@@ -188,6 +188,7 @@ export const TELEMETRY_SCRIPT = `
         if (typeof raw !== 'string') return null;
         const s = raw.trim().toLowerCase();
         if (!s || !/^[a-z0-9._-]{1,64}$/.test(s)) return null;
+        if (/^(?:st_|jre_|odpt[.])/i.test(s)) return null;
         return s;
       }
 
@@ -646,12 +647,35 @@ export const TELEMETRY_SCRIPT = `
           ? 'split'
           : 'reachable';
 
-        track('session_start', {
+        const sid = getOrCreateSessionId();
+        const sessionStartProps = {
           is_returning: anon.isReturning,
           entry_tab: entryTab,
           has_utm: Boolean(attrib.utm_source || attrib.utm_campaign || attrib.utm_content),
           has_saved_plans: hasSavedPlans,
-        });
+        };
+        let entryUtmSig = '';
+        try {
+          if (typeof window !== 'undefined' && window.location) {
+            const curParams = new URLSearchParams(window.location.search || '');
+            const eSrc = cleanUtmValue(curParams.get('utm_source'));
+            const eCamp = cleanUtmValue(curParams.get('utm_campaign'));
+            const eCont = cleanUtmValue(curParams.get('utm_content'));
+            if (eSrc) sessionStartProps.entry_utm_source = eSrc;
+            if (eCamp) sessionStartProps.entry_utm_campaign = eCamp;
+            if (eCont) sessionStartProps.entry_utm_content = eCont;
+            if (eSrc || eCamp || eCont) {
+              entryUtmSig = [eSrc || '', eCamp || '', eCont || ''].join('|');
+            }
+          }
+        } catch (e) {}
+        const startSigKey = 'trp_telemetry_session_start_sig_v1';
+        const startSig = sid + '::' + entryUtmSig;
+        const prevStartSig = safeSessionGet(startSigKey);
+        if (!prevStartSig || (entryUtmSig && prevStartSig !== startSig)) {
+          safeSessionSet(startSigKey, startSig);
+          track('session_start', sessionStartProps);
+        }
       }
 
       return {

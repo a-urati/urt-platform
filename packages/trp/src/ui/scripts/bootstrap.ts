@@ -671,6 +671,13 @@ export const BOOTSTRAP_SCRIPT = `
               });
             }
             AppState.splitStrictTargetOnly = Boolean(preferStrict && fv > 0);
+            if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+              Telemetry.track('line_advisor_action', {
+                action: 'apply_split',
+                fare_yen: fv > 0 ? fv : 0,
+                is_strict: Boolean(preferStrict && fv > 0),
+              });
+            }
             if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
             if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
             if (typeof runSplitSearch === 'function') runSplitSearch();
@@ -691,9 +698,19 @@ export const BOOTSTRAP_SCRIPT = `
       }
     });
     const advisorSelect = document.getElementById('line-advisor-select');
-    if (advisorSelect) advisorSelect.addEventListener('change', syncLineAdvisorPanel);
+    if (advisorSelect) advisorSelect.addEventListener('change', () => {
+      if (advisorSelect.value && typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+        Telemetry.track('line_advisor_action', { action: 'select_line', fare_yen: 0, is_strict: false });
+      }
+      syncLineAdvisorPanel();
+    });
     const advisorRefresh = document.getElementById('btn-line-advisor-refresh');
-    if (advisorRefresh) advisorRefresh.addEventListener('click', syncLineAdvisorPanel);
+    if (advisorRefresh) advisorRefresh.addEventListener('click', () => {
+      if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+        Telemetry.track('line_advisor_action', { action: 'refresh', fare_yen: 0, is_strict: false });
+      }
+      syncLineAdvisorPanel();
+    });
 
 
     renderSplitMustStopChips();

@@ -2261,7 +2261,13 @@ export const ROUTEMAP_SCRIPT = `
     async function switchToNearestRouteLine() {
       const btn = document.getElementById('btn-routemap-near-line');
       if (btn && btn.disabled) return;
+      const trackNearestRm = (ok, reason) => {
+        if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+          Telemetry.track('nearest_station_used', { target: 'routemap', success: Boolean(ok), reason });
+        }
+      };
       if (!navigator.geolocation) {
+        trackNearestRm(false, 'unsupported');
         showNearestRouteLineNotice('このブラウザでは位置情報が利用できません');
         return;
       }
@@ -2271,6 +2277,7 @@ export const ROUTEMAP_SCRIPT = `
         btn.textContent = '測位中...';
       }
       navigator.geolocation.getCurrentPosition(async (pos) => {
+        let nearestRmReported = false;
         try {
           const data = await apiGet('/api/nearest?lat=' + encodeURIComponent(pos.coords.latitude) + '&lng=' + encodeURIComponent(pos.coords.longitude) + '&limit=5');
           const stations = Array.isArray(data.stations) ? data.stations : [];
@@ -2297,11 +2304,16 @@ export const ROUTEMAP_SCRIPT = `
           if (nearCandidates.length > 0) {
             AppState.nearLineCandidates = nearCandidates;
             renderNearCandidatesBar();
+            nearestRmReported = true;
+            trackNearestRm(true, 'ok');
             applyNearLineCandidate(nearCandidates[0]);
           } else {
+            nearestRmReported = true;
+            trackNearestRm(false, 'no_station');
             showNearestRouteLineNotice('現在地付近に収録路線が見つかりませんでした');
           }
         } catch (err) {
+          if (!nearestRmReported) trackNearestRm(false, 'api_error');
           if (typeof console !== 'undefined' && typeof console.warn === 'function') {
             console.warn('[TRP] 現在地付近の路線取得に失敗:', err);
           }
@@ -2318,6 +2330,8 @@ export const ROUTEMAP_SCRIPT = `
           btn.textContent = defaultLabel;
         }
         const code = err && typeof err.code === 'number' ? err.code : 0;
+        const geoReason = code === 1 ? 'denied' : (code === 3 ? 'timeout' : 'unavailable');
+        trackNearestRm(false, geoReason);
         if (code === 1) showNearestRouteLineNotice('位置情報の取得が許可されませんでした');
         else if (code === 3) showNearestRouteLineNotice('位置情報の取得がタイムアウトしました');
         else showNearestRouteLineNotice('現在地を取得できませんでした');

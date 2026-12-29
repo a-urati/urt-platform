@@ -620,13 +620,14 @@ export const JOURNEY_PLANS_SCRIPT = `
       }
     }
 
-    function setJourneyCorridorMode(mode) {
+    function setJourneyCorridorMode(mode, trigger) {
       const prevMode = JourneyState.corridorMode;
       const next = sanitizeCorridorMode(mode);
       if (prevMode === next) return;
       JourneyState.corridorMode = next;
+      const srcTrigger = (trigger === 'rescue' || trigger === 'strip') ? trigger : 'toolbar';
       if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
-        Telemetry.track('corridor_mode_change', { from_mode: prevMode, to_mode: next, trigger: 'toolbar' });
+        Telemetry.track('corridor_mode_change', { from_mode: prevMode, to_mode: next, trigger: srcTrigger });
       }
       saveJourneyDraft();
       renderJourneyBuilderBar();
@@ -2230,6 +2231,14 @@ export const JOURNEY_PLANS_SCRIPT = `
           : ('「' + fromOrigin.name + ' → ' + toEntry.name + '」（' + fare + '円）を追加しました。次は ' + toEntry.name + ' 発で選べます。');
         JourneyState.statusIsErr = false;
         saveJourneyDraft();
+        if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+          Telemetry.track('journey_hop_add', {
+            leg_count: Math.min(30, Math.max(1, JourneyState.legs.length)),
+            target_fare_yen: Math.min(20000, Math.max(0, Math.round(Number(fare) || 0))),
+            has_goal: Boolean(JourneyState.goalStation),
+            corridor_mode: sanitizeCorridorMode(JourneyState.corridorMode),
+          });
+        }
         renderJourneyBuilderBar({ flash: true });
         refreshJourneyDirectFare();
 
@@ -2565,7 +2574,10 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (modeBtn) {
         ev.preventDefault();
         const nextMode = modeBtn.getAttribute('data-corridor-mode');
-        setJourneyCorridorMode(nextMode);
+        const modeTrigger = modeBtn.classList.contains('corridor-rescue-btn')
+          ? 'rescue'
+          : (modeBtn.classList.contains('corridor-strip-btn') ? 'strip' : 'toolbar');
+        setJourneyCorridorMode(nextMode, modeTrigger);
         return;
       }
 
