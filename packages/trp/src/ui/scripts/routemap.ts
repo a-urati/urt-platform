@@ -443,6 +443,7 @@ export const ROUTEMAP_SCRIPT = `
               lineName: pending.lineName || currentLineName || '',
               lineColor: pendingLineColor,
               role: 'via',
+              telemetryContext: 'routemap',
               showLineLabel: true
             })
           : '<span>📍 ' + escapeHtml(pending.name) + '</span>';

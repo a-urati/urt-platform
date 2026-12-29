@@ -745,6 +745,7 @@ export const JOURNEY_PLANS_SCRIPT = `
                   stationId: leg.from_station_id,
                   stationName: leg.from_station_name,
                   role: 'from',
+                  telemetryContext: 'journey',
                   showLineLabel: false
                 })
               : '<span class="st-node">' + escapeHtml(leg.from_station_name) + '</span>'
@@ -771,6 +772,7 @@ export const JOURNEY_PLANS_SCRIPT = `
                 stationId: leg.to_station_id,
                 stationName: leg.to_station_name,
                 role: isLast ? 'to' : 'via',
+                telemetryContext: 'journey',
                 showLineLabel: !isLast
               })
             : '<span class="st-node">' + escapeHtml(leg.to_station_name) + '</span>'
@@ -1066,6 +1068,7 @@ export const JOURNEY_PLANS_SCRIPT = `
                   stationId: leg.to_station_id,
                   stationName: leg.to_station_name,
                   role: isLast ? 'to' : 'via',
+                  telemetryContext: 'journey',
                   showLineLabel: !isLast
                 })
               : '<span class="st-node">' + escapeHtml(leg.to_station_name) + '</span>'

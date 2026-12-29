@@ -428,6 +428,7 @@ export const TELEMETRY_SCRIPT = `
         if (typeof writeStorage === 'function') writeStorage(ANON_ID_KEY, fresh);
         safeSessionSet(SESSION_ID_KEY, memorySessionId);
         safeSessionSet(SESSION_SEQ_KEY, '0');
+        safeSessionSet('trp_telemetry_session_start_sig_v1', '');
         syncPrivacyUi();
         return fresh;
       }
@@ -672,7 +673,8 @@ export const TELEMETRY_SCRIPT = `
         const startSigKey = 'trp_telemetry_session_start_sig_v1';
         const startSig = sid + '::' + entryUtmSig;
         const prevStartSig = safeSessionGet(startSigKey);
-        if (!prevStartSig || (entryUtmSig && prevStartSig !== startSig)) {
+        const isSameSession = Boolean(prevStartSig && prevStartSig.startsWith(sid + '::'));
+        if (!isSameSession || (entryUtmSig && prevStartSig !== startSig)) {
           safeSessionSet(startSigKey, startSig);
           track('session_start', sessionStartProps);
         }

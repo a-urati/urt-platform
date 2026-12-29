@@ -294,6 +294,17 @@ export const SEARCH_RESULTS_SCRIPT = `
 
     let reachableFilterSlideDir = 0;
 
+    function trackReachableRefine(changedFilter) {
+      if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+        const fareNum = Math.min(20000, Math.max(0, Number(AppState.lastReachableFare) || 0));
+        const resultsEl = document.getElementById('results');
+        const cnt = (resultsEl && typeof resultsEl._reachableVisibleCount === 'number' && Number.isFinite(resultsEl._reachableVisibleCount))
+          ? Math.min(2000, Math.max(0, Math.trunc(resultsEl._reachableVisibleCount)))
+          : 0;
+        Telemetry.track('reachable_refine', { changed_filter: changedFilter, fare_yen: fareNum, result_count: cnt });
+      }
+    }
+
     function stepReachableLineFilter(box, delta) {
       const order = box && Array.isArray(box._reachableFilterOrder) ? box._reachableFilterOrder : [];
       if (order.length <= 1) return;
@@ -302,10 +313,12 @@ export const SEARCH_RESULTS_SCRIPT = `
       const nextIdx = (baseIdx + (delta >= 0 ? 1 : -1) + order.length) % order.length;
       const nextItem = order[nextIdx];
       if (!nextItem) return;
+      const changed = Boolean(AppState.reachableActiveLineOnly) || AppState.selectedLineFilter !== nextItem.key;
       AppState.reachableActiveLineOnly = false;
       AppState.selectedLineFilter = nextItem.key;
       reachableFilterSlideDir = delta >= 0 ? 1 : -1;
       renderReachableResults();
+      if (changed) trackReachableRefine('line_only');
       const navEl = box.querySelector('.reachable-filter-nav');
       if (navEl) {
         const rect = navEl.getBoundingClientRect();
@@ -417,6 +430,8 @@ export const SEARCH_RESULTS_SCRIPT = `
         ? AppState.lastReachableStations.filter((s) => !s.suica || s.suica.ok)
         : AppState.lastReachableStations;
 
+      const resultsBoxReset = document.getElementById('results');
+      if (resultsBoxReset) resultsBoxReset._reachableVisibleCount = 0;
       const activeCorridor = typeof getActiveCorridorContextForFrom === 'function'
         ? getActiveCorridorContextForFrom(fromId)
         : null;
@@ -945,6 +960,7 @@ export const SEARCH_RESULTS_SCRIPT = `
         : (reachableFilterSlideDir < 0 ? ' is-slide-prev' : '');
       reachableFilterSlideDir = 0;
       box._reachableFilterOrder = filterOrder;
+      box._reachableVisibleCount = Array.isArray(filtered) ? filtered.length : 0;
 
       box.innerHTML = '<div class="reachable-results-head">' +
           '<h3>' + headerHtml + '</h3>' +
@@ -1000,22 +1016,6 @@ export const SEARCH_RESULTS_SCRIPT = `
           if (delta !== 0) stepReachableLineFilter(box, delta);
         });
       });
-
-      const trackReachableRefine = (changedFilter) => {
-        if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
-          const fareNum = Math.min(20000, Math.max(0, Number(AppState.lastReachableFare) || 0));
-          const resultsEl = document.getElementById('results');
-          const visibleIds = new Set();
-          if (resultsEl) {
-            resultsEl.querySelectorAll('.js-open-station-info[data-station-role="reachable"]').forEach((node) => {
-              const sid = node.getAttribute('data-station-id');
-              if (sid) visibleIds.add(sid);
-            });
-          }
-          const cnt = Math.min(2000, visibleIds.size);
-          Telemetry.track('reachable_refine', { changed_filter: changedFilter, fare_yen: fareNum, result_count: cnt });
-        }
-      };
 
       const onlyBtn = document.getElementById('btn-reachable-active-line-only');
       if (onlyBtn) {
