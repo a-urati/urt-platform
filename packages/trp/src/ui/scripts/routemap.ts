@@ -738,6 +738,7 @@ export const ROUTEMAP_SCRIPT = `
 
       const currentLine = StationRegistry.lines.find((l) => l.line_name === AppState.activeRouteLine) || StationRegistry.lines[0];
       AppState.activeRouteLine = currentLine.line_name;
+      if (typeof notifyAdvisorRouteLineChanged === 'function') notifyAdvisorRouteLineChanged(currentLine.line_name);
       const lineColor = getLineColor(currentLine.line_name);
       const stations = Array.isArray(currentLine.stations) ? currentLine.stations : [];
 

@@ -1613,5 +1613,106 @@ export const JOURNEY_PLANS_CSS = `
       font-size: 0.72rem;
       color: #475569;
     }
+    .journey-fare-suggest-row {
+      flex: 1 1 100%;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed #cce3d6;
+    }
+    .journey-fare-suggest-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+    }
+    .journey-fare-suggest-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #b8d8c8;
+      background: #ffffff;
+      color: #074f38;
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .journey-fare-suggest-chip.is-adv {
+      border-color: #0b6e4f;
+      background: #edf8f3;
+    }
+    .journey-fare-suggest-chip.is-exact2 {
+      border-color: #0b6e4f;
+      background: #e6f6ee;
+      color: #064e3b;
+    }
+    .journey-fare-suggest-chip.is-goal-direct {
+      border-color: #d97706;
+      background: #fffbeb;
+      color: #92400e;
+    }
+    .journey-fare-suggest-chip.is-active {
+      background: #0b6e4f;
+      border-color: #0b6e4f;
+      color: #ffffff;
+    }
+    .journey-fare-suggest-cnt {
+      font-size: 0.64rem;
+      font-weight: 700;
+      opacity: 0.8;
+    }
+    .journey-mini-split-section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #065f46;
+      margin: 2px 0 4px;
+    }
+    .journey-mini-split-card.is-exact {
+      border-color: #86efac;
+      background: #f4fbf7;
+    }
+    .journey-mini-split-badge-pref {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+      font-size: 0.66rem;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .journey-mini-split-empty,
+    .journey-mini-split-revisit-note {
+      font-size: 0.74rem;
+      color: #475569;
+      padding: 6px 8px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+    }
+    .journey-mini-split-revisit-note {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .journey-mini-split-exact {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e6f5ee;
+      color: #065f46;
+      border: 1px solid #9fd7bf;
+      font-size: 0.66rem;
+      font-weight: 800;
+      vertical-align: middle;
+    }
 
 `;

@@ -318,7 +318,8 @@ export async function computeLineFareRecommendations(
     .slice(0, limit);
 
   const courseMap = new Map<number, LineAdvisorSuggestedCourse | null>();
-  if (includeCourses && rankedBuckets.length > 0) {
+  const skipOffLineCourses = Boolean(requestedAnchor && !anchorOnLine);
+  if (includeCourses && !skipOffLineCourses && rankedBuckets.length > 0) {
     const dbForSearch = params.db ?? createNoopD1();
     const sharedHeadwayLookup = await fetchHeadwayLookup({
       ntf: params.ntf,

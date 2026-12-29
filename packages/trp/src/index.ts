@@ -643,6 +643,12 @@ app.get('/api/split', async (c) => {
   const suicaOnly = isTruthyQuery(c.req.query('suicaOnly'));
   const allowBacktrack = isTruthyQuery(c.req.query('allowBacktrack'));
   const strictTargetOnly = isTruthyQuery(c.req.query('strictTargetOnly'));
+  const rawExcludeStationIds = (c.req.query('excludeStationIds') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(-120);
+  const includeExactOptions = isTruthyQuery(c.req.query('includeExactOptions'));
 
   const result = await runSplitSearch({
     db: c.env.DB,
@@ -657,6 +663,8 @@ app.get('/api/split', async (c) => {
     mode,
     suicaOnly,
     allowBacktrack,
+    excludeStationIds: rawExcludeStationIds,
+    includeExactOptions,
   });
 
   if (result.notFound) {

@@ -724,8 +724,35 @@ export const SEARCH_RESULTS_SCRIPT = `
           }
         }
 
+        let exact2BadgeHtml = '';
+        let isExact2Relay = false;
+        const curReachFare = Number(AppState.lastReachableFare);
+        if (
+          activeCorridor &&
+          !isGoalStation &&
+          !isJourneyEditing &&
+          !(typeof JourneyState !== 'undefined' && JourneyState.goalReached) &&
+          Number.isFinite(curReachFare) &&
+          curReachFare > 0 &&
+          typeof isCorridorExact2RelayStation === 'function'
+        ) {
+          const ex2Match = isCorridorExact2RelayStation(s.station_id, activeCorridor, corridorMode, {
+            suicaOnly: Boolean(AppState.reachableSuicaOnly),
+            visitedIds: corridorVisitedIds,
+            prevStationId: corridorPrevId,
+            expectedFare: curReachFare
+          });
+          if (ex2Match) {
+            isExact2Relay = true;
+            const goalNm = (corridorGoalStation && corridorGoalStation.name) ? corridorGoalStation.name : '目的駅';
+            const diffTxt = ex2Match.diffFromDirect != null
+              ? ('・通し比' + (ex2Match.diffFromDirect > 0 ? '+' : '') + ex2Match.diffFromDirect + '円')
+              : '';
+            exact2BadgeHtml = '<span class="ekimei-exact2-badge" title="' + escapeHtml(stName + 'で途中下車すると、残りの' + goalNm + 'までも同じ IC ' + curReachFare + '円でゴールできます（2分割回収' + diffTxt + '）') + '">🎯 次も' + curReachFare + '円で目的駅</span>';
+          }
+        }
         const titleText = stName + '（' + groupLineName + dirNote + (kmText ? ' / ' + kmText : '') + (suicaSegHint ? ' / ' + suicaSegHint : '') + ' / ' + verLabel + verifiedDateNote + '）';
-        return '<div class="ekimei-board' + (disc ? ' is-discrepancy' : '') + suicaBoardCls +
+        return '<div class="ekimei-board' + (disc ? ' is-discrepancy' : '') + (isExact2Relay ? ' is-exact2-relay' : '') + suicaBoardCls +
           '" style="--line-color:' + groupLineColor + ';" role="button" tabindex="0"' +
           ' data-station-id="' + escapeHtml(s.station_id) + '"' +
           ' data-station-name="' + escapeHtml(stName) + '"' +
@@ -755,6 +782,7 @@ export const SEARCH_RESULTS_SCRIPT = `
               verifyBtn +
             '</span>' +
           '</div>' +
+          (exact2BadgeHtml ? '<div class="ekimei-exact2-row">' + exact2BadgeHtml + '</div>' : '') +
         '</div>';
       };
 
@@ -829,7 +857,49 @@ export const SEARCH_RESULTS_SCRIPT = `
           const dotColor = getLineColor(lineName);
           const orderMap = getLineStationOrderMap(lineName);
           const fromOrd = orderMap && fromId && orderMap.has(String(fromId)) ? orderMap.get(String(fromId)) : null;
-          const sortedStations = ReachableResultsSort.sortArray(stationsInGroup, { orderMap });
+          const baseSortedStations = ReachableResultsSort.sortArray(stationsInGroup, { orderMap });
+          const journeyNotGoalOrEdit = !(typeof JourneyState !== 'undefined' && (JourneyState.goalReached || typeof JourneyState.editingLegIndex === 'number'));
+          const goalIdStr = (activeCorridor && corridorGoalStation && corridorGoalStation.id && journeyNotGoalOrEdit)
+            ? String(corridorGoalStation.id)
+            : '';
+          const canPromoteExact2 = Boolean(
+            activeCorridor &&
+            journeyNotGoalOrEdit &&
+            Number(AppState.lastReachableFare) > 0 &&
+            typeof isCorridorExact2RelayStation === 'function'
+          );
+          let sortedStations = baseSortedStations;
+          if ((goalIdStr || canPromoteExact2) && baseSortedStations.length > 1) {
+            const ex2Ids = new Set();
+            if (canPromoteExact2) {
+              const ex2EvalOpts = {
+                suicaOnly: Boolean(AppState.reachableSuicaOnly),
+                visitedIds: corridorVisitedIds,
+                prevStationId: corridorPrevId,
+                expectedFare: Number(AppState.lastReachableFare)
+              };
+              for (const st of baseSortedStations) {
+                const sidStr = String(st.station_id);
+                if (goalIdStr && sidStr === goalIdStr) continue;
+                if (isCorridorExact2RelayStation(st.station_id, activeCorridor, corridorMode, ex2EvalOpts)) {
+                  ex2Ids.add(sidStr);
+                }
+              }
+            }
+            const hasGoalInGroup = Boolean(goalIdStr && baseSortedStations.some((st) => String(st.station_id) === goalIdStr));
+            if (hasGoalInGroup || (ex2Ids.size > 0 && ex2Ids.size < baseSortedStations.length)) {
+              const goalBucket = [];
+              const ex2Bucket = [];
+              const restBucket = [];
+              for (const st of baseSortedStations) {
+                const sidStr = String(st.station_id);
+                if (goalIdStr && sidStr === goalIdStr) goalBucket.push(st);
+                else if (ex2Ids.has(sidStr)) ex2Bucket.push(st);
+                else restBucket.push(st);
+              }
+              sortedStations = goalBucket.concat(ex2Bucket, restBucket);
+            }
+          }
           const prioCtx = typeof getPriorityRouteContext === 'function' ? getPriorityRouteContext() : null;
           const isFavRouteLine = Boolean(prioCtx && (prioCtx.allFavSet ? prioCtx.allFavSet.has(lineName) : prioCtx.favSet.has(lineName)));
           const rmBadgeHtml = isPinnedRouteMap
@@ -1032,7 +1102,13 @@ export const SEARCH_RESULTS_SCRIPT = `
           const changed = Boolean(AppState.reachableSuicaOnly) !== nextSuicaOnly;
           AppState.reachableSuicaOnly = nextSuicaOnly;
           renderReachableResults();
-          if (changed) trackReachableRefine('suica_only');
+          if (changed) {
+            if (typeof renderJourneyFareBar === 'function') renderJourneyFareBar();
+            if (AppState.lineAdvisorOpen && typeof syncLineAdvisorPanel === 'function') {
+              syncLineAdvisorPanel();
+            }
+            trackReachableRefine('suica_only');
+          }
         });
       });
 
@@ -1319,25 +1395,30 @@ export const SEARCH_RESULTS_SCRIPT = `
         q.targets.length > 0
       );
       const hints = Array.isArray(data.strictRelaxedHints) ? data.strictRelaxedHints : [];
-      const strictFareText = strictActive ? q.targets.map((f) => f + '円').join('・') : '';
+      const cleanStrictTargets = Array.isArray(q.targets)
+        ? Array.from(new Set(q.targets.map(Number).filter((n) => Number.isFinite(n) && n > 0)))
+        : [];
+      const strictFareText = strictActive ? cleanStrictTargets.map((f) => f + '円').join('・') : '';
+      const isSingleStrictTarget = strictActive && cleanStrictTargets.length === 1;
+      const strictModeLabel = isSingleStrictTarget ? '同一運賃回収' : '指定運賃のみで構成';
       const hasSplitCandidates = Array.isArray(data.candidates) && data.candidates.length > 0;
       let strictBannerCls = 'split-strict-banner';
       let strictBannerMsg = '';
       if (strictActive) {
         if (hasSplitCandidates) {
           strictBannerCls += ' is-ok';
-          strictBannerMsg = '✓ 厳密モード成立（全区間が ' + strictFareText + ' に一致 / ' + data.candidates.length + '件）';
+          strictBannerMsg = '✓ ' + strictModeLabel + ' 成立（全区間が ' + strictFareText + ' に一致 / ' + data.candidates.length + '件）';
         } else if (data.directMatchesTarget) {
           strictBannerCls += ' is-direct';
-          strictBannerMsg = 'ℹ 分割での全区間一致は不成立（直行 ' + data.directFare + '円 が指定運賃に一致）';
+          strictBannerMsg = 'ℹ 分割での' + strictModeLabel + 'は不成立（直行 ' + data.directFare + '円 が指定運賃に一致）';
         } else {
-          strictBannerMsg = '✕ 厳密モード不成立（全区間が ' + strictFareText + ' に一致する分割ルートなし）';
+          strictBannerMsg = '✕ ' + strictModeLabel + ' 不成立（全区間が ' + strictFareText + ' に一致する分割ルートなし）';
         }
       }
       const strictBannerHtml = strictActive
         ? '<div id="split-strict-banner" class="' + strictBannerCls + '" role="status">' +
             '<span>' + escapeHtml(strictBannerMsg) + '</span>' +
-            '<button type="button" class="split-dirty-btn" id="btn-relax-strict-mode">通常モードへ緩和して再検索</button>' +
+            '<button type="button" class="split-dirty-btn" id="btn-relax-strict-mode">通常探索へ緩和して再検索</button>' +
           '</div>'
         : '';
       const bindSplitStrictActions = () => {
@@ -1596,7 +1677,23 @@ export const SEARCH_RESULTS_SCRIPT = `
           if (c.is_backtrack) {
             badges.push('<span class="badge badge-backtrack">🔄 折り返し・往復</span>');
           }
-          if (c.target_hits >= 2) {
+          const targetSetForBadge = new Set(
+            (Array.isArray(q.targets) ? q.targets : [])
+              .map(Number)
+              .filter((n) => Number.isFinite(n) && n > 0)
+          );
+          const legArrForBadge = Array.isArray(c.legs) ? c.legs : [];
+          const allLegsMatchTarget = !strictActive &&
+            targetSetForBadge.size > 0 &&
+            legArrForBadge.length >= 2 &&
+            legArrForBadge.every((lg) => targetSetForBadge.has(Number(lg.fare)));
+          if (allLegsMatchTarget) {
+            if (targetSetForBadge.size === 1) {
+              badges.push('<span class="badge badge-hit">🎯 同一運賃回収（全' + legArrForBadge.length + '区間一致）</span>');
+            } else {
+              badges.push('<span class="badge badge-hit">🎯 指定運賃のみで構成（全' + legArrForBadge.length + '区間一致）</span>');
+            }
+          } else if (c.target_hits >= 2) {
             badges.push('<span class="badge badge-hit">🎯 指定運賃 ×' + c.target_hits + '回回収</span>');
           } else if (c.target_hits === 1) {
             badges.push('<span class="badge badge-hit">🎯 指定運賃一致</span>');

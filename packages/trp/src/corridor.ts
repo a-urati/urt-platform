@@ -16,6 +16,7 @@ export interface CorridorStationEntry {
   remaining_fare: number;
   from_fare: number;
   suica_ok: boolean;
+  remaining_suica_ok: boolean;
   is_forward: boolean;
   is_goal: boolean;
 }
@@ -116,6 +117,7 @@ export function computeCorridorMap(params: {
         remaining_fare: 0,
         from_fare: directFare,
         suica_ok: directResolved.suica.ok,
+        remaining_suica_ok: true,
         is_forward: true,
         is_goal: true,
       };
@@ -147,6 +149,7 @@ export function computeCorridorMap(params: {
       remaining_fare: xgResolved.ic_fare,
       from_fare: axResolved.ic_fare,
       suica_ok: axResolved.suica.ok,
+      remaining_suica_ok: xgResolved.suica.ok,
       is_forward: dXG_u < directOpU,
       is_goal: false,
     };

@@ -786,7 +786,30 @@ export const STATION_PICKER_SCRIPT = `
         return dropEl;
       }
 
+      let clearConfirmArmed = false;
+      let clearConfirmTimer = null;
+      let clearConfirmBtnRef = null;
+      let clearConfirmIdleLabel = '';
+      let clearConfirmIdleAria = '';
+
+      function resetClearConfirm() {
+        if (clearConfirmTimer) {
+          clearTimeout(clearConfirmTimer);
+          clearConfirmTimer = null;
+        }
+        clearConfirmArmed = false;
+        if (clearConfirmBtnRef) {
+          clearConfirmBtnRef.classList.remove('is-armed');
+          if (clearConfirmIdleLabel) clearConfirmBtnRef.textContent = clearConfirmIdleLabel;
+          if (clearConfirmIdleAria) clearConfirmBtnRef.setAttribute('aria-label', clearConfirmIdleAria);
+        }
+        clearConfirmBtnRef = null;
+        clearConfirmIdleLabel = '';
+        clearConfirmIdleAria = '';
+      }
+
       function closeDropdown() {
+        resetClearConfirm();
         if (sheetSearchInput && document.activeElement === sheetSearchInput) {
           sheetSearchInput.blur();
         }
@@ -1376,17 +1399,36 @@ export const STATION_PICKER_SCRIPT = `
           renderDropdown(lastBrowseMode);
         });
 
+        resetClearConfirm();
         const clearBtn = document.createElement('button');
         clearBtn.type = 'button';
         clearBtn.className = 'ac-history-clear';
         clearBtn.disabled = allRawHist.length === 0;
-        clearBtn.textContent = histCount > 0
-          ? '履歴クリア (' + histCount + ')'
+        const clearIdleText = histCount > 0
+          ? '全履歴クリア (' + histCount + ')'
           : (allRawHist.length > 0 ? '旧履歴をクリア' : '履歴なし');
+        clearBtn.textContent = clearIdleText;
+        clearBtn.title = '固定駅は残し、全入力欄共通の検索履歴をクリアします';
+        clearBtn.setAttribute('aria-label', clearBtn.title);
         clearBtn.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
           if (clearBtn.disabled) return;
+          if (!clearConfirmArmed || clearConfirmBtnRef !== clearBtn) {
+            resetClearConfirm();
+            clearConfirmArmed = true;
+            clearConfirmBtnRef = clearBtn;
+            clearConfirmIdleLabel = clearIdleText;
+            clearConfirmIdleAria = clearBtn.title;
+            clearBtn.classList.add('is-armed');
+            clearBtn.textContent = 'もう一度タップで消去';
+            clearBtn.setAttribute('aria-label', 'もう一度タップすると固定駅以外の検索履歴をすべて消去します');
+            clearConfirmTimer = setTimeout(() => {
+              resetClearConfirm();
+            }, 4000);
+            return;
+          }
+          resetClearConfirm();
           clearStationUsage();
           renderDropdown(lastBrowseMode);
         });

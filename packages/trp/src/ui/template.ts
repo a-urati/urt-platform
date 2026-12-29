@@ -111,12 +111,13 @@ export const APP_BODY_HTML = `
         <div class="split-target-selected-bar hidden" id="s-target-selected-bar" role="status" aria-live="polite"></div>
         <div class="chips" id="s-target-chips"></div>
         <input id="s-target-custom" type="text" placeholder="直接指定（カンマ区切り可 例: 155, 199, 209）" style="margin-top:6px; padding:9px 10px;" />
-        <div class="split-strict-row" id="s-strict-row">
+        <div class="split-strict-row is-empty" id="s-strict-row">
+          <span class="split-strict-subhead">└ 選択運賃の適用条件（サブオプション）</span>
           <label class="split-strict-toggle">
             <input type="checkbox" id="s-strict-target-only" />
-            <span>指定運賃帯のみで構成（全区間一致チェック・厳密モード）</span>
+            <span id="s-strict-label">選択した運賃のみで構成（全区間一致）</span>
           </label>
-          <span class="split-strict-note" id="s-strict-note">※回収したいIC運賃を1つ以上選ぶと有効になります</span>
+          <span class="split-strict-note" id="s-strict-note">※上で回収したいIC運賃を1つ以上選ぶと有効になります（チップ・直接入力の両方に対応）</span>
         </div>
       </div>
       <div class="field">

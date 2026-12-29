@@ -70,6 +70,18 @@ export interface SplitSearchParams {
   sharedHeadwayLookup?: HeadwayLookup;
   candidateLimit?: number;
   includeStrictHints?: boolean;
+  excludeStationIds?: string[];
+  includeExactOptions?: boolean;
+}
+
+export interface ExactFareSplitOption {
+  fare: number;
+  hit_count: number;
+  stop_count: number;
+  total_split_fare: number;
+  diff_from_direct: number;
+  is_preferred: boolean;
+  candidate: SplitCandidate;
 }
 
 export interface SplitSearchResult {
@@ -89,8 +101,10 @@ export interface SplitSearchResult {
   fareRevision?: string;
   targetFares?: number[];
   mustStopIds?: string[];
+  excludeStationIds?: string[];
   maxStops?: number;
   maxExtra?: number;
+  exactOptions?: ExactFareSplitOption[];
   candidates: SplitCandidate[];
   strictRelaxedHints?: StrictRelaxedHint[];
 }
@@ -345,6 +359,7 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
     sharedHeadwayLookup,
     candidateLimit = 60,
     includeStrictHints = true,
+    includeExactOptions = false,
   } = params;
 
   const targetSet = new Set<number>(
@@ -359,6 +374,21 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
   );
   const mustStopIds = Array.from(new Set(rawMustStopIds)).slice(0, 3);
   const mustStopSet = new Set<string>(mustStopIds);
+  const rawExcludeIds = (params.excludeStationIds || [])
+    .map((s) => (typeof s === 'string' ? s.trim() : ''))
+    .filter((s) => Boolean(s) && s !== from && s !== to && !mustStopSet.has(s) && hasStation(s));
+  const excludeIdsRev: string[] = [];
+  const excludeSeen = new Set<string>();
+  for (let i = rawExcludeIds.length - 1; i >= 0 && excludeIdsRev.length < 30; i--) {
+    const sid = rawExcludeIds[i];
+    if (!excludeSeen.has(sid)) {
+      excludeSeen.add(sid);
+      excludeIdsRev.push(sid);
+    }
+  }
+  const excludeStationIds = excludeIdsRev.reverse();
+  const excludeSet = new Set<string>(excludeStationIds);
+  const shouldBuildExactOptions = Boolean(includeExactOptions) && !strictTargetOnly;
   const requestedMaxStops = Math.min(3, Math.max(1, Math.trunc(params.maxStops ?? 2)));
   const maxStops = Math.max(requestedMaxStops, mustStopIds.length);
   const maxExtra = Math.min(500, Math.max(0, Math.trunc(params.maxExtra ?? 100)));
@@ -415,12 +445,15 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
 
   const viaStations: ViaStationCandidate[] = [];
   const strictExactPins = new Set<string>();
+  const exact2ByFare = new Map<number, Array<{ id: string; opKmSum: number; isHub: boolean }>>();
+  const exactBudget = directFare + maxExtra;
   for (const [sid, rStart] of fareFromStart.entries()) {
     if (sid === from || sid === to) continue;
     const rGoal = fareToGoal.get(sid);
     if (!rGoal) continue;
     const isMustStop = mustStopSet.has(sid);
-    if (!isMustStop && rStart.ic_fare + rGoal.ic_fare > directFare + maxExtra) continue;
+    if (excludeSet.has(sid) && !isMustStop) continue;
+    if (!isMustStop && rStart.ic_fare + rGoal.ic_fare > exactBudget) continue;
     const fromOpKm = rStart.suica.operating_km;
     const toOpKm = rGoal.suica.operating_km;
     if (!isMustStop) {
@@ -432,12 +465,25 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
         if (fromOpKm + toOpKm > maxBacktrackTotalOpKm) continue;
       }
     }
+    const isHub = getStationMeta(sid)?.is_major_hub === 1;
+    const bothSuicaOk = rStart.suica.ok && rGoal.suica.ok;
+    if (
+      shouldBuildExactOptions &&
+      mustStopSet.size === 0 &&
+      bothSuicaOk &&
+      rStart.ic_fare === rGoal.ic_fare &&
+      rStart.ic_fare * 2 <= exactBudget
+    ) {
+      const list = exact2ByFare.get(rStart.ic_fare) || [];
+      list.push({ id: sid, opKmSum: fromOpKm + toOpKm, isHub });
+      exact2ByFare.set(rStart.ic_fare, list);
+    }
     if (
       strictTargetOnly &&
       strictExactPins.size < 20 &&
       targetSet.has(rStart.ic_fare) &&
       targetSet.has(rGoal.ic_fare) &&
-      (!suicaOnly || (rStart.suica.ok && rGoal.suica.ok))
+      (!suicaOnly || bothSuicaOk)
     ) {
       strictExactPins.add(sid);
     }
@@ -445,10 +491,10 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
       id: sid,
       fromFare: rStart.ic_fare,
       toFare: rGoal.ic_fare,
-      suicaOk: rStart.suica.ok && rGoal.suica.ok,
+      suicaOk: bothSuicaOk,
       fromOpKm,
       toOpKm,
-      isMajorHub: getStationMeta(sid)?.is_major_hub === 1,
+      isMajorHub: isHub,
     });
   }
 
@@ -490,17 +536,155 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
     return list.slice(0, 6).map((x) => x.id);
   };
 
-  const startRoundTripPivots = pickRoundTripPivots(fareFromStart, new Set([from, to]), maxExtra);
-  const goalRoundTripPivots = pickRoundTripPivots(fareToGoal, new Set([from, to]), maxExtra);
+  const pivotExcludeSet = new Set<string>([from, to, ...excludeSet]);
+  const startRoundTripPivots = pickRoundTripPivots(fareFromStart, pivotExcludeSet, maxExtra);
+  const goalRoundTripPivots = pickRoundTripPivots(fareToGoal, pivotExcludeSet, maxExtra);
+
+  const prunedViaIdSet = new Set<string>(prunedVia.map((v) => v.id));
+  const exact2SeedEntries: Array<{ fare: number; id: string }> = [];
+  if (shouldBuildExactOptions && mustStopSet.size === 0 && exact2ByFare.size > 0) {
+    const rankedExact2 = Array.from(exact2ByFare.entries())
+      .map(([fare, list]) => {
+        const sorted = list
+          .slice()
+          .sort((a, b) => (a.opKmSum - (a.isHub ? 0.5 : 0)) - (b.opKmSum - (b.isHub ? 0.5 : 0)));
+        return { fare, nodes: sorted };
+      })
+      .sort((a, b) => {
+        const aPref = targetSet.has(a.fare) ? 1 : 0;
+        const bPref = targetSet.has(b.fare) ? 1 : 0;
+        if (aPref !== bPref) return bPref - aPref;
+        const aNet = a.fare * 2 - Math.round((a.fare / 10) * 2);
+        const bNet = b.fare * 2 - Math.round((b.fare / 10) * 2);
+        if (aNet !== bNet) return aNet - bNet;
+        return a.nodes[0].opKmSum - b.nodes[0].opKmSum;
+      });
+    for (const entry of rankedExact2.slice(0, 8)) {
+      const keep = targetSet.has(entry.fare) ? 3 : 2;
+      for (const node of entry.nodes.slice(0, keep)) {
+        exact2SeedEntries.push({ fare: entry.fare, id: node.id });
+      }
+    }
+  }
+
+  // 2区間予算で足切りしない 3区間（F×3）同一運賃シード（順方向コリドー＋単調進行＋運賃別クォータ）
+  const exact3PairPlan: Array<{ fare: number; s1: string; s2: string }> = [];
+  const exact3ExtraVerifIds = new Set<string>();
+  if (shouldBuildExactOptions && mustStopSet.size === 0 && maxStops >= 2) {
+    type CorridorNode = { id: string; fromOpKm: number; toOpKm: number; isHub: boolean };
+    const fromByFare = new Map<number, CorridorNode[]>();
+    const toByFare = new Map<number, CorridorNode[]>();
+    for (const [sid, rStart] of fareFromStart.entries()) {
+      if (sid === from || sid === to || excludeSet.has(sid)) continue;
+      const rGoal = fareToGoal.get(sid);
+      if (!rGoal) continue;
+      const fromOpKm = rStart.suica.operating_km;
+      const toOpKm = rGoal.suica.operating_km;
+      if (!allowBacktrack) {
+        if (fromOpKm >= directOpKm || toOpKm >= directOpKm) continue;
+        if (fromOpKm + toOpKm > maxNormalTotalOpKm) continue;
+      } else if (fromOpKm + toOpKm > maxBacktrackTotalOpKm) {
+        continue;
+      }
+      const isHub = getStationMeta(sid)?.is_major_hub === 1;
+      const node: CorridorNode = { id: sid, fromOpKm, toOpKm, isHub };
+      if (
+        rStart.suica.ok &&
+        rStart.ic_fare * 3 <= exactBudget &&
+        (allowBacktrack || rStart.ic_fare <= directFare)
+      ) {
+        const list = fromByFare.get(rStart.ic_fare) || [];
+        list.push(node);
+        fromByFare.set(rStart.ic_fare, list);
+      }
+      if (
+        rGoal.suica.ok &&
+        rGoal.ic_fare * 3 <= exactBudget &&
+        (allowBacktrack || rGoal.ic_fare <= directFare)
+      ) {
+        const list = toByFare.get(rGoal.ic_fare) || [];
+        list.push(node);
+        toByFare.set(rGoal.ic_fare, list);
+      }
+    }
+
+    const commonFares = Array.from(fromByFare.keys())
+      .filter((f) => {
+        const goalsAll = toByFare.get(f);
+        if (!goalsAll || goalsAll.length === 0) return false;
+        if (allowBacktrack) return true;
+        const startsAll = fromByFare.get(f)!;
+        let maxS1 = 0;
+        for (const n of startsAll) if (n.fromOpKm > maxS1) maxS1 = n.fromOpKm;
+        let maxS2 = 0;
+        for (const n of goalsAll) if (n.toOpKm > maxS2) maxS2 = n.toOpKm;
+        return maxS1 + maxS2 + Math.max(maxS1, maxS2) * 1.25 >= directOpKm;
+      })
+      .sort((a, b) => {
+        const aPref = targetSet.has(a) ? 1 : 0;
+        const bPref = targetSet.has(b) ? 1 : 0;
+        if (aPref !== bPref) return bPref - aPref;
+        return a - b;
+      });
+
+    const idealLegKm = directOpKm / 3;
+    const opKmLimit = allowBacktrack ? maxBacktrackTotalOpKm : maxNormalTotalOpKm;
+    const pickStarts = (list: CorridorNode[], count: number) =>
+      list
+        .slice()
+        .sort((a, b) => (Math.abs(a.fromOpKm - idealLegKm) - (a.isHub ? 0.5 : 0)) - (Math.abs(b.fromOpKm - idealLegKm) - (b.isHub ? 0.5 : 0)))
+        .slice(0, count);
+    const pickGoals = (list: CorridorNode[], count: number) =>
+      list
+        .slice()
+        .sort((a, b) => (Math.abs(a.toOpKm - idealLegKm) - (a.isHub ? 0.5 : 0)) - (Math.abs(b.toOpKm - idealLegKm) - (b.isHub ? 0.5 : 0)))
+        .slice(0, count);
+
+    for (const f of commonFares.slice(0, 3)) {
+      const starts = pickStarts(fromByFare.get(f)!, 3);
+      const goals = pickGoals(toByFare.get(f)!, 3);
+      for (const s1Node of starts) {
+        for (const s2Node of goals) {
+          if (s1Node.id === s2Node.id) continue;
+          if (!allowBacktrack) {
+            if (s1Node.fromOpKm >= s2Node.fromOpKm || s1Node.toOpKm <= s2Node.toOpKm) continue;
+            if (s1Node.fromOpKm + s2Node.toOpKm >= opKmLimit * 0.9) continue;
+          } else if (s1Node.fromOpKm + s2Node.toOpKm >= opKmLimit) {
+            continue;
+          }
+          if (!prunedViaIdSet.has(s1Node.id) || !prunedViaIdSet.has(s2Node.id)) {
+            const need1 = exact3ExtraVerifIds.has(s1Node.id) ? 0 : 1;
+            const need2 = exact3ExtraVerifIds.has(s2Node.id) ? 0 : 1;
+            if (exact3ExtraVerifIds.size + need1 + need2 > 24) continue;
+            exact3ExtraVerifIds.add(s1Node.id);
+            exact3ExtraVerifIds.add(s2Node.id);
+          }
+          exact3PairPlan.push({ fare: f, s1: s1Node.id, s2: s2Node.id });
+        }
+      }
+    }
+  }
 
   const subVerifMap =
     maxStops >= 2 && prunedVia.length > 1
       ? await getVerificationsAmongStations(db, prunedVia.map((v) => v.id))
       : new Map();
+  if (exact3ExtraVerifIds.size >= 2) {
+    const extraVerifMap = await getVerificationsAmongStations(db, Array.from(exact3ExtraVerifIds));
+    for (const [k, v] of extraVerifMap.entries()) {
+      subVerifMap.set(k, v);
+    }
+  }
+
+  const exactSeedStationIds: string[] = [
+    ...exact2SeedEntries.map((x) => x.id),
+    ...exact3PairPlan.flatMap((p) => [p.s1, p.s2]),
+  ];
 
   const headwayStationIds = Array.from(
     new Set([
       ...prunedVia.map((v) => v.id),
+      ...exactSeedStationIds,
       ...(allowBacktrack ? [from, to, ...startRoundTripPivots, ...goalRoundTripPivots] : []),
     ])
   );
@@ -591,7 +775,10 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
     return tr ? (end === 'enter' ? tr.firstLineName : tr.lastLineName) : null;
   };
 
-  const runSearchPass = (maxNonTargetLegs: number | null): SplitCandidate[] => {
+  const runSearchPass = (
+    maxNonTargetLegs: number | null,
+    passOpts?: { onlyExactPaths?: string[][] }
+  ): SplitCandidate[] => {
     const passCandidates: SplitCandidate[] = [];
     const seenPathKeys = new Set<string>();
 
@@ -854,6 +1041,13 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
       }
     }
 
+    if (passOpts?.onlyExactPaths) {
+      for (const pathIds of passOpts.onlyExactPaths) {
+        evaluatePath(pathIds);
+      }
+      return passCandidates;
+    }
+
     dfs(-1, [from], 0, directFare, 0, directOpKm, 0);
 
     // 必須途中下車駅の順不同保証：必須駅のみの全順列（最大3!=6通り）を直接評価
@@ -928,6 +1122,78 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
     }
   }
 
+  let exactOptions: ExactFareSplitOption[] | undefined;
+  if (shouldBuildExactOptions) {
+    const isExactCandidate = (cand: SplitCandidate): boolean => {
+      if (cand.legs.length < 2) return false;
+      if (!cand.all_suica_ok) return false;
+      const f0 = cand.legs[0].fare;
+      if (!(f0 > 0)) return false;
+      return cand.legs.every((l) => l.fare === f0);
+    };
+    const existingKeys = new Set<string>(
+      candidates.map((cand) => [from, ...cand.legs.map((l) => l.to_station_id)].join('>'))
+    );
+    const extraExactPaths: string[][] = [];
+    const seenExtraKeys = new Set<string>();
+    const enqueueExactPath = (pathIds: string[]) => {
+      const key = pathIds.join('>');
+      if (existingKeys.has(key) || seenExtraKeys.has(key)) return;
+      seenExtraKeys.add(key);
+      extraExactPaths.push(pathIds);
+    };
+    for (const e2 of exact2SeedEntries) {
+      enqueueExactPath([from, e2.id, to]);
+    }
+    for (const p3 of exact3PairPlan) {
+      enqueueExactPath([from, p3.s1, p3.s2, to]);
+    }
+    const extraExactCandidates =
+      extraExactPaths.length > 0
+        ? runSearchPass(null, { onlyExactPaths: extraExactPaths })
+        : [];
+    const getOverhead = (cand: SplitCandidate) =>
+      cand.transfer_timing ? cand.transfer_timing.total_overhead_minutes.current : cand.total_reentry_minutes;
+    const getExactNetDiff = (cand: SplitCandidate) =>
+      cand.total_split_fare - Math.round((cand.legs[0].fare / 10) * cand.legs.length) - directFare;
+    const isBetterExact = (next: SplitCandidate, prev: SplitCandidate): boolean => {
+      const nextNet = getExactNetDiff(next);
+      const prevNet = getExactNetDiff(prev);
+      if (nextNet !== prevNet) return nextNet < prevNet;
+      if (next.legs.length !== prev.legs.length) return next.legs.length > prev.legs.length;
+      if (next.total_operating_km !== prev.total_operating_km) return next.total_operating_km < prev.total_operating_km;
+      return getOverhead(next) < getOverhead(prev);
+    };
+    const exactByFare = new Map<number, SplitCandidate>();
+    for (const cand of [...candidates, ...extraExactCandidates]) {
+      if (!isExactCandidate(cand)) continue;
+      const f = cand.legs[0].fare;
+      const prev = exactByFare.get(f);
+      if (!prev || isBetterExact(cand, prev)) {
+        exactByFare.set(f, cand);
+      }
+    }
+    exactOptions = Array.from(exactByFare.entries())
+      .map(([fare, candidate]) => ({
+        fare,
+        hit_count: candidate.legs.length,
+        stop_count: candidate.stop_count,
+        total_split_fare: candidate.total_split_fare,
+        diff_from_direct: candidate.diff_from_direct,
+        is_preferred: targetSet.has(fare),
+        candidate,
+      }))
+      .sort((a, b) => {
+        if (a.is_preferred !== b.is_preferred) return a.is_preferred ? -1 : 1;
+        const aNet = getExactNetDiff(a.candidate);
+        const bNet = getExactNetDiff(b.candidate);
+        if (aNet !== bNet) return aNet - bNet;
+        if (a.hit_count !== b.hit_count) return b.hit_count - a.hit_count;
+        return a.candidate.total_operating_km - b.candidate.total_operating_km;
+      })
+      .slice(0, 6);
+  }
+
   const topCandidates = selectDiverseTopCandidates(candidates, candidateLimit);
   const segCache = new Map<string, ReturnType<typeof getSuicaSegmentsForPair>>();
   const getCachedSegments = (a: string, b: string) => {
@@ -937,8 +1203,8 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
     segCache.set(k, segs);
     return segs;
   };
-  for (const cand of topCandidates) {
-    if (cand.all_suica_ok) continue;
+  const attachSuicaSegments = (cand: SplitCandidate) => {
+    if (cand.all_suica_ok) return;
     cand.legs = cand.legs.map((leg) => {
       if (leg.suica.ok) return leg;
       const segs = getCachedSegments(leg.from_station_id, leg.to_station_id);
@@ -946,6 +1212,14 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
         ? { ...leg, suica: { ...leg.suica, segments: segs } }
         : leg;
     });
+  };
+  for (const cand of topCandidates) {
+    attachSuicaSegments(cand);
+  }
+  if (exactOptions) {
+    for (const opt of exactOptions) {
+      attachSuicaSegments(opt.candidate);
+    }
   }
   const directSuicaOut = !directRow.suica.ok
     ? { ...directRow.suica, segments: getCachedSegments(from, to) }
@@ -967,9 +1241,11 @@ export async function runSplitSearch(params: SplitSearchParams): Promise<SplitSe
     fareRevision: directRow.fare_revision,
     targetFares: Array.from(targetSet),
     mustStopIds,
+    ...(excludeStationIds.length > 0 ? { excludeStationIds } : {}),
     maxStops,
     maxExtra,
     candidates: topCandidates,
+    ...(exactOptions ? { exactOptions } : {}),
     ...(strictRelaxedHints && strictRelaxedHints.length > 0 ? { strictRelaxedHints } : {}),
   };
 }

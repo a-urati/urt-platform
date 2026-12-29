@@ -877,4 +877,10 @@ export const FARES_CSS = `
       font-size: 0.74rem;
       font-weight: 700;
     }
+    button.ac-history-clear.is-armed {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+      font-weight: 800;
+    }
 `;

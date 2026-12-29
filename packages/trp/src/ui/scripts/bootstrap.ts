@@ -20,7 +20,8 @@ export const BOOTSTRAP_SCRIPT = `
       if (advisorEl) {
         advisorEl.classList.toggle('hidden', mode !== 'reachable');
         if (mode === 'reachable' && AppState.lineAdvisorOpen && typeof syncLineAdvisorPanel === 'function') {
-          syncLineAdvisorPanel();
+          const prefLine = AppState.activeRouteLine || (typeof lineAdvisorSyncedLine === 'string' ? lineAdvisorSyncedLine : '');
+          syncLineAdvisorPanel(prefLine ? { preferredLine: prefLine } : undefined);
         }
       }
       closeAllKanaPickers();
@@ -417,6 +418,9 @@ export const BOOTSTRAP_SCRIPT = `
       if (typeof syncJourneyOriginFromInput === 'function') {
         await syncJourneyOriginFromInput({ skipRenderResults: true });
       }
+      if (AppState.lineAdvisorOpen && AppState.currentTab === 'reachable' && typeof syncLineAdvisorPanel === 'function') {
+        syncLineAdvisorPanel();
+      }
     };
 
     const onSplitFromPicked = async (forceReload) => {
@@ -484,6 +488,7 @@ export const BOOTSTRAP_SCRIPT = `
     if (sTargetCustomEl) {
       sTargetCustomEl.addEventListener('input', () => {
         if (typeof renderSplitTargetSelectedBar === 'function') renderSplitTargetSelectedBar();
+        if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
         if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
       });
     }
@@ -509,37 +514,86 @@ export const BOOTSTRAP_SCRIPT = `
         if (typeof markSplitConditionsDirty === 'function') markSplitConditionsDirty();
       });
     }
-    const targetCustomEl = document.getElementById('s-target-custom');
-    if (targetCustomEl) {
-      targetCustomEl.addEventListener('input', () => {
-        if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
-      });
+
+    const LineAdvisorCache = new Map();
+    let lineAdvisorSyncedLine = '';
+    let lineAdvisorSyncTimer = null;
+
+    function getLineAdvisorCachedFaresForAnchor(anchorId) {
+      const ln = AppState.activeRouteLine || lineAdvisorSyncedLine || '';
+      const aid = anchorId ? String(anchorId) : '';
+      if (!ln || !aid) return null;
+      const key = ln + '|' + aid + '|' + (AppState.reachableSuicaOnly ? '1' : '0');
+      const cached = LineAdvisorCache.get(key);
+      if (!cached || !Array.isArray(cached.recommendations)) return null;
+      const fares = cached.recommendations.map((r) => Number(r && r.fare)).filter((n) => Number.isFinite(n) && n > 0);
+      return fares.length > 0 ? fares : null;
     }
 
-    function populateLineAdvisorOptions() {
+    function updateLineAdvisorIdleMeta(lineName) {
+      const metaEl = document.getElementById('line-advisor-meta');
+      if (!metaEl || AppState.lineAdvisorOpen) return;
+      metaEl.textContent = lineName
+        ? (lineName + ' の回収しやすいIC運賃帯と分割コース候補を確認できます（路線図と連動中）')
+        : '路線ごとの回収しやすいIC運賃帯と分割コース候補を確認できます';
+    }
+
+    function populateLineAdvisorOptions(opts) {
       const sel = document.getElementById('line-advisor-select');
       if (!sel) return '';
+      const o = opts || {};
+      const preferred = typeof o.preferredLine === 'string' ? o.preferredLine : '';
       const savedLines = Array.isArray(AppState.savedNearLines) ? AppState.savedNearLines : [];
       const fallbackLines = Array.isArray(CAPITAL_LINE_ORDER) ? CAPITAL_LINE_ORDER.slice(0, 10) : [];
+      const allKnownLines = (typeof StationRegistry !== 'undefined' && Array.isArray(StationRegistry.lines))
+        ? StationRegistry.lines.map((l) => l.line_name)
+        : [];
       const merged = [];
       const seen = new Set();
-      for (const ln of [...savedLines, ...fallbackLines]) {
-        if (!ln || seen.has(ln)) continue;
+      const pushUnique = (ln) => {
+        if (!ln || seen.has(ln)) return;
         seen.add(ln);
         merged.push(ln);
-      }
+      };
+      if (preferred && (allKnownLines.length === 0 || allKnownLines.includes(preferred))) pushUnique(preferred);
+      if (AppState.activeRouteLine && (allKnownLines.length === 0 || allKnownLines.includes(AppState.activeRouteLine))) pushUnique(AppState.activeRouteLine);
+      for (const ln of [...savedLines, ...fallbackLines]) pushUnique(ln);
       if (merged.length === 0) return '';
       const prevVal = sel.value;
-      sel.innerHTML = merged
-        .map((ln) => {
-          const prefix = savedLines.includes(ln) ? '★ ' : '';
-          return '<option value="' + escapeHtml(ln) + '">' + escapeHtml(prefix + ln) + '</option>';
-        })
-        .join('');
-      if (prevVal && merged.includes(prevVal)) sel.value = prevVal;
+      const optionSig = merged.map((ln) => (savedLines.includes(ln) ? '1:' : '0:') + ln).join('||');
+      if (sel.getAttribute('data-option-sig') !== optionSig) {
+        sel.innerHTML = merged
+          .map((ln) => {
+            const prefix = savedLines.includes(ln) ? '★ ' : '';
+            return '<option value="' + escapeHtml(ln) + '">' + escapeHtml(prefix + ln) + '</option>';
+          })
+          .join('');
+        sel.setAttribute('data-option-sig', optionSig);
+      }
+      if (preferred && merged.includes(preferred)) sel.value = preferred;
+      else if (prevVal && merged.includes(prevVal)) sel.value = prevVal;
       else if (AppState.activeRouteLine && merged.includes(AppState.activeRouteLine)) sel.value = AppState.activeRouteLine;
       else sel.value = merged[0];
       return sel.value;
+    }
+
+    function notifyAdvisorRouteLineChanged(lineName) {
+      if (!lineName) return;
+      if (lineName === lineAdvisorSyncedLine) return;
+      lineAdvisorSyncedLine = lineName;
+      populateLineAdvisorOptions({ preferredLine: lineName });
+      updateLineAdvisorIdleMeta(lineName);
+      if (!AppState.lineAdvisorOpen || AppState.currentTab !== 'reachable') return;
+      if (lineAdvisorSyncTimer) {
+        clearTimeout(lineAdvisorSyncTimer);
+        lineAdvisorSyncTimer = null;
+      }
+      lineAdvisorSyncTimer = setTimeout(() => {
+        lineAdvisorSyncTimer = null;
+        if (AppState.lineAdvisorOpen && AppState.currentTab === 'reachable' && lineAdvisorSyncedLine === lineName) {
+          syncLineAdvisorPanel({ preferredLine: lineName });
+        }
+      }, 300);
     }
 
     function setLineAdvisorOpen(nextOpen) {
@@ -552,72 +606,129 @@ export const BOOTSTRAP_SCRIPT = `
         toggleBtn.setAttribute('aria-expanded', AppState.lineAdvisorOpen ? 'true' : 'false');
       }
       if (AppState.lineAdvisorOpen) {
-        syncLineAdvisorPanel();
+        syncLineAdvisorPanel({ preferredLine: AppState.activeRouteLine || lineAdvisorSyncedLine });
+      } else {
+        if (lineAdvisorSyncTimer) {
+          clearTimeout(lineAdvisorSyncTimer);
+          lineAdvisorSyncTimer = null;
+        }
+        updateLineAdvisorIdleMeta(AppState.activeRouteLine || lineAdvisorSyncedLine || '');
       }
     }
 
-    async function syncLineAdvisorPanel() {
+    async function syncLineAdvisorPanel(opts) {
       const panel = document.getElementById('line-advisor-panel');
       const sel = document.getElementById('line-advisor-select');
       const listEl = document.getElementById('line-advisor-list');
       const metaEl = document.getElementById('line-advisor-meta');
       if (!panel || !sel || !listEl) return;
+      if (lineAdvisorSyncTimer) {
+        clearTimeout(lineAdvisorSyncTimer);
+        lineAdvisorSyncTimer = null;
+      }
+      const o = opts || {};
+      const forceRefresh = Boolean(o.forceRefresh);
 
-      const chosenLine = populateLineAdvisorOptions();
+      const chosenLine = populateLineAdvisorOptions(o.preferredLine ? { preferredLine: o.preferredLine } : undefined);
       if (!chosenLine) return;
+      lineAdvisorSyncedLine = chosenLine;
 
       const seq = ++AppState.lineAdvisorSeq;
       const rFromEl = document.getElementById('r-from');
       const anchorSt = rFromEl ? findStationByInputValue(rFromEl.value) : null;
+      const anchorId = anchorSt && anchorSt.id ? String(anchorSt.id) : '';
+      const suicaOnly = Boolean(AppState.reachableSuicaOnly);
+      const cacheKey = chosenLine + '|' + anchorId + '|' + (suicaOnly ? '1' : '0');
       const qs = new URLSearchParams({ line: chosenLine, limit: '5' });
-      if (anchorSt && anchorSt.id) qs.set('anchor', anchorSt.id);
-      if (AppState.reachableSuicaOnly) qs.set('suicaOnly', '1');
+      if (anchorId) qs.set('anchor', anchorId);
+      if (suicaOnly) qs.set('suicaOnly', '1');
 
-      if (metaEl) metaEl.textContent = chosenLine + ' の回収しやすい運賃帯と分割コースを集計中...';
+      if (forceRefresh) LineAdvisorCache.delete(cacheKey);
+      const cached = !forceRefresh ? LineAdvisorCache.get(cacheKey) : null;
+      if (!cached && metaEl) metaEl.textContent = chosenLine + ' の回収しやすい運賃帯と分割コースを集計中...';
       try {
-        const data = await apiGet('/api/line-fare-advisor?' + qs.toString());
-        if (seq !== AppState.lineAdvisorSeq) return;
+        let data = cached;
+        if (!data) {
+          data = await apiGet('/api/line-fare-advisor?' + qs.toString());
+          if (seq !== AppState.lineAdvisorSeq) return;
+          if (data && Array.isArray(data.recommendations)) {
+            if (LineAdvisorCache.size >= 30) {
+              const firstKey = LineAdvisorCache.keys().next().value;
+              if (firstKey != null) LineAdvisorCache.delete(firstKey);
+            }
+            LineAdvisorCache.set(cacheKey, data);
+          }
+        }
+        if (typeof renderJourneyFareBar === 'function') renderJourneyFareBar();
         const recs = Array.isArray(data && data.recommendations) ? data.recommendations : [];
+        const hasUserOrigin = Boolean(anchorId);
+        const userOriginOffLine = hasUserOrigin && data.anchor_on_line === false;
         if (metaEl) {
+          const originNote = userOriginOffLine
+            ? ('代表駅: ' + data.anchor_station_name + ' ※指定発駅は路線外のため分割案は非表示')
+            : ('基準: ' + data.anchor_station_name);
           metaEl.textContent =
-            data.line_name + '（基準: ' + data.anchor_station_name + ' / ' + data.evaluated_pairs + '区間分析）';
+            data.line_name + '（' + originNote + ' / ' + data.evaluated_pairs + '区間分析）';
         }
         if (recs.length === 0) {
           listEl.innerHTML = '<div class="meta">該当する運賃帯が見つかりませんでした。</div>';
           return;
         }
         listEl.innerHTML = recs.map((item) => {
-          const course = item.suggested_course;
+          const rawCourse = item.suggested_course;
+          const courseMatchesUserOrigin = Boolean(rawCourse && (!hasUserOrigin || String(rawCourse.origin_id || '') === anchorId));
+          const course = courseMatchesUserOrigin ? rawCourse : null;
+          const isModelOriginCourse = Boolean(course && !hasUserOrigin);
           const samples = Array.isArray(item.sample_station_names) && item.sample_station_names.length
-            ? '到達例: ' + item.sample_station_names.join('・')
+            ? ((userOriginOffLine ? ('代表駅(' + (data.anchor_station_name || '') + ')からの到達例: ') : '到達例: ') + item.sample_station_names.join('・'))
             : '';
+          const anchorCountLabel = userOriginOffLine
+            ? ('代表駅(' + (data.anchor_station_name || '') + ')発 ' + item.anchor_reachable_count + '駅')
+            : ('基準駅発 ' + item.anchor_reachable_count + '駅');
+          const pickBtnLabel = userOriginOffLine ? '自発駅で逆引き' : '逆引きで確認';
+          const pickBtnTitle = userOriginOffLine
+            ? ('現在の発駅のまま IC ' + item.fare + '円の到達駅を検索します')
+            : ('IC ' + item.fare + '円の到達駅を逆引きで確認します');
           const suicaPct = Math.round((Number(item.suica_ok_ratio) || 0) * 100);
+          const isExactCourse = Boolean(course && course.is_strict_exact);
+          const coursePrefix = isModelOriginCourse
+            ? ('💡 モデル案（' + escapeHtml(course.origin_name) + '発）: ')
+            : '💡 分割案: ';
           const courseLine = course
-            ? '<div class="line-advisor-course">💡 分割案: ' +
+            ? '<div class="line-advisor-course">' + coursePrefix +
                 escapeHtml(course.origin_name) + '→' + escapeHtml(course.suggested_goal_name) +
                 '（' + escapeHtml((course.leg_fares || []).map((f) => f + '円').join(' + ')) +
                 ' / ' + escapeHtml(course.note) + '）</div>'
             : '';
+          const splitBtnLabel = isModelOriginCourse
+            ? ((isExactCourse ? '✓ ' : '✂️ ') + course.origin_name + '発を分割タブへ')
+            : (isExactCourse ? '✓ 同一運賃を分割タブで検討' : '✂️ 分割タブで検討');
+          const splitBtnTitle = course
+            ? (isModelOriginCourse
+                ? ('分割タブへ移動し、モデル発駅「' + course.origin_name + '」→「' + course.suggested_goal_name + '」を' + (isExactCourse ? '同一運賃回収で' : '') + '検索します')
+                : ('分割タブへ移動し、「' + course.origin_name + '」→「' + course.suggested_goal_name + '」を' + (isExactCourse ? '同一運賃回収で' : '') + '検索します'))
+            : '';
           const splitBtnHtml = course
-            ? '<button type="button" class="btn btn-sub line-advisor-apply-btn" ' +
+            ? '<button type="button" class="btn btn-sub line-advisor-apply-btn' + (isExactCourse ? ' is-exact' : '') + '" ' +
                 'data-origin-id="' + escapeHtml(course.origin_id) + '" ' +
                 'data-origin-name="' + escapeHtml(course.origin_name) + '" ' +
                 'data-goal-id="' + escapeHtml(course.suggested_goal_id) + '" ' +
                 'data-goal-name="' + escapeHtml(course.suggested_goal_name) + '" ' +
-                'data-strict="' + (course.is_strict_exact ? '1' : '0') + '" ' +
-                'data-fare="' + item.fare + '">分割タブで検討</button>'
+                'data-strict="' + (isExactCourse ? '1' : '0') + '" ' +
+                'data-fare="' + item.fare + '" ' +
+                'title="' + escapeHtml(splitBtnTitle) + '">' + escapeHtml(splitBtnLabel) + '</button>'
             : '';
           return '<div class="line-advisor-row">' +
             '<div class="line-advisor-row-main">' +
               '<div class="line-advisor-row-top">' +
                 '<span class="line-advisor-fare">' + item.fare + '円帯</span>' +
-                '<span class="meta">路線内 ' + item.pair_count + '区間 / 基準駅発 ' + item.anchor_reachable_count + '駅 / Suica可 ' + suicaPct + '%</span>' +
+                '<span class="meta">路線内 ' + item.pair_count + '区間 / ' + escapeHtml(anchorCountLabel) + ' / Suica可 ' + suicaPct + '%</span>' +
               '</div>' +
               (samples ? '<div class="meta">' + escapeHtml(samples) + '</div>' : '') +
               courseLine +
             '</div>' +
             '<div class="line-advisor-actions">' +
-              '<button type="button" class="btn btn-sub line-advisor-pick-fare" data-anchor-name="' + escapeHtml(data.anchor_station_name || '') + '" data-fare="' + item.fare + '">逆引きで確認</button>' +
+              '<button type="button" class="btn btn-sub line-advisor-pick-fare" data-anchor-name="' + escapeHtml(data.anchor_station_name || '') + '" data-fare="' + item.fare + '" title="' + escapeHtml(pickBtnTitle) + '">' + escapeHtml(pickBtnLabel) + '</button>' +
               splitBtnHtml +
             '</div>' +
           '</div>';
@@ -699,17 +810,31 @@ export const BOOTSTRAP_SCRIPT = `
     });
     const advisorSelect = document.getElementById('line-advisor-select');
     if (advisorSelect) advisorSelect.addEventListener('change', () => {
-      if (advisorSelect.value && typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
+      const chosen = advisorSelect.value;
+      if (lineAdvisorSyncTimer) {
+        clearTimeout(lineAdvisorSyncTimer);
+        lineAdvisorSyncTimer = null;
+      }
+      if (chosen && typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
         Telemetry.track('line_advisor_action', { action: 'select_line', fare_yen: 0, is_strict: false });
       }
-      syncLineAdvisorPanel();
+      if (chosen && typeof StationRegistry !== 'undefined' && Array.isArray(StationRegistry.lines) && StationRegistry.lines.some((l) => l.line_name === chosen)) {
+        lineAdvisorSyncedLine = chosen;
+        AppState.activeRouteLine = chosen;
+        if (typeof classifyRouteArea === 'function' && AppState.openRouteAreas && typeof AppState.openRouteAreas.add === 'function') {
+          const area = classifyRouteArea(chosen);
+          if (area !== 'CAPITAL') AppState.openRouteAreas.add(area);
+        }
+        if (typeof renderRouteMap === 'function') renderRouteMap(false);
+      }
+      syncLineAdvisorPanel(chosen ? { preferredLine: chosen } : undefined);
     });
     const advisorRefresh = document.getElementById('btn-line-advisor-refresh');
     if (advisorRefresh) advisorRefresh.addEventListener('click', () => {
       if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
         Telemetry.track('line_advisor_action', { action: 'refresh', fare_yen: 0, is_strict: false });
       }
-      syncLineAdvisorPanel();
+      syncLineAdvisorPanel({ forceRefresh: true });
     });
 
 

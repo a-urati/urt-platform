@@ -113,31 +113,55 @@ export const FARES_SCRIPT = `
       const chkEl = document.getElementById('s-strict-target-only');
       const noteEl = document.getElementById('s-strict-note');
       const customEl = document.getElementById('s-target-custom');
-      let targetCount = 0;
+      const targetFareSet = new Set();
       if (AppState.selectedTargetFares) {
         AppState.selectedTargetFares.forEach((v) => {
-          const n = Number(v);
-          if (Number.isFinite(n) && n > 0) targetCount += 1;
+          const n = Math.round(Number(v));
+          if (Number.isFinite(n) && n > 0) targetFareSet.add(n);
         });
       }
       const customRaw = (customEl ? customEl.value : '').trim();
       if (customRaw && typeof parseFareEntries === 'function') {
         const parsed = parseFareEntries(customRaw);
-        targetCount += (parsed.nums || []).filter((n) => Number.isFinite(n) && n > 0).length;
+        (parsed.nums || []).forEach((v) => {
+          const n = Math.round(Number(v));
+          if (Number.isFinite(n) && n > 0) targetFareSet.add(n);
+        });
       }
+      const targetCount = targetFareSet.size;
+      const singleTargetFare = targetCount === 1 ? Array.from(targetFareSet)[0] : null;
       const checked = Boolean(AppState.splitStrictTargetOnly);
+      const labelEl = document.getElementById('s-strict-label');
+      const isSingleTarget = targetCount === 1 && singleTargetFare !== null;
       if (chkEl) chkEl.checked = checked;
       const effective = checked && targetCount > 0;
-      if (rowEl) rowEl.classList.toggle('is-active', effective);
+      if (rowEl) {
+        rowEl.classList.toggle('is-active', effective);
+        rowEl.classList.toggle('is-armed', targetCount === 0 && checked);
+        rowEl.classList.toggle('is-empty', targetCount === 0 && !checked);
+      }
+      if (labelEl) {
+        if (targetCount === 0) {
+          labelEl.textContent = '選択した運賃のみで構成（全区間一致）';
+        } else if (isSingleTarget) {
+          labelEl.textContent = singleTargetFare + '円のみ（同一運賃回収）';
+        } else {
+          labelEl.textContent = '指定運賃（' + targetCount + '種類）のみで構成';
+        }
+      }
       if (noteEl) {
         if (targetCount === 0) {
           noteEl.textContent = checked
-            ? '※回収したいIC運賃を1つ以上選ぶと厳密チェックが適用されます'
-            : '※回収したいIC運賃を1つ以上選ぶと有効になります';
+            ? '🔒 予約中：上で運賃を1つ以上選ぶと全区間一致が自動適用されます'
+            : '※上で回収したいIC運賃を1つ以上選ぶと有効になります（チップ・直接入力の両方に対応）';
         } else if (checked) {
-          noteEl.textContent = '🔒 全区間が選択中のIC運賃のみで構成される候補に絞り込みます';
+          noteEl.textContent = isSingleTarget
+            ? ('🔒 全区間が IC ' + singleTargetFare + '円 のみで構成される候補に絞り込みます')
+            : ('🔒 全区間が指定中のIC運賃（' + targetCount + '種類）のみで構成される候補に絞り込みます');
         } else {
-          noteEl.textContent = '※ONにすると全区間が指定運賃に一致するルートのみ抽出します';
+          noteEl.textContent = isSingleTarget
+            ? ('※現在は一部一致も含む探索です（ONにすると全区間が IC ' + singleTargetFare + '円 のみに限定）')
+            : '※現在は一部一致も含む探索です（ONにすると全区間が指定運賃のみに限定）';
         }
       }
     }
