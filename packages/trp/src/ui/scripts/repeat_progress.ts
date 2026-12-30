@@ -438,7 +438,7 @@ export const REPEAT_PROGRESS_SCRIPT = `
         } else if (count >= TARGET_RIDES) {
           status = 'achieved';
           tier = 2;
-          sortScore = 2500 + Math.min(count, 99) * 5 + (isPinned ? 15 : 0);
+          sortScore = 2500 + Math.min(count, 99) * 10 + (isPinned ? 1 : 0);
         } else if (isPinned) {
           status = 'pinned_zero';
           tier = 3;
@@ -464,6 +464,15 @@ export const REPEAT_PROGRESS_SCRIPT = `
         };
       }
 
+      function comparePriorityMeta(metaA, metaB) {
+        if (!metaA && !metaB) return 0;
+        if (!metaA) return 1;
+        if (!metaB) return -1;
+        if (metaA.tier !== metaB.tier) return metaA.tier - metaB.tier;
+        if (metaA.sortScore !== metaB.sortScore) return metaB.sortScore - metaA.sortScore;
+        return Number(metaA.fare || 0) - Number(metaB.fare || 0);
+      }
+
       function compareFaresByRepeatPriority(fareA, fareB, opts) {
         const o = opts || {};
         const mk = resolveTargetMonthKey(o.monthKey, o.now);
@@ -471,9 +480,7 @@ export const REPEAT_PROGRESS_SCRIPT = `
         const pinnedFares = o.pinnedFares || Array.from(getPinnedFareSet());
         const metaA = getFarePriorityMeta(fareA, { monthKey: mk, now: o.now, countsMap, pinnedFares, addRidesOneWay: o.addRidesOneWayA || o.addRidesOneWay || 0 });
         const metaB = getFarePriorityMeta(fareB, { monthKey: mk, now: o.now, countsMap, pinnedFares, addRidesOneWay: o.addRidesOneWayB || o.addRidesOneWay || 0 });
-        if (metaA.tier !== metaB.tier) return metaA.tier - metaB.tier;
-        if (metaA.sortScore !== metaB.sortScore) return metaB.sortScore - metaA.sortScore;
-        return Number(fareA || 0) - Number(fareB || 0);
+        return comparePriorityMeta(metaA, metaB);
       }
 
       // モーダル表示用：今月タブは固定運賃(0回)も自動合流、先月タブは実績ありのみ独立保持
@@ -696,6 +703,7 @@ export const REPEAT_PROGRESS_SCRIPT = `
         estimateFareRepeatPoints,
         estimateMonthSummary,
         getFarePriorityMeta,
+        comparePriorityMeta,
         compareFaresByRepeatPriority,
         getMonthFareRows,
         togglePinnedFare,
@@ -717,7 +725,6 @@ export const REPEAT_PROGRESS_SCRIPT = `
       let clearArmTimer = null;
       let inspectedBackupRaw = '';
       let escBound = false;
-      let advisorSyncTimer = null;
 
       function getCurrentMonthKey() {
         return RepeatProgressStore.getMonthKeyJst();
@@ -1378,14 +1385,8 @@ export const REPEAT_PROGRESS_SCRIPT = `
             renderAll();
             if (typeof syncPinnedFaresAcrossViews === 'function') syncPinnedFaresAcrossViews();
             if (typeof syncRouteMapZoneSelectPinnedMarks === 'function') syncRouteMapZoneSelectPinnedMarks();
-            if (typeof syncLineAdvisorPanel === 'function' && typeof AppState !== 'undefined' && AppState.lineAdvisorOpen) {
-              if (advisorSyncTimer) clearTimeout(advisorSyncTimer);
-              advisorSyncTimer = setTimeout(() => {
-                advisorSyncTimer = null;
-                if (typeof AppState !== 'undefined' && AppState.lineAdvisorOpen) {
-                  syncLineAdvisorPanel();
-                }
-              }, 120);
+            if (typeof refreshLineAdvisorRepeatView === 'function' && typeof AppState !== 'undefined' && AppState.lineAdvisorOpen) {
+              refreshLineAdvisorRepeatView();
             }
           });
         }

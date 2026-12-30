@@ -430,40 +430,133 @@ describe('Phase 6 Step 1B: 進捗ミニバー・管理モーダル・UIスタイ
 });
 
 describe('Phase 6 Step 2A: 運賃チップ・路線図プルダウン・路線アドバイザー進捗連動', () => {
-  it('分割タブ運賃チップ: 近距離上限(1500円)超えでも進捗ありは表示・0回は非表示になり、追い込み中＞達成済＞ピン留め0回＞通常の順に並ぶ', () => {
+  const createMockNode = (tag = 'div'): any => {
+    const classSet = new Set<string>();
+    const attrs = new Map<string, string>();
+    const children: any[] = [];
+    const node: any = {
+      tagName: tag.toUpperCase(),
+      dataset: {} as Record<string, string>,
+      innerHTML: '',
+      textContent: '',
+      title: '',
+      value: '',
+      children,
+      parentNode: null,
+      appendCount: 0,
+      get nextSibling() {
+        if (!this.parentNode) return null;
+        const idx = this.parentNode.children.indexOf(this);
+        return idx >= 0 && idx + 1 < this.parentNode.children.length ? this.parentNode.children[idx + 1] : null;
+      },
+      get className() {
+        return Array.from(classSet).join(' ');
+      },
+      set className(val: string) {
+        classSet.clear();
+        String(val || '').split(/\s+/).filter(Boolean).forEach((c) => classSet.add(c));
+      },
+      classList: {
+        add: (...cs: string[]) => cs.filter(Boolean).forEach((c) => classSet.add(c)),
+        remove: (...cs: string[]) => cs.forEach((c) => classSet.delete(c)),
+        contains: (c: string) => classSet.has(c),
+        toggle: (c: string, force?: boolean) => {
+          const next = force !== undefined ? Boolean(force) : !classSet.has(c);
+          if (next) classSet.add(c); else classSet.delete(c);
+          return next;
+        },
+      },
+      setAttribute: (k: string, v: string) => { attrs.set(k, String(v)); },
+      getAttribute: (k: string) => (attrs.has(k) ? attrs.get(k)! : null),
+      addEventListener: () => {},
+      appendChild: (ch: any) => {
+        node.appendCount += 1;
+        if (ch.parentNode) {
+          const prev = ch.parentNode.children.indexOf(ch);
+          if (prev >= 0) ch.parentNode.children.splice(prev, 1);
+        }
+        ch.parentNode = node;
+        children.push(ch);
+        return ch;
+      },
+      insertBefore: (ch: any, ref: any) => {
+        if (ch.parentNode) {
+          const prev = ch.parentNode.children.indexOf(ch);
+          if (prev >= 0) ch.parentNode.children.splice(prev, 1);
+        }
+        ch.parentNode = node;
+        const idx = ref ? children.indexOf(ref) : -1;
+        if (idx >= 0) children.splice(idx, 0, ch);
+        else children.push(ch);
+        return ch;
+      },
+      remove: () => {
+        if (!node.parentNode) return;
+        const idx = node.parentNode.children.indexOf(node);
+        if (idx >= 0) node.parentNode.children.splice(idx, 1);
+        node.parentNode = null;
+      },
+      querySelector: (sel: string): any => {
+        const cls = sel.startsWith('.') ? sel.slice(1) : '';
+        for (const ch of children) {
+          if (cls && ch.classList.contains(cls)) return ch;
+          const found = ch.querySelector(sel);
+          if (found) return found;
+        }
+        return null;
+      },
+      querySelectorAll: (sel: string): any[] => {
+        const res: any[] = [];
+        for (const ch of children) {
+          if (sel === '.line-advisor-row[data-fare]') {
+            if (ch.classList.contains('line-advisor-row') && ch.getAttribute('data-fare') !== null) res.push(ch);
+          } else if (sel.startsWith('.') && ch.classList.contains(sel.slice(1))) {
+            res.push(ch);
+          }
+          res.push(...ch.querySelectorAll(sel));
+        }
+        return res;
+      },
+    };
+    return node;
+  };
+
+  it('分割チップ・逆引きチップ・路線図プルダウン: 逆転バグ解消・遠距離選択分離・N+1排除・状態クラス整合が成立する', () => {
     const store = new Map<string, string>();
+    let getItemCalls = 0;
+
     const makeChipEl = (fare: number) => {
-      const el = new FakeElement('chip-' + fare, ['chip', 'chip-target']);
-      (el as any).dataset = { fare: String(fare) };
+      const el = createMockNode('span');
+      el.className = 'chip chip-target';
+      el.dataset = { fare: String(fare) };
       return el;
     };
-    // 1694円・2310円は SHORT_DISTANCE_MAX_FARE(1500円) を超える遠距離運賃
-    const chipList = [
-      makeChipEl(155),
-      makeChipEl(178),
-      makeChipEl(209),
-      makeChipEl(319),
-      makeChipEl(1694),
-      makeChipEl(2310),
-    ];
-    const appendedOrder: FakeElement[] = [];
-    const targetChipsEl = new FakeElement('s-target-chips') as any;
+    // 1694円(遠距離・8回), 209円(6回), 319円(12回・未固定), 418円(10回・固定),
+    // 178円(0回・固定), 2310円(遠距離・0回・選択中), 2420円(遠距離・0回・未選択), 155円(通常)
+    const chipList = [155, 178, 209, 319, 418, 1694, 2310, 2420].map(makeChipEl);
+    const targetChipsEl = createMockNode('div');
     targetChipsEl.querySelectorAll = () => chipList;
-    targetChipsEl.appendChild = (el: FakeElement) => { appendedOrder.push(el); };
-    const hintEl = new FakeElement('s-target-hint');
+    const hintEl = createMockNode('div');
 
-    const opt209 = new FakeElement('opt-209') as any;
-    opt209.value = '209';
-    opt209.setAttribute('data-base-label', '209円帯（10駅）');
-    const selZoneEl = new FakeElement('sel-routemap-zone') as any;
-    selZoneEl.options = [opt209];
+    const makeOpt = (fare: number, label: string) => {
+      const o = createMockNode('option');
+      o.value = String(fare);
+      o.setAttribute('data-base-label', label);
+      return o;
+    };
+    const opt209 = makeOpt(209, '209円帯（10駅）');
+    const opt319 = makeOpt(319, '319円帯（8駅）');
+    const opt155 = makeOpt(155, '155円帯（5駅）');
+    const selZoneEl = createMockNode('select');
+    selZoneEl.options = [opt155, opt209, opt319];
 
     const sandbox: Record<string, unknown> = {
       console, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, URL,
       setTimeout, clearTimeout,
       window: { location: { pathname: '/trp', search: '', href: 'https://example.com/trp' }, addEventListener: () => {} },
       document: {
-        body: new FakeElement('body'),
+        body: createMockNode('body'),
+        createElement: (tag: string) => createMockNode(tag),
         getElementById: (id: string) => {
           if (id === 's-target-chips') return targetChipsEl;
           if (id === 's-target-hint') return hintEl;
@@ -475,12 +568,12 @@ describe('Phase 6 Step 2A: 運賃チップ・路線図プルダウン・路線�
         addEventListener: () => {},
       },
       localStorage: {
-        getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+        getItem: (k: string) => { getItemCalls += 1; return store.has(k) ? store.get(k)! : null; },
         setItem: (k: string, v: string) => { store.set(k, String(v)); },
         removeItem: (k: string) => { store.delete(k); },
       },
       PinnedFaresFav: {
-        getRawItems: () => [178],
+        getRawItems: () => [178, 418],
         add: () => {},
         remove: () => {},
         setAll: () => {},
@@ -489,49 +582,180 @@ describe('Phase 6 Step 2A: 運賃チップ・路線図プルダウン・路線�
     vm.createContext(sandbox);
     vm.runInContext(
       CORE_SCRIPT + '\n' + REPEAT_PROGRESS_SCRIPT + '\n' + FARES_SCRIPT +
-      '\nthis.__Store = RepeatProgressStore;\nthis.__AppState = AppState;\nthis.__renderSplit = renderSplitPinnedSummary;\nthis.__syncZone = syncRouteMapZoneSelectPinnedMarks;',
+      '\nthis.__Store = RepeatProgressStore;\nthis.__AppState = AppState;' +
+      '\nthis.__renderSplit = renderSplitPinnedSummary;\nthis.__syncZone = syncRouteMapZoneSelectPinnedMarks;' +
+      '\nthis.__makeReachChip = makeReachableFareChip;\nthis.__createCtx = createRepeatFareContext;',
+      sandbox
+    );
+
+    const Store = sandbox.__Store as Record<string, (...args: any[]) => any>;
+    const AppState = sandbox.__AppState as Record<string, any>;
+    AppState.loadedSplitStationId = 'st_tokyo';
+    AppState.pinnedFares = [178, 418];
+    AppState.selectedTargetFares = new Set([2310]);
+
+    Store.setCount(1694, 8);
+    Store.setCount(209, 6);
+    Store.setCount(319, 12);
+    Store.setCount(418, 10);
+
+    // 達成済の逆転バグ解消: 12回(未固定) > 10回(固定)
+    const m319 = Store.getFarePriorityMeta(319, { pinnedFares: [178, 418] });
+    const m418 = Store.getFarePriorityMeta(418, { pinnedFares: [178, 418] });
+    assert.ok(Store.comparePriorityMeta(m319, m418) < 0, '達成済12回(未固定)が10回(固定)より優先されること');
+
+    // createRepeatFareContext 引数省略時は PinnedFaresFav/AppState へフォールバックすること
+    AppState.pinnedFares = [];
+    const fallbackCtx = (sandbox.__createCtx as () => any)();
+    assert.deepEqual(fallbackCtx.pinnedFares, [178, 418]);
+    AppState.pinnedFares = [178, 418];
+
+    // 1) 分割タブ運賃チップ: 並び順 & N+1排除（getItem === 1）
+    getItemCalls = 0;
+    (sandbox.__renderSplit as () => void)();
+    assert.equal(getItemCalls, 1, '分割チップ描画のlocalStorage読み出しは1回に集約されること');
+    assert.deepEqual(
+      targetChipsEl.children.map((el: any) => Number(el.dataset.fare)),
+      [1694, 209, 319, 418, 178, 2310, 155]
+    );
+    assert.equal(chipList[5].classList.contains('hidden'), false, '遠距離(1694円)でも進捗ありなら表示されること');
+    assert.equal(chipList[6].classList.contains('hidden'), false, '遠距離(2310円)選択中は表示されること');
+    assert.equal(chipList[6].classList.contains('chip-pinned'), false, '選択中の遠距離未固定運賃にpinned偽装が漏れないこと');
+    assert.equal(chipList[7].classList.contains('hidden'), true, '遠距離(2420円)進捗0回・未選択は非表示であること');
+
+    // 2) 路線図プルダウン: バッジ反映 & N+1排除（getItem === 1）
+    getItemCalls = 0;
+    (sandbox.__syncZone as () => void)();
+    assert.equal(getItemCalls, 1, '路線図プルダウン更新のlocalStorage読み出しは1回に集約されること');
+    assert.ok(opt209.textContent.includes('[6/10]'));
+    assert.ok(opt319.textContent.includes('[12回✓]'));
+    assert.equal(opt155.textContent, '155円帯（5駅）');
+
+    // 3) 逆引きチップ: repeatCtx渡しでgetItem === 0、hot/achieved/emptyクラスが整合する
+    getItemCalls = 0;
+    const ctx = (sandbox.__createCtx as (s: Set<number>) => any)(new Set([178, 418]));
+    assert.equal(getItemCalls, 1);
+    const hotChip = (sandbox.__makeReachChip as (...args: any[]) => any)(209, 5, false, 'catalog', ctx);
+    const hotEmptyChip = (sandbox.__makeReachChip as (...args: any[]) => any)(209, 0, false, 'catalog', ctx);
+    const achChip = (sandbox.__makeReachChip as (...args: any[]) => any)(319, 4, false, 'catalog', ctx);
+    assert.equal(getItemCalls, 1, 'repeatCtx渡し時はチップ生成ごとにlocalStorageを読み直さないこと');
+    assert.equal(hotChip.classList.contains('chip-repeat-hot'), true);
+    assert.ok(hotChip.innerHTML.includes('fare-tile-repeat is-hot'));
+    assert.ok(hotChip.innerHTML.includes('6/10'));
+    assert.equal(hotEmptyChip.classList.contains('chip-empty'), true);
+    assert.equal(achChip.classList.contains('chip-repeat-achieved'), true);
+    assert.ok(achChip.innerHTML.includes('12回✓'));
+  });
+
+  it('路線アドバイザー同期更新: 通信/タイマー無しでバッジ反映・並び替え・無用DOM移動抑止・0回復帰が動作する', () => {
+    const html = renderAppHtml();
+    assert.ok(html.includes('.chip.chip-repeat-hot:not(.active):not(.chip-empty)'), '0駅チップを除外した追い込みCSSであること');
+    assert.ok(html.includes('.chip.chip-repeat-achieved:not(.active):not(.chip-empty)'), '0駅チップを除外した達成CSSであること');
+    assert.ok(html.includes('.chip.active .fare-tile-repeat.is-hot'), '選択中の追い込みバッジがアンバー色を維持すること');
+    assert.ok(html.includes('.chip.active .fare-tile-repeat.is-achieved'), '選択中の達成バッジが緑色になること');
+    assert.ok(html.includes('RepeatProgressStore.comparePriorityMeta'), '共通メタ比較APIを使用していること');
+    assert.ok(!html.includes('advisorSyncTimer'), '旧120msデバウンスタイマーが撤去されていること');
+    assert.ok(!html.includes('priorityPinnedList'), 'pinnedFares偽装コードが撤去されていること');
+    assert.ok(!html.includes('RepeatProgressStore.getFarePriority('), '存在しない旧メソッド名の参照が残っていないこと');
+
+    const scriptPos = html.indexOf('<script>');
+    const inlineJs = html.slice(scriptPos + '<script>'.length, html.lastIndexOf('</script>'));
+    assert.doesNotThrow(() => new Function(inlineJs));
+
+    // 関数境界ベースで resolveAdvisorPinnedFares + refreshLineAdvisorRepeatView を安全に抽出
+    const fnStart = inlineJs.indexOf('function resolveAdvisorPinnedFares() {');
+    const fnEnd = inlineJs.indexOf('\n    function setLineAdvisorOpen(', fnStart);
+    assert.ok(fnStart >= 0 && fnEnd > fnStart, 'resolveAdvisorPinnedFares / refreshLineAdvisorRepeatView が抽出できること');
+    const fnSrc = inlineJs.slice(fnStart, fnEnd);
+
+    const store = new Map<string, string>();
+    let getItemCalls = 0;
+    const listEl = createMockNode('div');
+    const makeAdvRow = (fare: number, baseIdx: number) => {
+      const row = createMockNode('div');
+      row.className = 'line-advisor-row';
+      row.setAttribute('data-fare', String(fare));
+      row.setAttribute('data-base-idx', String(baseIdx));
+      const main = createMockNode('div');
+      main.className = 'line-advisor-row-main';
+      const top = createMockNode('div');
+      top.className = 'line-advisor-row-top';
+      const fareSpan = createMockNode('span');
+      fareSpan.className = 'line-advisor-fare';
+      fareSpan.textContent = fare + '円帯';
+      const metaSpan = createMockNode('span');
+      metaSpan.className = 'meta';
+      top.appendChild(fareSpan);
+      top.appendChild(metaSpan);
+      main.appendChild(top);
+      row.appendChild(main);
+      return row;
+    };
+    listEl.appendChild(makeAdvRow(155, 0));
+    listEl.appendChild(makeAdvRow(209, 1));
+    listEl.appendChild(makeAdvRow(319, 2));
+
+    const sandbox: Record<string, unknown> = {
+      console, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, URL,
+      window: { location: { pathname: '/trp', search: '', href: 'https://example.com/trp' }, addEventListener: () => {} },
+      document: {
+        createElement: (tag: string) => createMockNode(tag),
+        getElementById: (id: string) => (id === 'line-advisor-list' ? listEl : null),
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener: () => {},
+      },
+      localStorage: {
+        getItem: (k: string) => { getItemCalls += 1; return store.has(k) ? store.get(k)! : null; },
+        setItem: (k: string, v: string) => { store.set(k, String(v)); },
+        removeItem: (k: string) => { store.delete(k); },
+      },
+      PinnedFaresFav: { getRawItems: () => [319], add: () => {}, remove: () => {}, setAll: () => {} },
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(
+      CORE_SCRIPT + '\n' + REPEAT_PROGRESS_SCRIPT + '\n' + fnSrc +
+      '\nthis.__Store = RepeatProgressStore;\nthis.__AppState = AppState;\nthis.__refresh = refreshLineAdvisorRepeatView;',
       sandbox
     );
     const Store = sandbox.__Store as Record<string, (...args: any[]) => any>;
     const AppState = sandbox.__AppState as Record<string, any>;
-    AppState.loadedSplitStationId = 'st_tokyo';
-    AppState.pinnedFares = [178];
-    AppState.selectedTargetFares = new Set();
+    const refresh = sandbox.__refresh as () => void;
+    AppState.lineAdvisorOpen = true;
+    AppState.pinnedFares = [];
 
-    // 1694円(遠距離・進捗あり8回)、209円(6回)、319円(達成12回)、2310円(遠距離・0回)
-    Store.setCount(1694, 8);
-    Store.setCount(209, 6);
-    Store.setCount(319, 12);
-
-    (sandbox.__renderSplit as () => void)();
-
-    // 並び順: 1694(あと2回) → 209(あと4回) → 319(達成12回) → 178(ピン0回) → 155(通常)
-    // 2310円は遠距離かつ未利用のため hidden で visibleChips に含まれない
+    Store.setCount(319, 10);
+    Store.setCount(209, 7);
+    getItemCalls = 0;
+    listEl.appendCount = 0;
+    refresh();
+    assert.equal(getItemCalls, 1, 'アドバイザー更新のlocalStorage読み出しは1回に集約されること');
+    assert.equal(listEl.appendCount, 3, '順位変化時は行が再配置されること');
     assert.deepEqual(
-      appendedOrder.map((el: any) => Number(el.dataset.fare)),
-      [1694, 209, 319, 178, 155]
+      listEl.children.map((el: any) => Number(el.getAttribute('data-fare'))),
+      [209, 319, 155]
     );
-    assert.equal(chipList[4].classList.contains('hidden'), false, '遠距離(1694円)でも進捗ありなら表示されること');
-    assert.equal(chipList[5].classList.contains('hidden'), true, '遠距離(2310円)かつ進捗0回は非表示のままであること');
-    assert.equal(chipList[4].classList.contains('chip-repeat-hot'), true);
-    assert.ok(chipList[4].innerHTML.includes('8/10'));
-    assert.equal(chipList[3].classList.contains('chip-repeat-achieved'), true);
-    assert.ok(chipList[3].innerHTML.includes('12回✓'));
+    assert.equal(listEl.children[0].classList.contains('is-repeat-hot'), true);
+    assert.ok(listEl.children[0].querySelector('.line-advisor-repeat-badge').textContent.includes('7/10回'));
+    assert.equal(listEl.children[1].classList.contains('is-repeat-achieved'), true);
+    assert.ok(listEl.children[1].querySelector('.line-advisor-repeat-badge').textContent.includes('10回達成'));
 
-    // 路線図運賃帯プルダウンにも [6/10] が反映されること
-    (sandbox.__syncZone as () => void)();
-    assert.ok(opt209.textContent.includes('[6/10]'));
-  });
+    // 順位が変わらない +1 更新（7→8回）では DOM 再アペンドが走らずバッジ文言だけ更新されること
+    Store.setCount(209, 8);
+    listEl.appendCount = 0;
+    refresh();
+    assert.equal(listEl.appendCount, 0, '順位不変時は不要なDOM再アペンドを抑止すること');
+    assert.ok(listEl.children[0].querySelector('.line-advisor-repeat-badge').textContent.includes('8/10回'));
 
-  it('HTML契約: 路線アドバイザー進捗バッジと共通優先度API参照・インラインJS構文エラーゼロが維持されている', () => {
-    const html = renderAppHtml();
-    assert.ok(html.includes('line-advisor-repeat-badge'), '路線アドバイザー用進捗バッジが含まれること');
-    assert.ok(html.includes('chip-repeat-pill'), '運賃チップ進捗ピルが含まれること');
-    assert.ok(html.includes('RepeatProgressStore.compareFaresByRepeatPriority'), '共通優先度ソートAPIを使用していること');
-    assert.ok(!html.includes('RepeatProgressStore.getFarePriority('), '存在しない旧メソッド名の参照が残っていないこと');
-    const scriptPos = html.indexOf('<script>');
-    const inlineJs = html.slice(scriptPos + '<script>'.length, html.lastIndexOf('</script>'));
-    assert.doesNotThrow(() => new Function(inlineJs));
+    // 実績をすべて0へ戻すと data-base-idx の元順位へ復帰しバッジも消える
+    Store.setCount(209, 0);
+    Store.setCount(319, 0);
+    refresh();
+    assert.deepEqual(
+      listEl.children.map((el: any) => Number(el.getAttribute('data-fare'))),
+      [155, 209, 319]
+    );
+    assert.equal(listEl.children[1].querySelector('.line-advisor-repeat-badge'), null);
+    assert.equal(listEl.children[2].querySelector('.line-advisor-repeat-badge'), null);
   });
 });
-

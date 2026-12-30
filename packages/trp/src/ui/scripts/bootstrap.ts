@@ -596,6 +596,78 @@ export const BOOTSTRAP_SCRIPT = `
       }, 300);
     }
 
+    function resolveAdvisorPinnedFares() {
+      if (typeof AppState !== 'undefined' && AppState && Array.isArray(AppState.pinnedFares) && AppState.pinnedFares.length > 0) {
+        return AppState.pinnedFares.map((f) => Number(f)).filter((f) => Number.isFinite(f) && f > 0);
+      }
+      if (typeof PinnedFaresFav !== 'undefined' && PinnedFaresFav && typeof PinnedFaresFav.getRawItems === 'function') {
+        return (PinnedFaresFav.getRawItems() || []).map((f) => Number(f)).filter((f) => Number.isFinite(f) && f > 0);
+      }
+      return [];
+    }
+
+    function refreshLineAdvisorRepeatView() {
+      if (typeof AppState === 'undefined' || !AppState.lineAdvisorOpen) return;
+      const listEl = document.getElementById('line-advisor-list');
+      if (!listEl || typeof listEl.querySelectorAll !== 'function') return;
+      const rows = Array.from(listEl.querySelectorAll('.line-advisor-row[data-fare]'));
+      if (rows.length === 0) return;
+      const hasStore = typeof RepeatProgressStore !== 'undefined' && RepeatProgressStore && typeof RepeatProgressStore.getFarePriorityMeta === 'function';
+      if (!hasStore) return;
+      const countsMap = typeof RepeatProgressStore.getCounts === 'function' ? RepeatProgressStore.getCounts() : null;
+      const pinnedFares = resolveAdvisorPinnedFares();
+      const decorated = rows.map((row, domIdx) => {
+        const fare = Number(row.getAttribute('data-fare'));
+        const rawBase = Number(row.getAttribute('data-base-idx'));
+        const baseIdx = Number.isFinite(rawBase) ? rawBase : domIdx;
+        const meta = RepeatProgressStore.getFarePriorityMeta(fare, { countsMap, pinnedFares });
+        const isHot = Boolean(meta && meta.status === 'in_progress');
+        const isAch = Boolean(meta && meta.status === 'achieved');
+        if (row.classList && typeof row.classList.toggle === 'function') {
+          row.classList.toggle('is-repeat-hot', isHot);
+          row.classList.toggle('is-repeat-achieved', isAch);
+        }
+        const topEl = typeof row.querySelector === 'function' ? row.querySelector('.line-advisor-row-top') : null;
+        if (topEl) {
+          let badgeEl = typeof topEl.querySelector === 'function' ? topEl.querySelector('.line-advisor-repeat-badge') : null;
+          if (meta && meta.count > 0) {
+            if (!badgeEl && typeof document.createElement === 'function') {
+              badgeEl = document.createElement('span');
+              const fareEl = typeof topEl.querySelector === 'function' ? topEl.querySelector('.line-advisor-fare') : null;
+              if (fareEl && typeof topEl.insertBefore === 'function') {
+                topEl.insertBefore(badgeEl, fareEl.nextSibling || null);
+              } else if (typeof topEl.appendChild === 'function') {
+                topEl.appendChild(badgeEl);
+              }
+            }
+            if (badgeEl) {
+              badgeEl.className = 'line-advisor-repeat-badge ' + (isHot ? 'is-hot' : 'is-achieved');
+              badgeEl.textContent = isHot
+                ? ('🔥 今月 ' + meta.count + '/10回（あと' + meta.remainingTo10 + '回）')
+                : ('🎉 今月 ' + meta.count + '回達成');
+            }
+          } else if (badgeEl && typeof badgeEl.remove === 'function') {
+            badgeEl.remove();
+          }
+        }
+        return { row, baseIdx, meta };
+      });
+      decorated.sort((a, b) => {
+        const aHas = Boolean(a.meta && a.meta.count > 0);
+        const bHas = Boolean(b.meta && b.meta.count > 0);
+        if (!aHas && !bHas) return a.baseIdx - b.baseIdx;
+        if (aHas !== bHas) return aHas ? -1 : 1;
+        if (typeof RepeatProgressStore.comparePriorityMeta === 'function') {
+          return RepeatProgressStore.comparePriorityMeta(a.meta, b.meta) || (a.baseIdx - b.baseIdx);
+        }
+        return a.baseIdx - b.baseIdx;
+      });
+      const orderChanged = decorated.some((d, idx) => d.row !== rows[idx]);
+      if (orderChanged && typeof listEl.appendChild === 'function') {
+        decorated.forEach((d) => listEl.appendChild(d.row));
+      }
+    }
+
     function setLineAdvisorOpen(nextOpen) {
       AppState.lineAdvisorOpen = Boolean(nextOpen);
       const bodyEl = document.getElementById('line-advisor-body');
@@ -675,30 +747,33 @@ export const BOOTSTRAP_SCRIPT = `
           return;
         }
         const orderedRecs = recs.slice();
+        const advisorBaseIdxMap = new Map(orderedRecs.map((it, idx) => [it, idx]));
         const hasRepeatStore = typeof RepeatProgressStore !== 'undefined' && RepeatProgressStore && typeof RepeatProgressStore.getFarePriorityMeta === 'function';
         const advisorRepeatCounts = hasRepeatStore && typeof RepeatProgressStore.getCounts === 'function'
           ? RepeatProgressStore.getCounts()
           : null;
+        const advisorPinnedFares = resolveAdvisorPinnedFares();
         const advisorRepeatMetaMap = new Map();
         if (hasRepeatStore) {
           orderedRecs.forEach((it) => {
-            const m = RepeatProgressStore.getFarePriorityMeta(it.fare, { countsMap: advisorRepeatCounts });
+            const m = RepeatProgressStore.getFarePriorityMeta(it.fare, { countsMap: advisorRepeatCounts, pinnedFares: advisorPinnedFares });
             if (m) advisorRepeatMetaMap.set(it.fare, m);
           });
           const hasAnyProgress = orderedRecs.some((it) => {
             const m = advisorRepeatMetaMap.get(it.fare);
             return Boolean(m && m.count > 0);
           });
-          if (hasAnyProgress && typeof RepeatProgressStore.compareFaresByRepeatPriority === 'function') {
-            const idxMap = new Map(orderedRecs.map((it, idx) => [it, idx]));
+          if (hasAnyProgress && typeof RepeatProgressStore.comparePriorityMeta === 'function') {
             orderedRecs.sort((a, b) => {
               const ma = advisorRepeatMetaMap.get(a.fare);
               const mb = advisorRepeatMetaMap.get(b.fare);
               const aHas = Boolean(ma && ma.count > 0);
               const bHas = Boolean(mb && mb.count > 0);
-              if (!aHas && !bHas) return (idxMap.get(a) || 0) - (idxMap.get(b) || 0);
+              const ba = advisorBaseIdxMap.has(a) ? advisorBaseIdxMap.get(a) : 0;
+              const bb = advisorBaseIdxMap.has(b) ? advisorBaseIdxMap.get(b) : 0;
+              if (!aHas && !bHas) return ba - bb;
               if (aHas !== bHas) return aHas ? -1 : 1;
-              return RepeatProgressStore.compareFaresByRepeatPriority(a.fare, b.fare, { countsMap: advisorRepeatCounts });
+              return RepeatProgressStore.comparePriorityMeta(ma, mb) || (ba - bb);
             });
           }
         }
@@ -755,7 +830,8 @@ export const BOOTSTRAP_SCRIPT = `
                 ? '<span class="line-advisor-repeat-badge is-hot">🔥 今月 ' + repeatMeta.count + '/10回（あと' + repeatMeta.remainingTo10 + '回）</span>'
                 : '<span class="line-advisor-repeat-badge is-achieved">🎉 今月 ' + repeatMeta.count + '回達成</span>')
             : '';
-          return '<div class="line-advisor-row' + repeatRowCls + '">' +
+          const baseIdx = advisorBaseIdxMap.has(item) ? advisorBaseIdxMap.get(item) : 0;
+          return '<div class="line-advisor-row' + repeatRowCls + '" data-fare="' + Number(item.fare) + '" data-base-idx="' + baseIdx + '">' +
             '<div class="line-advisor-row-main">' +
               '<div class="line-advisor-row-top">' +
                 '<span class="line-advisor-fare">' + item.fare + '円帯</span>' +

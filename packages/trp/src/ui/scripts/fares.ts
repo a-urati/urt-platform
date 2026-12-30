@@ -173,6 +173,26 @@ export const FARES_SCRIPT = `
       return RepeatProgressStore.getFarePriorityMeta(fareVal, opts);
     }
 
+    function resolveRepeatPinnedFaresFallback() {
+      if (typeof AppState !== 'undefined' && AppState && Array.isArray(AppState.pinnedFares) && AppState.pinnedFares.length > 0) {
+        return AppState.pinnedFares.map((f) => Number(f)).filter((f) => Number.isFinite(f) && f > 0);
+      }
+      if (typeof PinnedFaresFav !== 'undefined' && PinnedFaresFav && typeof PinnedFaresFav.getRawItems === 'function') {
+        return (PinnedFaresFav.getRawItems() || []).map((f) => Number(f)).filter((f) => Number.isFinite(f) && f > 0);
+      }
+      return [];
+    }
+
+    function createRepeatFareContext(pinnedSet) {
+      if (typeof RepeatProgressStore === 'undefined' || !RepeatProgressStore || typeof RepeatProgressStore.getFarePriorityMeta !== 'function') {
+        return null;
+      }
+      return {
+        countsMap: typeof RepeatProgressStore.getCounts === 'function' ? RepeatProgressStore.getCounts() : null,
+        pinnedFares: pinnedSet != null ? Array.from(pinnedSet) : resolveRepeatPinnedFaresFallback()
+      };
+    }
+
     function formatRepeatChipBadgeHtml(meta, clsName) {
       if (!meta || meta.count <= 0) return '';
       if (meta.status === 'in_progress') {
@@ -182,6 +202,12 @@ export const FARES_SCRIPT = `
         return '<span class="' + clsName + ' is-achieved">' + meta.count + '回✓</span>';
       }
       return '';
+    }
+
+    function formatRepeatChipTitleSuffix(meta, sep) {
+      if (!meta || meta.count <= 0) return '';
+      return (sep || '') + '今月 ' + meta.count + '回' +
+        (meta.status === 'in_progress' ? ('・あと' + meta.remainingTo10 + '回で達成') : '・10回達成済');
     }
 
     function renderSplitPinnedSummary() {
@@ -203,24 +229,15 @@ export const FARES_SCRIPT = `
       const chips = Array.from(targetChips.querySelectorAll('.chip-target'));
       if (chips.length === 0) return;
 
-      const hasRepeatStore = typeof RepeatProgressStore !== 'undefined' && RepeatProgressStore && typeof RepeatProgressStore.getFarePriorityMeta === 'function';
-      const repeatCountsMap = hasRepeatStore && typeof RepeatProgressStore.getCounts === 'function'
-        ? RepeatProgressStore.getCounts()
-        : null;
-      const pinnedFaresList = Array.from(pinnedSet);
-      const priorityPinnedSet = new Set(pinnedSet);
-      selectedSet.forEach((fv) => {
-        if (!isShortDistanceFare(fv)) priorityPinnedSet.add(fv);
-      });
-      const priorityPinnedList = Array.from(priorityPinnedSet);
+      const repeatCtx = createRepeatFareContext(pinnedSet);
       const repeatMetaMap = new Map();
-      chips.forEach((el) => {
-        const fv = Number(el.dataset.fare);
-        const rm = hasRepeatStore
-          ? RepeatProgressStore.getFarePriorityMeta(fv, { countsMap: repeatCountsMap, pinnedFares: pinnedFaresList })
-          : null;
-        if (rm) repeatMetaMap.set(fv, rm);
-      });
+      if (repeatCtx) {
+        chips.forEach((el) => {
+          const fv = Number(el.dataset.fare);
+          const rm = getRepeatFareMetaSafe(fv, repeatCtx);
+          if (rm) repeatMetaMap.set(fv, rm);
+        });
+      }
       const visibleChips = chips.filter((el) => {
         const fv = Number(el.dataset.fare);
         const rm = repeatMetaMap.get(fv);
@@ -242,20 +259,29 @@ export const FARES_SCRIPT = `
         const badgeHtml = formatRepeatChipBadgeHtml(rm, 'chip-repeat-pill');
         if (badgeHtml) {
           el.innerHTML = (isPin ? '🎯 ' : '') + fv + '円' + badgeHtml;
-          el.title = fv + '円（今月 ' + rm.count + '回' + (rm.status === 'in_progress' ? ('・あと' + rm.remainingTo10 + '回で達成') : '・10回達成済') + '）';
+          el.title = fv + '円（' + formatRepeatChipTitleSuffix(rm, '') + '）';
         } else {
           el.textContent = (isPin ? '🎯 ' : '') + fv + '円';
           el.title = '';
         }
       });
+      const canCompareMeta = Boolean(repeatCtx && typeof RepeatProgressStore !== 'undefined' && RepeatProgressStore && typeof RepeatProgressStore.comparePriorityMeta === 'function');
+      const rankOfChip = (fv, meta) => {
+        if (meta.tier <= 3) return meta.tier;
+        return (!isShortDistanceFare(fv) && selectedSet.has(fv)) ? 3.5 : 4;
+      };
       visibleChips.sort((a, b) => {
         const fa = Number(a.dataset.fare);
         const fb = Number(b.dataset.fare);
-        if (hasRepeatStore && typeof RepeatProgressStore.compareFaresByRepeatPriority === 'function') {
-          return RepeatProgressStore.compareFaresByRepeatPriority(fa, fb, {
-            countsMap: repeatCountsMap,
-            pinnedFares: priorityPinnedList
-          });
+        if (canCompareMeta) {
+          const ma = repeatMetaMap.get(fa);
+          const mb = repeatMetaMap.get(fb);
+          if (ma && mb) {
+            const ra = rankOfChip(fa, ma);
+            const rb = rankOfChip(fb, mb);
+            if (ra !== rb) return ra - rb;
+            return RepeatProgressStore.comparePriorityMeta(ma, mb);
+          }
         }
         const pa = (pinnedSet.has(fa) || (!isShortDistanceFare(fa) && selectedSet.has(fa))) ? 0 : 1;
         const pb = (pinnedSet.has(fb) || (!isShortDistanceFare(fb) && selectedSet.has(fb))) ? 0 : 1;
@@ -281,6 +307,7 @@ export const FARES_SCRIPT = `
       const sel = document.getElementById('sel-routemap-zone');
       if (!sel) return;
       const pinnedSet = new Set((AppState.pinnedFares || []).map((f) => Number(f)));
+      const repeatCtx = createRepeatFareContext(pinnedSet);
       for (const opt of Array.from(sel.options)) {
         const fn = Number(opt.value);
         if (!Number.isFinite(fn) || fn <= 0) continue;
@@ -289,7 +316,7 @@ export const FARES_SCRIPT = `
         const isZeroLine = opt.getAttribute('data-zero-line') === '1';
         const isPin = pinnedSet.has(fn);
         const prefix = isZeroLine ? (isPin ? '🎯⊘ ' : '⊘ ') : (isPin ? '🎯 ' : '');
-        const rm = getRepeatFareMetaSafe(fn);
+        const rm = repeatCtx ? getRepeatFareMetaSafe(fn, repeatCtx) : null;
         const suffix = rm && rm.count > 0
           ? (rm.status === 'in_progress' ? (' [' + rm.count + '/10]') : (' [' + rm.count + '回✓]'))
           : '';
@@ -297,15 +324,13 @@ export const FARES_SCRIPT = `
       }
     }
 
-    function makeReachableFareChip(fareVal, count, isPinned, laneRole) {
+    function makeReachableFareChip(fareVal, count, isPinned, laneRole, repeatCtx) {
       const isEmpty = count <= 0;
       const isPinnedLane = laneRole === 'pinned';
       const chip = document.createElement('span');
-      const repeatMeta = getRepeatFareMetaSafe(fareVal);
+      const repeatMeta = getRepeatFareMetaSafe(fareVal, repeatCtx || undefined);
       const repeatBadgeHtml = formatRepeatChipBadgeHtml(repeatMeta, 'fare-tile-repeat');
-      const repeatTitleSuffix = repeatMeta && repeatMeta.count > 0
-        ? (' / 今月' + repeatMeta.count + '回' + (repeatMeta.status === 'in_progress' ? ('・あと' + repeatMeta.remainingTo10 + '回') : '・達成済'))
-        : '';
+      const repeatTitleSuffix = formatRepeatChipTitleSuffix(repeatMeta, ' / ');
       let cls = 'chip';
       if (isPinnedLane && isPinned) cls += ' chip-pinned chip-pinned-removable chip-pinned-tile';
       else if (isPinned) cls += ' chip-catalog-pinned';
@@ -610,6 +635,7 @@ export const FARES_SCRIPT = `
 
       const pinnedFares = PinnedFaresFav.getItems(countMap);
       const pinnedSet = new Set(pinnedFares.map((f) => Number(f)));
+      const reachableRepeatCtx = createRepeatFareContext(pinnedSet);
 
       const catalogSet = new Set();
       if (FareCatalog.loaded && Array.isArray(FareCatalog.allFares) && FareCatalog.allFares.length > 0) {
@@ -839,7 +865,7 @@ export const FARES_SCRIPT = `
         scrollPinned.className = 'fare-lane-scroll';
         const isReord = PinnedFaresFav.isReordering();
         pinnedFares.forEach((f, idx) => {
-          const chipEl = makeReachableFareChip(f, countMap.get(f) || 0, true, 'pinned');
+          const chipEl = makeReachableFareChip(f, countMap.get(f) || 0, true, 'pinned', reachableRepeatCtx);
           chipEl.setAttribute('data-sortable-key', String(f));
           if (isReord) {
             if (SortableUI.supportsPointerDrag()) {
@@ -926,7 +952,7 @@ export const FARES_SCRIPT = `
         const gridCatalog = document.createElement('div');
         gridCatalog.className = 'fare-catalog-grid';
         for (const f of catalogFares) {
-          gridCatalog.appendChild(makeReachableFareChip(f, countMap.get(f) || 0, pinnedSet.has(f), 'catalog'));
+          gridCatalog.appendChild(makeReachableFareChip(f, countMap.get(f) || 0, pinnedSet.has(f), 'catalog', reachableRepeatCtx));
         }
         accBody.appendChild(gridCatalog);
       }
