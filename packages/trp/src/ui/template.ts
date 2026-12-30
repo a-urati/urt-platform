@@ -488,4 +488,6 @@ export const REPEAT_MODAL_HTML = `
       </details>
     </div>
   </div>
+
+  <div id="repeat-action-toast" class="repeat-action-toast hidden" role="status" aria-live="polite" data-toast-undo-id=""></div>
 `;

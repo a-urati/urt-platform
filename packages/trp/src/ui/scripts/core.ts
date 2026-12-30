@@ -1147,6 +1147,12 @@ export const CORE_SCRIPT = `
           if (c && typeof c === 'object') return c;
         } catch (e) {}
       }
+      if (typeof RepeatProgressStore !== 'undefined' && RepeatProgressStore && typeof RepeatProgressStore.getCounts === 'function') {
+        try {
+          const c = RepeatProgressStore.getCounts();
+          if (c && typeof c === 'object') return c;
+        } catch (e) {}
+      }
       return {};
     }
 
@@ -1177,7 +1183,7 @@ export const CORE_SCRIPT = `
         for (let k = 1; k <= addCnt; k++) {
           const n = prev + k;
           if (n === 10) confirmedPoints += fare;
-          else if (n >= 11) confirmedPoints += Math.round(fare * 0.1);
+          else if (n >= 11) confirmedPoints += Math.floor(fare * 0.1);
         }
         const after = prev + addCnt;
         if (prev < 10 && after >= 10) {

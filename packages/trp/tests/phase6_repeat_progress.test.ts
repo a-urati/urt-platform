@@ -5,6 +5,9 @@ import { renderAppHtml } from '../src/ui.ts';
 import { CORE_SCRIPT } from '../src/ui/scripts/core.ts';
 import { REPEAT_PROGRESS_SCRIPT } from '../src/ui/scripts/repeat_progress.ts';
 import { FARES_SCRIPT } from '../src/ui/scripts/fares.ts';
+import { SEARCH_RESULTS_SCRIPT } from '../src/ui/scripts/search_results.ts';
+import { FAVORITES_SCRIPT } from '../src/ui/scripts/favorites.ts';
+import { SORTABLE_LIST_SCRIPT } from '../src/ui/scripts/sortable_list.ts';
 
 function createRepeatVm(initialStorage: Record<string, string> = {}, initialPinned: number[] = []) {
   const store = new Map<string, string>(Object.entries(initialStorage));
@@ -757,5 +760,267 @@ describe('Phase 6 Step 2A: 運賃チップ・路線図プルダウン・路線�
     );
     assert.equal(listEl.children[1].querySelector('.line-advisor-repeat-badge'), null);
     assert.equal(listEl.children[2].querySelector('.line-advisor-repeat-badge'), null);
+  });
+});
+
+
+describe('Phase 6 Step 2B: getMonthlyFareCounts直結・ワンタップ乗車記録・Undoトースト・分割カード進捗連動', () => {
+  const createMockEl = (tag = 'div'): any => {
+    const attrs = new Map<string, string>();
+    const listeners = new Map<string, Array<(ev: any) => void>>();
+    const classSet = new Set<string>();
+    const el: any = {
+      tagName: tag.toUpperCase(),
+      innerHTML: '',
+      textContent: '',
+      value: '',
+      disabled: false,
+      style: {},
+      dataset: {},
+      classList: {
+        add: (...cs: string[]) => cs.filter(Boolean).forEach((c) => classSet.add(c)),
+        remove: (...cs: string[]) => cs.forEach((c) => classSet.delete(c)),
+        contains: (c: string) => classSet.has(c),
+        toggle: (c: string, force?: boolean) => {
+          const next = force !== undefined ? Boolean(force) : !classSet.has(c);
+          if (next) classSet.add(c); else classSet.delete(c);
+          return next;
+        },
+      },
+      get className() { return Array.from(classSet).join(' '); },
+      set className(v: string) {
+        classSet.clear();
+        String(v || '').split(/\s+/).filter(Boolean).forEach((c) => classSet.add(c));
+      },
+      setAttribute: (k: string, v: string) => { attrs.set(k, String(v)); },
+      getAttribute: (k: string) => (attrs.has(k) ? attrs.get(k)! : null),
+      addEventListener: (ev: string, fn: (e: any) => void) => {
+        if (!listeners.has(ev)) listeners.set(ev, []);
+        listeners.get(ev)!.push(fn);
+      },
+      dispatch: (ev: string, payload: any) => {
+        for (const fn of (listeners.get(ev) || [])) fn(payload);
+      },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+    };
+    return el;
+  };
+
+  it('HTML/CSS/JS契約: #repeat-action-toastと3箇所の片道/往復記録導線が出力されJS構文エラーゼロ', () => {
+    const html = renderAppHtml();
+    assert.ok(html.includes('id="repeat-action-toast"'), 'フロートUndoトーストDOMが出力されること');
+    assert.ok(html.indexOf('id="repeat-action-toast"') < html.indexOf('<script>'), 'トーストDOMが<script>より前に配置されること');
+    assert.ok(html.includes('js-record-split-repeat'), '分割カード記録ボタンのクラスが含まれること');
+    assert.ok(html.includes('data-journey-action="record-repeat-oneway"'), '行程ビルダー片道記録ボタンが含まれること');
+    assert.ok(html.includes('data-journey-action="record-repeat-roundtrip"'), '行程ビルダー往復記録ボタンが含まれること');
+    assert.ok(html.includes('data-saved-plans-action="record-plan-oneway"'), 'マイプラン片道記録ボタンが含まれること');
+    assert.ok(html.includes('data-saved-plans-action="record-plan-roundtrip"'), 'マイプラン往復記録ボタンが含まれること');
+    const scriptPos = html.indexOf('<script>');
+    const inlineJs = html.slice(scriptPos + '<script>'.length, html.lastIndexOf('</script>'));
+    assert.doesNotThrow(() => new Function(inlineJs));
+  });
+
+  it('getMonthlyFareCounts直結・端数統一(Math.floor)・TrpRideLog優先予約・分割カードN+1排除が動作する', () => {
+    const store = new Map<string, string>();
+    let repeatGetItemCalls = 0;
+    const resultsEl = createMockEl('div');
+    const splitSearchBtn = createMockEl('button');
+    const sandbox: Record<string, unknown> = {
+      console, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, URL,
+      setTimeout, clearTimeout,
+      window: { location: { pathname: '/trp', search: '', href: 'https://example.com/trp' }, addEventListener: () => {} },
+      document: {
+        body: createMockEl('body'),
+        createElement: (tag: string) => createMockEl(tag),
+        getElementById: (id: string) => {
+          if (id === 'results') return resultsEl;
+          if (id === 'btn-split-search') return splitSearchBtn;
+          return null;
+        },
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener: () => {},
+      },
+      localStorage: {
+        getItem: (k: string) => {
+          if (k === 'trp_repeat_progress_v1') repeatGetItemCalls += 1;
+          return store.has(k) ? store.get(k)! : null;
+        },
+        setItem: (k: string, v: string) => { store.set(k, String(v)); },
+        removeItem: (k: string) => { store.delete(k); },
+      },
+      isSplitPlanSaved: () => false,
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(
+      CORE_SCRIPT + '\n' + SORTABLE_LIST_SCRIPT + '\n' + FAVORITES_SCRIPT + '\n' +
+      REPEAT_PROGRESS_SCRIPT + '\n' + FARES_SCRIPT + '\n' + SEARCH_RESULTS_SCRIPT +
+      '\nthis.__Store = RepeatProgressStore;\nthis.__AppState = AppState;' +
+      '\nthis.__getMonthly = getMonthlyFareCounts;\nthis.__evalRepeat = evaluateRepeatBenefit;' +
+      '\nthis.__renderSplit = renderSplitResults;',
+      sandbox
+    );
+
+    const Store = sandbox.__Store as Record<string, (...args: any[]) => any>;
+    const AppState = sandbox.__AppState as Record<string, any>;
+    const getMonthly = sandbox.__getMonthly as () => Record<string, number>;
+    const evalRepeat = sandbox.__evalRepeat as (...args: any[]) => any;
+
+    Store.setCount(209, 9);
+    Store.setCount(178, 10);
+    assert.deepEqual({ ...getMonthly() }, { '209': 9, '178': 10 });
+
+    // 11回目以降の還元端数が Math.floor(178 * 0.1) === 17pt で estimateFareRepeatPoints と一致すること
+    const benefit = evalRepeat({
+      total_split_fare: 387,
+      repeat_bonus_equivalent: 38,
+      legs: [
+        { fare: 209, suica: { ok: true }, is_target_hit: true },
+        { fare: 178, suica: { ok: true }, is_target_hit: false },
+      ]
+    }, 418, getMonthly());
+    assert.equal(benefit.confirmedPoints, 209 + 17, '10回目(209pt) + 11回目切り捨て(17pt) = 226pt になること');
+    assert.equal(benefit.reachesTenFares.length, 1);
+    assert.equal(benefit.reachesTenFares[0].fare, 209);
+    assert.equal(Store.estimateFareRepeatPoints(178, 11) - Store.estimateFareRepeatPoints(178, 10), 17);
+
+    // 外部予約ポイント window.TrpRideLog が定義されていればそちらを優先すること
+    (sandbox.window as any).TrpRideLog = { getCurrentMonthCounts: () => ({ '155': 7 }) };
+    assert.deepEqual({ ...getMonthly() }, { '155': 7 });
+    delete (sandbox.window as any).TrpRideLog;
+
+    // renderSplitResults: 2候補（Suica可1件＋Suica全不可1件）でも進捗ストア読み出しは1回に集約
+    AppState.lastSearchMode = 'split';
+    AppState.lastSplitFromStation = { id: 'st_a', name: '東京' };
+    AppState.lastSplitToStation = { id: 'st_c', name: '横浜' };
+    AppState.lastSplitQuery = { targets: [209], maxStops: 1, maxExtra: 100 };
+    AppState.lastSplitData = {
+      directFare: 418,
+      candidates: [
+        {
+          total_split_fare: 387,
+          diff_from_direct: -31,
+          stop_count: 1,
+          target_hits: 1,
+          all_suica_ok: true,
+          repeat_bonus_equivalent: 38,
+          legs: [
+            { from_station_id: 'st_a', from_station_name: '東京', to_station_id: 'st_b', to_station_name: '品川', fare: 209, is_verified: 1, is_target_hit: true, suica: { ok: true } },
+            { from_station_id: 'st_b', from_station_name: '品川', to_station_id: 'st_c', to_station_name: '横浜', fare: 178, is_verified: 1, is_target_hit: false, suica: { ok: true } },
+          ]
+        },
+        {
+          total_split_fare: 500,
+          diff_from_direct: 82,
+          stop_count: 1,
+          target_hits: 0,
+          all_suica_ok: false,
+          non_suica_leg_count: 2,
+          repeat_bonus_equivalent: 0,
+          legs: [
+            { from_station_id: 'st_a', from_station_name: '東京', to_station_id: 'st_x', to_station_name: '非対応駅', fare: 250, is_verified: 1, is_target_hit: false, suica: { ok: false } },
+            { from_station_id: 'st_x', from_station_name: '非対応駅', to_station_id: 'st_c', to_station_name: '横浜', fare: 250, is_verified: 1, is_target_hit: false, suica: { ok: false } },
+          ]
+        }
+      ]
+    };
+    repeatGetItemCalls = 0;
+    (sandbox.__renderSplit as () => void)();
+    assert.equal(repeatGetItemCalls, 1, '複数候補を描画しても月間カウント読み出しがN+1にならないこと');
+    assert.ok(resultsEl.innerHTML.includes('🎉 今回で10回達成（209円）'), '10回達成バッジが出力されること');
+    assert.ok(resultsEl.innerHTML.includes('確定還元 +226pt') || resultsEl.innerHTML.includes('確定還元込 実質'), '確定還元バッジが出力されること');
+    assert.equal((resultsEl.innerHTML.match(/js-record-split-repeat/g) || []).length, 2, 'Suica可候補のみ片道/往復の2ボタンが出力され全不可候補には出ないこと');
+  });
+
+  it('RepeatProgressUI.recordRouteLegs: 片道/往復記録・Suica対象外除外・10回祝福トースト・Undo復元・分割再描画連動', () => {
+    const store = new Map<string, string>();
+    const toastEl = createMockEl('div');
+    toastEl.className = 'repeat-action-toast hidden';
+    let splitRerenderCount = 0;
+    const timers: Array<{ fn: () => void; ms: number; cleared: boolean }> = [];
+
+    const sandbox: Record<string, unknown> = {
+      console, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, URL,
+      setTimeout: (fn: () => void, ms: number) => {
+        const t = { fn, ms, cleared: false };
+        timers.push(t);
+        return t;
+      },
+      clearTimeout: (t: any) => { if (t) t.cleared = true; },
+      window: { location: { pathname: '/trp', search: '', href: 'https://example.com/trp' }, addEventListener: () => {} },
+      document: {
+        body: createMockEl('body'),
+        createElement: (tag: string) => createMockEl(tag),
+        getElementById: (id: string) => (id === 'repeat-action-toast' ? toastEl : null),
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener: () => {},
+      },
+      localStorage: {
+        getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+        setItem: (k: string, v: string) => { store.set(k, String(v)); },
+        removeItem: (k: string) => { store.delete(k); },
+      },
+      PinnedFaresFav: { getRawItems: () => [], add: () => {}, remove: () => {}, setAll: () => {} },
+      renderSplitResults: () => { splitRerenderCount += 1; },
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(
+      CORE_SCRIPT + '\n' + REPEAT_PROGRESS_SCRIPT +
+      '\nthis.__Store = RepeatProgressStore;\nthis.__UI = RepeatProgressUI;\nthis.__AppState = AppState;',
+      sandbox
+    );
+
+    const Store = sandbox.__Store as Record<string, (...args: any[]) => any>;
+    const UI = sandbox.__UI as Record<string, (...args: any[]) => any>;
+    const AppState = sandbox.__AppState as Record<string, any>;
+    AppState.lastSearchMode = 'split';
+    AppState.lastSplitData = { directFare: 418, candidates: [] };
+    UI.init();
+
+    // 1) 全区間Suica対象外 → 記録されず警告トースト
+    const ngRes = UI.recordRouteLegs([{ fare: 330, suica: { ok: false } }], 1);
+    assert.equal(ngRes.ok, false);
+    assert.equal(ngRes.skippedNonSuica, 1);
+    assert.equal(toastEl.classList.contains('is-warn'), true);
+    assert.equal(toastEl.getAttribute('data-toast-undo-id'), '');
+
+    // 2) Suica可(209円×1) + 対象外(330円) の混在ルートを往復(×2)記録 → 8回→10回達成！
+    Store.setCount(209, 8);
+    splitRerenderCount = 0;
+    const okRes = UI.recordRouteLegs([
+      { fare: 209, suica: { ok: true } },
+      { fare: 330, suica: { ok: false } }
+    ], 2);
+    assert.equal(okRes.ok, true);
+    assert.equal(okRes.skippedNonSuica, 1);
+    assert.equal(Store.getCounts()['209'], 10);
+    assert.equal(Store.getCounts()['330'], undefined, 'Suica対象外区間はカウントされないこと');
+    assert.equal(splitRerenderCount, 1, '記録後に表示中の分割結果が自動再描画されること');
+    assert.equal(toastEl.classList.contains('hidden'), false);
+    assert.equal(toastEl.classList.contains('is-achieved'), true, '10回達成時は祝福トーストになること');
+    assert.ok(toastEl.innerHTML.includes('209円+2') && toastEl.innerHTML.includes('10回達成') && toastEl.innerHTML.includes('対象外 1区間は除外'));
+    assert.equal(toastEl.getAttribute('data-toast-undo-id'), okRes.undoId);
+
+    // 3) トースト内の「元に戻す」クリック → 8回へ完全復元＆確認トースト表示
+    toastEl.dispatch('click', {
+      target: {
+        closest: (sel: string) => sel === '[data-repeat-undo-id]'
+          ? { getAttribute: () => okRes.undoId }
+          : null
+      }
+    });
+    assert.equal(Store.getCounts()['209'], 8, 'Undoクリックで直前の8回へ戻ること');
+    assert.equal(splitRerenderCount, 2, 'Undo後も分割結果が自動再描画されること');
+    assert.ok(toastEl.innerHTML.includes('元に戻しました'));
+    assert.equal(toastEl.getAttribute('data-toast-undo-id'), '');
+
+    // 4) ミニバー等から別ルートでUndoされた場合もトーストの古いUndoボタンが自動消去されること
+    const okRes2 = UI.recordRouteLegs([{ fare: 209 }], 1);
+    assert.equal(Store.getCounts()['209'], 9);
+    assert.equal(toastEl.getAttribute('data-toast-undo-id'), okRes2.undoId);
+    Store.undoLastAction(okRes2.undoId);
+    assert.equal(toastEl.classList.contains('hidden'), true, '別経路のUndo後にトーストが自動非表示になること');
   });
 });

@@ -754,5 +754,139 @@ export const REPEAT_PROGRESS_CSS = `
       color: #065f46;
       border: 1px solid #86efac;
     }
+    /* Step 2B: ワンタップ乗車記録ボタン・共通フロートUndoトースト */
+    .split-plan-repeat-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .split-plan-repeat-btn:hover {
+      border-color: #2563eb;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .split-plan-repeat-btn.is-roundtrip {
+      border-color: #86efac;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+    .split-plan-repeat-btn.is-roundtrip:hover {
+      border-color: #10b981;
+      background: #d1fae5;
+      color: #064e3b;
+    }
+    .journey-btn.repeat {
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .journey-btn.repeat:hover {
+      border-color: #2563eb;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .journey-btn.repeat.is-roundtrip {
+      border-color: #86efac;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+    .journey-btn.repeat.is-roundtrip:hover {
+      border-color: #10b981;
+      background: #d1fae5;
+      color: #064e3b;
+    }
+    .saved-mini-btn.repeat {
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .saved-mini-btn.repeat:hover {
+      border-color: #2563eb;
+      background: #dbeafe;
+    }
+    .saved-mini-btn.repeat.is-roundtrip {
+      border-color: #86efac;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+    .saved-mini-btn.repeat.is-roundtrip:hover {
+      border-color: #10b981;
+      background: #d1fae5;
+    }
+    .repeat-action-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: max-content;
+      max-width: min(560px, calc(100vw - 24px));
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.32);
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+    .repeat-action-toast.hidden {
+      display: none;
+    }
+    .repeat-action-toast.is-achieved {
+      background: #064e3b;
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
+    .repeat-action-toast.is-warn {
+      background: #78350f;
+      border-color: #fbbf24;
+      color: #fffbeb;
+    }
+    .repeat-toast-msg {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-weight: 700;
+    }
+    .repeat-toast-undo-btn {
+      flex: 0 0 auto;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .repeat-toast-undo-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .repeat-toast-close-btn {
+      flex: 0 0 auto;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 2px 4px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .repeat-toast-close-btn:hover {
+      color: #ffffff;
+    }
 `;
 

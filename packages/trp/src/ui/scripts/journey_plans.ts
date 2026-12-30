@@ -913,6 +913,8 @@ export const JOURNEY_PLANS_SCRIPT = `
                 '<div class="saved-plan-meta">' +
                   '<span>' + srcBadge + '合計 <strong>' + p.totalFare + '円</strong>' + diffTxt + ' / 途中下車' + p.stopCount + '回' + sameTxt + '</span>' +
                   '<span class="saved-route-btns">' +
+                    '<button type="button" class="saved-mini-btn repeat" data-saved-plans-action="record-plan-oneway" data-route-key="' + escapeHtml(route.routeKey) + '" data-plan-id="' + escapeHtml(p.planId) + '" title="このマイプランの片道分を今月の乗車回数に記録">🚃 片道</button>' +
+                    '<button type="button" class="saved-mini-btn repeat is-roundtrip" data-saved-plans-action="record-plan-roundtrip" data-route-key="' + escapeHtml(route.routeKey) + '" data-plan-id="' + escapeHtml(p.planId) + '" title="このマイプランの往復分を今月の乗車回数に記録">🔁 往復</button>' +
                     '<button type="button" class="saved-mini-btn" data-saved-plans-action="load-plan-journey" data-route-key="' + escapeHtml(route.routeKey) + '" data-plan-id="' + escapeHtml(p.planId) + '">🧭 行程で開く</button>' +
                     '<button type="button" class="saved-mini-btn danger" data-saved-plans-action="delete-plan" data-route-key="' + escapeHtml(route.routeKey) + '" data-plan-id="' + escapeHtml(p.planId) + '">削除</button>' +
                   '</span>' +
@@ -2350,6 +2352,8 @@ export const JOURNEY_PLANS_SCRIPT = `
           miniSplitHtml +
           '<div class="journey-actions">' +
             '<button type="button" class="journey-btn primary" data-journey-action="save">★ マイプランに保存</button>' +
+            '<button type="button" class="journey-btn repeat" data-journey-action="record-repeat-oneway" title="この行程の片道分を今月の乗車回数に記録">🚃 片道記録</button>' +
+            '<button type="button" class="journey-btn repeat is-roundtrip" data-journey-action="record-repeat-roundtrip" title="この行程の往復分を今月の乗車回数に記録">🔁 往復記録</button>' +
             '<button type="button" class="journey-btn" data-journey-action="compare-split">' + (carryViaStations.length > 0 ? ('✂️ 組みかけ条件で分割比較（途中' + carryViaStations.length + '駅）') : '✂️ この発着で分割比較') + '</button>' +
             addGoalFooterBtnHtml +
             compareWithViaBtnHtml +
@@ -3118,6 +3122,20 @@ export const JOURNEY_PLANS_SCRIPT = `
         return;
       }
 
+      const recordSplitRepeatBtn = targetEl.closest('.js-record-split-repeat');
+      if (recordSplitRepeatBtn) {
+        ev.preventDefault();
+        const sig = recordSplitRepeatBtn.getAttribute('data-cand-sig') || '';
+        const mult = Number(recordSplitRepeatBtn.getAttribute('data-repeat-mult') || '1');
+        const rec = AppState.lastSplitRenderedCandidates instanceof Map
+          ? AppState.lastSplitRenderedCandidates.get(sig)
+          : null;
+        if (rec && rec.cand && Array.isArray(rec.cand.legs) && typeof RepeatProgressUI !== 'undefined' && RepeatProgressUI && typeof RepeatProgressUI.recordRouteLegs === 'function') {
+          RepeatProgressUI.recordRouteLegs(rec.cand.legs, mult, { sourceLabel: '分割ルート' });
+        }
+        return;
+      }
+
       const loadJourneyBtn = targetEl.closest('.js-load-split-to-journey');
       if (loadJourneyBtn) {
         ev.preventDefault();
@@ -3182,6 +3200,11 @@ export const JOURNEY_PLANS_SCRIPT = `
         if (act === 'undo') await popJourneyHop();
         else if (act === 'clear') await clearJourneyDraft();
         else if (act === 'save') await saveCurrentJourneyAsPlan();
+        else if ((act === 'record-repeat-oneway' || act === 'record-repeat-roundtrip') && Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0) {
+          if (typeof RepeatProgressUI !== 'undefined' && RepeatProgressUI && typeof RepeatProgressUI.recordRouteLegs === 'function') {
+            RepeatProgressUI.recordRouteLegs(JourneyState.legs, act === 'record-repeat-roundtrip' ? 2 : 1, { sourceLabel: '手繰り行程' });
+          }
+        }
         else if (act === 'compare-split') await openJourneyInSplitCompare();
         else if (act === 'compare-split-with-via') await openJourneyInSplitCompare({ includeVias: true });
         else if (act === 'clear-goal') await clearJourneyGoalStation();
@@ -3303,6 +3326,13 @@ export const JOURNEY_PLANS_SCRIPT = `
           if (AppState.lastSearchMode === 'split' && typeof renderSplitResults === 'function') renderSplitResults();
         } else if (act === 'restore-route' && rk) {
           await restoreSavedRouteInSplit(rk);
+        } else if ((act === 'record-plan-oneway' || act === 'record-plan-roundtrip') && rk && pid) {
+          const data = loadSavedSplitPlansData();
+          const route = data.routes.find((r) => r.routeKey === rk);
+          const plan = route && route.plans.find((p) => p.planId === pid);
+          if (plan && Array.isArray(plan.legs) && typeof RepeatProgressUI !== 'undefined' && RepeatProgressUI && typeof RepeatProgressUI.recordRouteLegs === 'function') {
+            RepeatProgressUI.recordRouteLegs(plan.legs, act === 'record-plan-roundtrip' ? 2 : 1, { sourceLabel: 'マイプラン' });
+          }
         } else if (act === 'load-plan-journey' && rk && pid) {
           const data = loadSavedSplitPlansData();
           const route = data.routes.find((r) => r.routeKey === rk);

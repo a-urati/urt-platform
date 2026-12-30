@@ -725,6 +725,7 @@ export const REPEAT_PROGRESS_SCRIPT = `
       let clearArmTimer = null;
       let inspectedBackupRaw = '';
       let escBound = false;
+      let toastTimer = null;
 
       function getCurrentMonthKey() {
         return RepeatProgressStore.getMonthKeyJst();
@@ -1043,12 +1044,113 @@ export const REPEAT_PROGRESS_SCRIPT = `
         }
       }
 
+      function hideActionToast() {
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+        const toastEl = document.getElementById('repeat-action-toast');
+        if (!toastEl) return;
+        toastEl.className = 'repeat-action-toast hidden';
+        toastEl.innerHTML = '';
+        if (typeof toastEl.setAttribute === 'function') toastEl.setAttribute('data-toast-undo-id', '');
+      }
+
+      function showActionToast(message, opts) {
+        const o = opts || {};
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+        const toastEl = document.getElementById('repeat-action-toast');
+        if (!toastEl) return;
+        const undoId = o.undoId ? String(o.undoId) : '';
+        toastEl.className = 'repeat-action-toast' +
+          (o.achieved ? ' is-achieved' : '') +
+          (o.isWarn ? ' is-warn' : '');
+        if (typeof toastEl.setAttribute === 'function') {
+          toastEl.setAttribute('data-toast-undo-id', undoId);
+        }
+        toastEl.innerHTML =
+          '<span class="repeat-toast-msg">' + escapeHtml(message) + '</span>' +
+          (undoId
+            ? '<button type="button" class="repeat-toast-undo-btn" data-repeat-undo-id="' + escapeHtml(undoId) + '">元に戻す</button>'
+            : '') +
+          '<button type="button" class="repeat-toast-close-btn" data-repeat-toast-close="1" aria-label="閉じる">✕</button>';
+        const ms = Number(o.durationMs) > 0 ? Number(o.durationMs) : (undoId ? 7500 : 3500);
+        if (typeof setTimeout === 'function') {
+          toastTimer = setTimeout(() => {
+            toastTimer = null;
+            hideActionToast();
+          }, ms);
+        }
+      }
+
+      function syncToastUndoValidity() {
+        const toastEl = document.getElementById('repeat-action-toast');
+        if (!toastEl || typeof toastEl.getAttribute !== 'function') return;
+        const toastUndoId = toastEl.getAttribute('data-toast-undo-id') || '';
+        if (!toastUndoId) return;
+        const currentUndoId = (typeof AppState !== 'undefined' && AppState && AppState.repeatLastUndo && AppState.repeatLastUndo.id)
+          ? String(AppState.repeatLastUndo.id)
+          : '';
+        if (toastUndoId !== currentUndoId) {
+          hideActionToast();
+        }
+      }
+
+      function recordRouteLegs(legs, multiplier, opts) {
+        const o = opts || {};
+        const mult = Math.max(1, Math.min(10, Math.trunc(Number(multiplier || 1))));
+        const arr = Array.isArray(legs) ? legs : [];
+        const eligible = [];
+        let skippedNonSuica = 0;
+        for (const item of arr) {
+          if (item && typeof item === 'object' && item.suica && item.suica.ok === false) {
+            skippedNonSuica += 1;
+            continue;
+          }
+          eligible.push(item);
+        }
+        if (eligible.length === 0) {
+          const msg = skippedNonSuica > 0
+            ? 'Suica対象区間がないため乗車回数を記録できませんでした'
+            : '記録できる運賃区間がありません';
+          showActionToast(msg, { isWarn: true });
+          return { ok: false, error: 'no_suica_legs', skippedNonSuica, applied: [], totalAdded: 0 };
+        }
+
+        const res = RepeatProgressStore.applyLegs(eligible, mult, o);
+        if (!res || !res.ok) {
+          showActionToast('乗車回数の保存に失敗しました', { isWarn: true });
+          return Object.assign({ ok: false, skippedNonSuica }, res || {});
+        }
+
+        const dirLabel = mult === 2 ? '往復分を記録' : (mult === 1 ? '片道分を記録' : (mult + '回分を記録'));
+        const applied = Array.isArray(res.applied) ? res.applied : [];
+        const preview = applied.slice(0, 3).map((a) => a.fare + '円+' + a.delta).join('・') +
+          (applied.length > 3 ? (' ほか' + (applied.length - 3) + '件') : '');
+        const achieved = applied.filter((a) => a.justAchieved);
+        const achText = achieved.length > 0
+          ? (' 🎉 ' + achieved.map((a) => a.fare + '円').join('・') + 'が10回達成！')
+          : '';
+        const skipText = skippedNonSuica > 0
+          ? ('（※Suica対象外 ' + skippedNonSuica + '区間は除外）')
+          : '';
+        showActionToast(dirLabel + '（' + preview + '）' + achText + skipText, {
+          undoId: res.undoId,
+          achieved: achieved.length > 0
+        });
+        return Object.assign({}, res, { skippedNonSuica });
+      }
+
       function renderAll() {
         renderHeaderBadge();
         renderMiniBar();
         if (typeof AppState !== 'undefined' && AppState.repeatModalOpen) {
           renderModal();
         }
+        syncToastUndoValidity();
       }
 
       function openModal(opts) {
@@ -1367,6 +1469,28 @@ export const REPEAT_PROGRESS_SCRIPT = `
         const mrgBtn = document.getElementById('btn-repeat-restore-merge');
         if (mrgBtn) mrgBtn.addEventListener('click', () => handleRestore('merge'));
 
+        const toastEl = document.getElementById('repeat-action-toast');
+        if (toastEl) {
+          toastEl.addEventListener('click', (e) => {
+            const target = e.target;
+            if (!target || typeof target.closest !== 'function') return;
+            if (target.closest('[data-repeat-toast-close]')) {
+              hideActionToast();
+              return;
+            }
+            const undoBtn = target.closest('[data-repeat-undo-id]');
+            if (undoBtn) {
+              const uid = undoBtn.getAttribute('data-repeat-undo-id') || '';
+              const uRes = RepeatProgressStore.undoLastAction(uid);
+              if (uRes && uRes.ok) {
+                showActionToast('直前の記録を元に戻しました', { durationMs: 3000 });
+              } else {
+                hideActionToast();
+              }
+            }
+          });
+        }
+
         if (!escBound && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
           escBound = true;
           document.addEventListener('keydown', (e) => {
@@ -1388,6 +1512,9 @@ export const REPEAT_PROGRESS_SCRIPT = `
             if (typeof refreshLineAdvisorRepeatView === 'function' && typeof AppState !== 'undefined' && AppState.lineAdvisorOpen) {
               refreshLineAdvisorRepeatView();
             }
+            if (typeof renderSplitResults === 'function' && typeof AppState !== 'undefined' && AppState.lastSearchMode === 'split' && AppState.lastSplitData) {
+              renderSplitResults();
+            }
           });
         }
         renderAll();
@@ -1403,7 +1530,10 @@ export const REPEAT_PROGRESS_SCRIPT = `
         closeModal,
         setActiveMonthKey,
         renderBackupPreview,
-        handleRestore
+        handleRestore,
+        recordRouteLegs,
+        showActionToast,
+        hideActionToast
       };
     })();
 `;

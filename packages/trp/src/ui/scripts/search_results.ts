@@ -1662,6 +1662,7 @@ export const SEARCH_RESULTS_SCRIPT = `
       });
       const sortSelectHtml = SortableUI.renderSortSelectHtml(SplitResultsSort, { ariaLabel: '分割ルートの並び順' });
       AppState.lastSplitRenderedCandidates = new Map();
+      const monthlyFareCounts = getMonthlyFareCounts();
 
       box.innerHTML =
         dirtyBannerHtml + carryBannerHtml + strictBannerHtml +
@@ -1701,7 +1702,7 @@ export const SEARCH_RESULTS_SCRIPT = `
           if (c.dominant_same_count >= 2 && c.dominant_same_fare) {
             badges.push('<span class="badge badge-combo">🔥 同一運賃 ' + c.dominant_same_fare + '円×' + c.dominant_same_count + '回</span>');
           }
-          const repeatBenefit = evaluateRepeatBenefit(c, data.directFare, getMonthlyFareCounts());
+          const repeatBenefit = evaluateRepeatBenefit(c, data.directFare, monthlyFareCounts);
           if (repeatBenefit.hasConfirmed) {
             if (repeatBenefit.confirmedNetDiff < 0) {
               badges.push('<span class="badge badge-save">確定還元込 実質 ' + Math.abs(repeatBenefit.confirmedNetDiff) + '円おトク</span>');
@@ -1918,12 +1919,21 @@ export const SEARCH_RESULTS_SCRIPT = `
             mustStopIds: resolvedMustStopIds.slice()
           });
           const isSavedCand = typeof isSplitPlanSaved === 'function' && isSplitPlanSaved(routeKey, candSig);
+          const nonSuicaCnt = Math.max(0, (Array.isArray(c.legs) ? c.legs.length : 0) - repeatBenefit.suicaLegCount);
+          const repeatBtnNote = nonSuicaCnt > 0
+            ? ('（Suica対象区間のみ反映・対象外' + nonSuicaCnt + '区間は除外）')
+            : '（今月の乗車回数へワンタップ反映）';
+          const splitRepeatBtnsHtml = repeatBenefit.suicaLegCount > 0
+            ? '<button type="button" class="split-plan-repeat-btn js-record-split-repeat" data-cand-sig="' + escapeHtml(candSig) + '" data-repeat-mult="1" title="片道分を記録' + repeatBtnNote + '">🚃 片道記録</button>' +
+              '<button type="button" class="split-plan-repeat-btn is-roundtrip js-record-split-repeat" data-cand-sig="' + escapeHtml(candSig) + '" data-repeat-mult="2" title="往復分を記録' + repeatBtnNote + '">🔁 往復記録</button>'
+            : '';
           const splitCardActionsHtml =
             '<div class="split-card-actions">' +
               '<button type="button" class="split-plan-save-btn js-save-split-plan' + (isSavedCand ? ' is-saved' : '') + '" data-cand-sig="' + escapeHtml(candSig) + '">' +
                 (isSavedCand ? '★ 保存済（解除）' : '☆ マイプランに保存') +
               '</button>' +
               '<button type="button" class="split-plan-journey-btn js-load-split-to-journey" data-cand-sig="' + escapeHtml(candSig) + '">🧭 行程ビルダーで編集</button>' +
+              splitRepeatBtnsHtml +
             '</div>';
           return '<div class="result-item split-cand-card" data-cand-sig="' + escapeHtml(candSig) + '">' +
             splitTitleBandHtml +
