@@ -113,6 +113,8 @@ export const CORE_SCRIPT = `
     const FARE_CATALOG_OPEN_STORAGE_KEY = 'trp_fare_catalog_open_v1';
     const HISTORY_ENABLED_STORAGE_KEY = 'trp_history_enabled_v1';
     const FOLD_DEFAULT_STORAGE_KEY = 'trp_routemap_fold_default_v1';
+    const REPEAT_PROGRESS_STORAGE_KEY = 'trp_repeat_progress_v1';
+    const REPEAT_UI_STYLE_STORAGE_KEY = 'trp_repeat_ui_style_v1';
 
     const CAPITAL_LINE_ORDER = [
       '山手線',
@@ -275,6 +277,13 @@ export const CORE_SCRIPT = `
     function saveRouteMapFoldDefault(enabled) {
       writeStorageBool(FOLD_DEFAULT_STORAGE_KEY, enabled);
     }
+    function loadRepeatUiStyle() {
+      const raw = readStorage(REPEAT_UI_STYLE_STORAGE_KEY, 'bar');
+      return raw === 'modal' ? 'modal' : 'bar';
+    }
+    function saveRepeatUiStyle(style) {
+      writeStorage(REPEAT_UI_STYLE_STORAGE_KEY, style === 'modal' ? 'modal' : 'bar');
+    }
     function isHistoryEnabled() {
       return readStorageBool(HISTORY_ENABLED_STORAGE_KEY, true);
     }
@@ -366,7 +375,12 @@ export const CORE_SCRIPT = `
       routeLineTabsOpen: false,
       routeMapCollapsed: true,
       splitCarriedFromJourney: null,
-      journeyMiniDockScrollBound: false
+      journeyMiniDockScrollBound: false,
+      repeatUiStyle: loadRepeatUiStyle(),
+      repeatModalOpen: false,
+      repeatActiveMonth: '',
+      repeatPrevEditEnabled: false,
+      repeatLastUndo: null
     };
 
     function getSplitMustStopIds() {

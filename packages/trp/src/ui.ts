@@ -11,6 +11,7 @@ import { CORE_SCRIPT } from './ui/scripts/core.ts';
 import { TELEMETRY_SCRIPT } from './ui/scripts/telemetry.ts';
 import { SORTABLE_LIST_SCRIPT } from './ui/scripts/sortable_list.ts';
 import { FAVORITES_SCRIPT } from './ui/scripts/favorites.ts';
+import { REPEAT_PROGRESS_SCRIPT } from './ui/scripts/repeat_progress.ts';
 import { STATION_PICKER_SCRIPT } from './ui/scripts/station_picker.ts';
 import { ROUTEMAP_SCRIPT } from './ui/scripts/routemap.ts';
 import { FARES_SCRIPT } from './ui/scripts/fares.ts';
@@ -37,6 +38,7 @@ export function renderAppHtml(): string {
     TELEMETRY_SCRIPT,
     SORTABLE_LIST_SCRIPT,
     FAVORITES_SCRIPT,
+    REPEAT_PROGRESS_SCRIPT,
     STATION_PICKER_SCRIPT,
     ROUTEMAP_SCRIPT,
     FARES_SCRIPT,
