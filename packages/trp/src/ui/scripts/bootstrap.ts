@@ -674,7 +674,35 @@ export const BOOTSTRAP_SCRIPT = `
           listEl.innerHTML = '<div class="meta">該当する運賃帯が見つかりませんでした。</div>';
           return;
         }
-        listEl.innerHTML = recs.map((item) => {
+        const orderedRecs = recs.slice();
+        const hasRepeatStore = typeof RepeatProgressStore !== 'undefined' && RepeatProgressStore && typeof RepeatProgressStore.getFarePriorityMeta === 'function';
+        const advisorRepeatCounts = hasRepeatStore && typeof RepeatProgressStore.getCounts === 'function'
+          ? RepeatProgressStore.getCounts()
+          : null;
+        const advisorRepeatMetaMap = new Map();
+        if (hasRepeatStore) {
+          orderedRecs.forEach((it) => {
+            const m = RepeatProgressStore.getFarePriorityMeta(it.fare, { countsMap: advisorRepeatCounts });
+            if (m) advisorRepeatMetaMap.set(it.fare, m);
+          });
+          const hasAnyProgress = orderedRecs.some((it) => {
+            const m = advisorRepeatMetaMap.get(it.fare);
+            return Boolean(m && m.count > 0);
+          });
+          if (hasAnyProgress && typeof RepeatProgressStore.compareFaresByRepeatPriority === 'function') {
+            const idxMap = new Map(orderedRecs.map((it, idx) => [it, idx]));
+            orderedRecs.sort((a, b) => {
+              const ma = advisorRepeatMetaMap.get(a.fare);
+              const mb = advisorRepeatMetaMap.get(b.fare);
+              const aHas = Boolean(ma && ma.count > 0);
+              const bHas = Boolean(mb && mb.count > 0);
+              if (!aHas && !bHas) return (idxMap.get(a) || 0) - (idxMap.get(b) || 0);
+              if (aHas !== bHas) return aHas ? -1 : 1;
+              return RepeatProgressStore.compareFaresByRepeatPriority(a.fare, b.fare, { countsMap: advisorRepeatCounts });
+            });
+          }
+        }
+        listEl.innerHTML = orderedRecs.map((item) => {
           const rawCourse = item.suggested_course;
           const courseMatchesUserOrigin = Boolean(rawCourse && (!hasUserOrigin || String(rawCourse.origin_id || '') === anchorId));
           const course = courseMatchesUserOrigin ? rawCourse : null;
@@ -718,10 +746,20 @@ export const BOOTSTRAP_SCRIPT = `
                 'data-fare="' + item.fare + '" ' +
                 'title="' + escapeHtml(splitBtnTitle) + '">' + escapeHtml(splitBtnLabel) + '</button>'
             : '';
-          return '<div class="line-advisor-row">' +
+          const repeatMeta = advisorRepeatMetaMap.get(item.fare) || null;
+          const repeatRowCls = repeatMeta && repeatMeta.status === 'in_progress'
+            ? ' is-repeat-hot'
+            : (repeatMeta && repeatMeta.status === 'achieved' ? ' is-repeat-achieved' : '');
+          const repeatBadgeHtml = repeatMeta && repeatMeta.count > 0
+            ? (repeatMeta.status === 'in_progress'
+                ? '<span class="line-advisor-repeat-badge is-hot">🔥 今月 ' + repeatMeta.count + '/10回（あと' + repeatMeta.remainingTo10 + '回）</span>'
+                : '<span class="line-advisor-repeat-badge is-achieved">🎉 今月 ' + repeatMeta.count + '回達成</span>')
+            : '';
+          return '<div class="line-advisor-row' + repeatRowCls + '">' +
             '<div class="line-advisor-row-main">' +
               '<div class="line-advisor-row-top">' +
                 '<span class="line-advisor-fare">' + item.fare + '円帯</span>' +
+                repeatBadgeHtml +
                 '<span class="meta">路線内 ' + item.pair_count + '区間 / ' + escapeHtml(anchorCountLabel) + ' / Suica可 ' + suicaPct + '%</span>' +
               '</div>' +
               (samples ? '<div class="meta">' + escapeHtml(samples) + '</div>' : '') +

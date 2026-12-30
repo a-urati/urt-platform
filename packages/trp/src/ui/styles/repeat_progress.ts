@@ -666,4 +666,96 @@ export const REPEAT_PROGRESS_CSS = `
       color: #64748b;
       line-height: 1.5;
     }
+
+    /* 運賃チップ・路線アドバイザー進捗連動 */
+    .chip.chip-repeat-hot:not(.active) {
+      border-color: #f59e0b;
+      background: #fffbeb;
+    }
+    .chip.chip-repeat-achieved:not(.active) {
+      border-color: #34d399;
+      background: #ecfdf5;
+    }
+    .chip-repeat-pill {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 4px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+      vertical-align: middle;
+    }
+    .chip-repeat-pill.is-hot {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+    .chip-repeat-pill.is-achieved {
+      background: #dcfce7;
+      color: #065f46;
+      border: 1px solid #86efac;
+    }
+    .chip.active .chip-repeat-pill.is-hot {
+      background: rgba(254, 243, 199, 0.95);
+      color: #92400e;
+      border-color: transparent;
+    }
+    .chip.active .chip-repeat-pill.is-achieved {
+      background: rgba(220, 252, 231, 0.95);
+      color: #065f46;
+      border-color: transparent;
+    }
+    .fare-tile-repeat {
+      display: inline-block;
+      margin-left: 3px;
+      padding: 0 4px;
+      border-radius: 999px;
+      font-size: 0.6rem;
+      font-weight: 800;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+    }
+    .fare-tile-repeat.is-hot {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .fare-tile-repeat.is-achieved {
+      background: #dcfce7;
+      color: #065f46;
+    }
+    .chip.active .fare-tile-repeat {
+      background: rgba(255, 255, 255, 0.92);
+      color: #065f46;
+    }
+    .line-advisor-row.is-repeat-hot {
+      border-color: #fcd34d;
+      background: #fffdf4;
+    }
+    .line-advisor-row.is-repeat-achieved {
+      border-color: #86efac;
+      background: #f4fdf7;
+    }
+    .line-advisor-repeat-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .line-advisor-repeat-badge.is-hot {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+    .line-advisor-repeat-badge.is-achieved {
+      background: #dcfce7;
+      color: #065f46;
+      border: 1px solid #86efac;
+    }
 `;
+

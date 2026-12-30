@@ -717,6 +717,7 @@ export const REPEAT_PROGRESS_SCRIPT = `
       let clearArmTimer = null;
       let inspectedBackupRaw = '';
       let escBound = false;
+      let advisorSyncTimer = null;
 
       function getCurrentMonthKey() {
         return RepeatProgressStore.getMonthKeyJst();
@@ -1375,6 +1376,17 @@ export const REPEAT_PROGRESS_SCRIPT = `
           bindEvents();
           RepeatProgressStore.subscribe(() => {
             renderAll();
+            if (typeof syncPinnedFaresAcrossViews === 'function') syncPinnedFaresAcrossViews();
+            if (typeof syncRouteMapZoneSelectPinnedMarks === 'function') syncRouteMapZoneSelectPinnedMarks();
+            if (typeof syncLineAdvisorPanel === 'function' && typeof AppState !== 'undefined' && AppState.lineAdvisorOpen) {
+              if (advisorSyncTimer) clearTimeout(advisorSyncTimer);
+              advisorSyncTimer = setTimeout(() => {
+                advisorSyncTimer = null;
+                if (typeof AppState !== 'undefined' && AppState.lineAdvisorOpen) {
+                  syncLineAdvisorPanel();
+                }
+              }, 120);
+            }
           });
         }
         renderAll();

@@ -166,6 +166,24 @@ export const FARES_SCRIPT = `
       }
     }
 
+    function getRepeatFareMetaSafe(fareVal, opts) {
+      if (typeof RepeatProgressStore === 'undefined' || !RepeatProgressStore || typeof RepeatProgressStore.getFarePriorityMeta !== 'function') {
+        return null;
+      }
+      return RepeatProgressStore.getFarePriorityMeta(fareVal, opts);
+    }
+
+    function formatRepeatChipBadgeHtml(meta, clsName) {
+      if (!meta || meta.count <= 0) return '';
+      if (meta.status === 'in_progress') {
+        return '<span class="' + clsName + ' is-hot">' + meta.count + '/10</span>';
+      }
+      if (meta.status === 'achieved') {
+        return '<span class="' + clsName + ' is-achieved">' + meta.count + '回✓</span>';
+      }
+      return '';
+    }
+
     function renderSplitPinnedSummary() {
       if (typeof syncSplitStrictToggleUi === 'function') syncSplitStrictToggleUi();
       renderSplitTargetSelectedBar();
@@ -185,23 +203,60 @@ export const FARES_SCRIPT = `
       const chips = Array.from(targetChips.querySelectorAll('.chip-target'));
       if (chips.length === 0) return;
 
+      const hasRepeatStore = typeof RepeatProgressStore !== 'undefined' && RepeatProgressStore && typeof RepeatProgressStore.getFarePriorityMeta === 'function';
+      const repeatCountsMap = hasRepeatStore && typeof RepeatProgressStore.getCounts === 'function'
+        ? RepeatProgressStore.getCounts()
+        : null;
+      const pinnedFaresList = Array.from(pinnedSet);
+      const priorityPinnedSet = new Set(pinnedSet);
+      selectedSet.forEach((fv) => {
+        if (!isShortDistanceFare(fv)) priorityPinnedSet.add(fv);
+      });
+      const priorityPinnedList = Array.from(priorityPinnedSet);
+      const repeatMetaMap = new Map();
+      chips.forEach((el) => {
+        const fv = Number(el.dataset.fare);
+        const rm = hasRepeatStore
+          ? RepeatProgressStore.getFarePriorityMeta(fv, { countsMap: repeatCountsMap, pinnedFares: pinnedFaresList })
+          : null;
+        if (rm) repeatMetaMap.set(fv, rm);
+      });
       const visibleChips = chips.filter((el) => {
         const fv = Number(el.dataset.fare);
-        return isShortDistanceFare(fv) || pinnedSet.has(fv) || selectedSet.has(fv);
+        const rm = repeatMetaMap.get(fv);
+        const hasProgress = Boolean(rm && rm.count > 0);
+        return isShortDistanceFare(fv) || pinnedSet.has(fv) || selectedSet.has(fv) || hasProgress;
       });
       chips.forEach((el) => {
         const fv = Number(el.dataset.fare);
         const isSelected = selectedSet.has(fv);
-        const keep = isShortDistanceFare(fv) || pinnedSet.has(fv) || isSelected;
+        const rm = repeatMetaMap.get(fv);
+        const hasProgress = Boolean(rm && rm.count > 0);
+        const keep = isShortDistanceFare(fv) || pinnedSet.has(fv) || isSelected || hasProgress;
         el.classList.toggle('hidden', !keep);
         el.classList.toggle('active', isSelected);
         const isPin = pinnedSet.has(fv);
         el.classList.toggle('chip-pinned', isPin);
-        el.textContent = (isPin ? '🎯 ' : '') + fv + '円';
+        el.classList.toggle('chip-repeat-hot', Boolean(rm && rm.status === 'in_progress'));
+        el.classList.toggle('chip-repeat-achieved', Boolean(rm && rm.status === 'achieved'));
+        const badgeHtml = formatRepeatChipBadgeHtml(rm, 'chip-repeat-pill');
+        if (badgeHtml) {
+          el.innerHTML = (isPin ? '🎯 ' : '') + fv + '円' + badgeHtml;
+          el.title = fv + '円（今月 ' + rm.count + '回' + (rm.status === 'in_progress' ? ('・あと' + rm.remainingTo10 + '回で達成') : '・10回達成済') + '）';
+        } else {
+          el.textContent = (isPin ? '🎯 ' : '') + fv + '円';
+          el.title = '';
+        }
       });
       visibleChips.sort((a, b) => {
         const fa = Number(a.dataset.fare);
         const fb = Number(b.dataset.fare);
+        if (hasRepeatStore && typeof RepeatProgressStore.compareFaresByRepeatPriority === 'function') {
+          return RepeatProgressStore.compareFaresByRepeatPriority(fa, fb, {
+            countsMap: repeatCountsMap,
+            pinnedFares: priorityPinnedList
+          });
+        }
         const pa = (pinnedSet.has(fa) || (!isShortDistanceFare(fa) && selectedSet.has(fa))) ? 0 : 1;
         const pb = (pinnedSet.has(fb) || (!isShortDistanceFare(fb) && selectedSet.has(fb))) ? 0 : 1;
         if (pa !== pb) return pa - pb;
@@ -234,7 +289,11 @@ export const FARES_SCRIPT = `
         const isZeroLine = opt.getAttribute('data-zero-line') === '1';
         const isPin = pinnedSet.has(fn);
         const prefix = isZeroLine ? (isPin ? '🎯⊘ ' : '⊘ ') : (isPin ? '🎯 ' : '');
-        opt.textContent = prefix + base;
+        const rm = getRepeatFareMetaSafe(fn);
+        const suffix = rm && rm.count > 0
+          ? (rm.status === 'in_progress' ? (' [' + rm.count + '/10]') : (' [' + rm.count + '回✓]'))
+          : '';
+        opt.textContent = prefix + base + suffix;
       }
     }
 
@@ -242,9 +301,16 @@ export const FARES_SCRIPT = `
       const isEmpty = count <= 0;
       const isPinnedLane = laneRole === 'pinned';
       const chip = document.createElement('span');
+      const repeatMeta = getRepeatFareMetaSafe(fareVal);
+      const repeatBadgeHtml = formatRepeatChipBadgeHtml(repeatMeta, 'fare-tile-repeat');
+      const repeatTitleSuffix = repeatMeta && repeatMeta.count > 0
+        ? (' / 今月' + repeatMeta.count + '回' + (repeatMeta.status === 'in_progress' ? ('・あと' + repeatMeta.remainingTo10 + '回') : '・達成済'))
+        : '';
       let cls = 'chip';
       if (isPinnedLane && isPinned) cls += ' chip-pinned chip-pinned-removable chip-pinned-tile';
       else if (isPinned) cls += ' chip-catalog-pinned';
+      if (repeatMeta && repeatMeta.status === 'in_progress') cls += ' chip-repeat-hot';
+      else if (repeatMeta && repeatMeta.status === 'achieved') cls += ' chip-repeat-achieved';
       if (isEmpty) cls += ' chip-empty';
       if (isPinnedLane && isPinned && isEmpty) cls += ' chip-empty-pin';
       if (!isEmpty && fareVal === AppState.selectedReachableFare) cls += ' active';
@@ -274,10 +340,10 @@ export const FARES_SCRIPT = `
         const mainSpan = document.createElement('span');
         mainSpan.className = 'fare-pinned-tile-main';
         if (isEmpty) {
-          chip.title = fareVal + '円は当該駅なし。タップで案内表示／右の×で解除できます';
+          chip.title = fareVal + '円は当該駅なし。タップで案内表示／右の×で解除できます' + repeatTitleSuffix;
           mainSpan.innerHTML =
             '<span class="fare-pinned-tile-yen">🎯' + fareVal + '円</span>' +
-            '<span class="fare-pinned-tile-cnt">0駅</span>';
+            '<span class="fare-pinned-tile-cnt">0駅' + repeatBadgeHtml + '</span>';
           bindTapIfNotDragged(chip, () => {
             if (PinnedFaresFav.isReordering()) return;
             AppState.cockpitDraftFare = fareVal;
@@ -286,10 +352,10 @@ export const FARES_SCRIPT = `
             if (noteEl && noteEl.scrollIntoView) noteEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }, false);
         } else {
-          chip.title = fareVal + '円（' + count + '駅）を検索／右の×で狙い目解除';
+          chip.title = fareVal + '円（' + count + '駅）を検索／右の×で狙い目解除' + repeatTitleSuffix;
           mainSpan.innerHTML =
             '<span class="fare-pinned-tile-yen">🎯' + fareVal + '円</span>' +
-            '<span class="fare-pinned-tile-cnt">' + count + '駅</span>';
+            '<span class="fare-pinned-tile-cnt">' + count + '駅' + repeatBadgeHtml + '</span>';
           bindTapIfNotDragged(chip, () => {
             if (PinnedFaresFav.isReordering()) return;
             AppState.cockpitDraftFare = null;
@@ -314,8 +380,8 @@ export const FARES_SCRIPT = `
       const prefix = isPinned ? '🎯' : '';
       const yenHtml = '<span class="fare-tile-yen">' + prefix + fareVal + '円</span>';
       if (isEmpty) {
-        chip.title = fareVal + '円は当該駅なし（タップすると固定登録の案内を表示）';
-        chip.innerHTML = yenHtml + '<span class="fare-tile-cnt">0駅</span>';
+        chip.title = fareVal + '円は当該駅なし（タップすると固定登録の案内を表示）' + repeatTitleSuffix;
+        chip.innerHTML = yenHtml + '<span class="fare-tile-cnt">0駅' + repeatBadgeHtml + '</span>';
         bindTapIfNotDragged(chip, () => {
           AppState.cockpitDraftFare = fareVal;
           updateSelectedFareBanner();
@@ -323,8 +389,8 @@ export const FARES_SCRIPT = `
           if (noteEl && noteEl.scrollIntoView) noteEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }, false);
       } else {
-        chip.title = fareVal + '円（' + count + '駅）を検索' + (isPinned ? '（狙い目固定中）' : '');
-        chip.innerHTML = yenHtml + '<span class="fare-tile-cnt">' + count + '駅</span>';
+        chip.title = fareVal + '円（' + count + '駅）を検索' + (isPinned ? '（狙い目固定中）' : '') + repeatTitleSuffix;
+        chip.innerHTML = yenHtml + '<span class="fare-tile-cnt">' + count + '駅' + repeatBadgeHtml + '</span>';
         bindTapIfNotDragged(chip, () => {
           AppState.cockpitDraftFare = null;
           selectAndSearchReachableFare(fareVal);

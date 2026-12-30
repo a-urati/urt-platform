@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { renderAppHtml } from '../src/ui.ts';
 import { CORE_SCRIPT } from '../src/ui/scripts/core.ts';
 import { REPEAT_PROGRESS_SCRIPT } from '../src/ui/scripts/repeat_progress.ts';
+import { FARES_SCRIPT } from '../src/ui/scripts/fares.ts';
 
 function createRepeatVm(initialStorage: Record<string, string> = {}, initialPinned: number[] = []) {
   const store = new Map<string, string>(Object.entries(initialStorage));
@@ -425,6 +426,112 @@ describe('Phase 6 Step 1B: 進捗ミニバー・管理モーダル・UIスタイ
     UI.closeModal();
     assert.equal(AppState.repeatModalOpen, false);
     assert.equal(domMap.get('repeat-modal')!.classList.contains('hidden'), true);
+  });
+});
+
+describe('Phase 6 Step 2A: 運賃チップ・路線図プルダウン・路線アドバイザー進捗連動', () => {
+  it('分割タブ運賃チップ: 近距離上限(1500円)超えでも進捗ありは表示・0回は非表示になり、追い込み中＞達成済＞ピン留め0回＞通常の順に並ぶ', () => {
+    const store = new Map<string, string>();
+    const makeChipEl = (fare: number) => {
+      const el = new FakeElement('chip-' + fare, ['chip', 'chip-target']);
+      (el as any).dataset = { fare: String(fare) };
+      return el;
+    };
+    // 1694円・2310円は SHORT_DISTANCE_MAX_FARE(1500円) を超える遠距離運賃
+    const chipList = [
+      makeChipEl(155),
+      makeChipEl(178),
+      makeChipEl(209),
+      makeChipEl(319),
+      makeChipEl(1694),
+      makeChipEl(2310),
+    ];
+    const appendedOrder: FakeElement[] = [];
+    const targetChipsEl = new FakeElement('s-target-chips') as any;
+    targetChipsEl.querySelectorAll = () => chipList;
+    targetChipsEl.appendChild = (el: FakeElement) => { appendedOrder.push(el); };
+    const hintEl = new FakeElement('s-target-hint');
+
+    const opt209 = new FakeElement('opt-209') as any;
+    opt209.value = '209';
+    opt209.setAttribute('data-base-label', '209円帯（10駅）');
+    const selZoneEl = new FakeElement('sel-routemap-zone') as any;
+    selZoneEl.options = [opt209];
+
+    const sandbox: Record<string, unknown> = {
+      console, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, URL,
+      setTimeout, clearTimeout,
+      window: { location: { pathname: '/trp', search: '', href: 'https://example.com/trp' }, addEventListener: () => {} },
+      document: {
+        body: new FakeElement('body'),
+        getElementById: (id: string) => {
+          if (id === 's-target-chips') return targetChipsEl;
+          if (id === 's-target-hint') return hintEl;
+          if (id === 'sel-routemap-zone') return selZoneEl;
+          return null;
+        },
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener: () => {},
+      },
+      localStorage: {
+        getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+        setItem: (k: string, v: string) => { store.set(k, String(v)); },
+        removeItem: (k: string) => { store.delete(k); },
+      },
+      PinnedFaresFav: {
+        getRawItems: () => [178],
+        add: () => {},
+        remove: () => {},
+        setAll: () => {},
+      },
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(
+      CORE_SCRIPT + '\n' + REPEAT_PROGRESS_SCRIPT + '\n' + FARES_SCRIPT +
+      '\nthis.__Store = RepeatProgressStore;\nthis.__AppState = AppState;\nthis.__renderSplit = renderSplitPinnedSummary;\nthis.__syncZone = syncRouteMapZoneSelectPinnedMarks;',
+      sandbox
+    );
+    const Store = sandbox.__Store as Record<string, (...args: any[]) => any>;
+    const AppState = sandbox.__AppState as Record<string, any>;
+    AppState.loadedSplitStationId = 'st_tokyo';
+    AppState.pinnedFares = [178];
+    AppState.selectedTargetFares = new Set();
+
+    // 1694円(遠距離・進捗あり8回)、209円(6回)、319円(達成12回)、2310円(遠距離・0回)
+    Store.setCount(1694, 8);
+    Store.setCount(209, 6);
+    Store.setCount(319, 12);
+
+    (sandbox.__renderSplit as () => void)();
+
+    // 並び順: 1694(あと2回) → 209(あと4回) → 319(達成12回) → 178(ピン0回) → 155(通常)
+    // 2310円は遠距離かつ未利用のため hidden で visibleChips に含まれない
+    assert.deepEqual(
+      appendedOrder.map((el: any) => Number(el.dataset.fare)),
+      [1694, 209, 319, 178, 155]
+    );
+    assert.equal(chipList[4].classList.contains('hidden'), false, '遠距離(1694円)でも進捗ありなら表示されること');
+    assert.equal(chipList[5].classList.contains('hidden'), true, '遠距離(2310円)かつ進捗0回は非表示のままであること');
+    assert.equal(chipList[4].classList.contains('chip-repeat-hot'), true);
+    assert.ok(chipList[4].innerHTML.includes('8/10'));
+    assert.equal(chipList[3].classList.contains('chip-repeat-achieved'), true);
+    assert.ok(chipList[3].innerHTML.includes('12回✓'));
+
+    // 路線図運賃帯プルダウンにも [6/10] が反映されること
+    (sandbox.__syncZone as () => void)();
+    assert.ok(opt209.textContent.includes('[6/10]'));
+  });
+
+  it('HTML契約: 路線アドバイザー進捗バッジと共通優先度API参照・インラインJS構文エラーゼロが維持されている', () => {
+    const html = renderAppHtml();
+    assert.ok(html.includes('line-advisor-repeat-badge'), '路線アドバイザー用進捗バッジが含まれること');
+    assert.ok(html.includes('chip-repeat-pill'), '運賃チップ進捗ピルが含まれること');
+    assert.ok(html.includes('RepeatProgressStore.compareFaresByRepeatPriority'), '共通優先度ソートAPIを使用していること');
+    assert.ok(!html.includes('RepeatProgressStore.getFarePriority('), '存在しない旧メソッド名の参照が残っていないこと');
+    const scriptPos = html.indexOf('<script>');
+    const inlineJs = html.slice(scriptPos + '<script>'.length, html.lastIndexOf('</script>'));
+    assert.doesNotThrow(() => new Function(inlineJs));
   });
 });
 
