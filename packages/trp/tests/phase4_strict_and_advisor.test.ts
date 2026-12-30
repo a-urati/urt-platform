@@ -698,4 +698,307 @@ describe('Phase 4 新機能回帰テスト（厳密分割チェック・路線�
     const fnBody = html.slice(startIdx, endIdx);
     assert.ok(!fnBody.includes('AppState.selectedReachableFare'), 'openJourneyMiniSplit から selectedReachableFare 暗黙参照が撤廃されていること');
   });
+  it('Step 2B: 分割ボタン表記直感化・行程クリア元発駅復帰・ぴったり運賃クリック時のミニ分割自動展開', async () => {
+    const html = renderAppHtml();
+    const inlineJs = html.slice(html.indexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
+    assert.doesNotThrow(() => new Function(inlineJs), 'Step 2B 改修後もインラインJS構文エラーゼロであること');
+
+    const { JOURNEY_PLANS_SCRIPT } = await import('../src/ui/scripts/journey_plans.ts');
+    const makeEl = (id: string) => {
+      const classes = new Set<string>();
+      return {
+        id,
+        value: '',
+        innerHTML: '',
+        textContent: '',
+        disabled: false,
+        classList: {
+          add: (...c: string[]) => c.forEach((x) => classes.add(x)),
+          remove: (...c: string[]) => c.forEach((x) => classes.delete(x)),
+          toggle: (c: string, f?: boolean) => (f === undefined ? (classes.has(c) ? classes.delete(c) : classes.add(c)) : (f ? classes.add(c) : classes.delete(c))),
+          contains: (c: string) => classes.has(c),
+        },
+        addEventListener: () => {},
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        getBoundingClientRect: () => ({ height: 0, bottom: 100 }),
+      };
+    };
+    const els: Record<string, ReturnType<typeof makeEl>> = {};
+    for (const id of [
+      'r-from', 'j-goal', 's-from', 's-to',
+      'journey-builder-bar', 'journey-builder-header', 'journey-builder-body',
+      'journey-legs-region', 'journey-footer-region', 'journey-fare-bar',
+      'journey-goal-bar', 'journey-goal-editor', 'btn-j-goal-cancel-edit',
+      'journey-mini-dock', 'saved-plans-shell',
+    ]) {
+      els[id] = makeEl(id);
+    }
+    els['r-from'].value = '国分寺';
+
+    const stations: Record<string, { id: string; name: string }> = {
+      jre_kokubunji: { id: 'jre_kokubunji', name: '国分寺' },
+      jre_higashi_tokorozawa: { id: 'jre_higashi_tokorozawa', name: '東所沢' },
+      jre_musashi_urawa: { id: 'jre_musashi_urawa', name: '武蔵浦和' },
+    };
+    const findStation = (val: string) =>
+      Object.values(stations).find((st) => st.name === String(val || '').trim()) || null;
+
+    const splitUrls: string[] = [];
+    const syncedOrigins: Array<{ id: string; name: string; fare: number | null }> = [];
+    const splitTabTransfers: Array<{ from: string; to: string; targetFare: number | null }> = [];
+    let routeMapRenders = 0;
+
+    const AppState: Record<string, unknown> = {
+      currentTab: 'reachable',
+      lastSearchMode: 'reachable',
+      selectedReachableFare: 178,
+      lastReachableFare: 178,
+      lastReachableFromId: 'jre_kokubunji',
+      lastReachableFromName: '国分寺',
+      loadedReachableStationId: 'jre_kokubunji',
+      loadedReachableFares: [
+        { ic_fare: 253, station_count: 8, suica_station_count: 8 },
+        { ic_fare: 484, station_count: 5, suica_station_count: 5 },
+      ],
+      reachableSuicaOnly: false,
+      routeFareOverlayEnabled: false,
+      routeFareOverlayFare: null,
+      cockpitDraftFare: null,
+      splitMustStops: [],
+      splitCarriedFromJourney: null,
+      maxStops: 2,
+    };
+
+    const mockApiGet = async (url: string) => {
+      const u = String(url);
+      if (u.includes('/api/corridor')) {
+        const isFromHigashi = u.includes('from=jre_higashi_tokorozawa');
+        if (isFromHigashi) {
+          return {
+            ok: true,
+            from_station_id: 'jre_higashi_tokorozawa',
+            to_station_id: 'jre_musashi_urawa',
+            direct_fare: 253,
+            direct_km: 12.0,
+            stations: {
+              jre_musashi_urawa: {
+                from_fare: 253,
+                remaining_fare: 0,
+                is_goal: true,
+                is_forward: true,
+                detour_ratio: 1.0,
+                suica_ok: true,
+                remaining_suica_ok: true,
+              },
+            },
+          };
+        }
+        return {
+          ok: true,
+          from_station_id: 'jre_kokubunji',
+          to_station_id: 'jre_musashi_urawa',
+          direct_fare: 484,
+          direct_km: 23.1,
+          stations: {
+            jre_higashi_tokorozawa: {
+              from_fare: 253,
+              remaining_fare: 253,
+              is_goal: false,
+              is_forward: true,
+              detour_ratio: 1.05,
+              suica_ok: true,
+              remaining_suica_ok: true,
+            },
+            jre_musashi_urawa: {
+              from_fare: 484,
+              remaining_fare: 0,
+              is_goal: true,
+              is_forward: true,
+              detour_ratio: 1.0,
+              suica_ok: true,
+              remaining_suica_ok: true,
+            },
+          },
+        };
+      }
+      if (u.includes('/api/split')) {
+        splitUrls.push(u);
+        return {
+          directFare: 484,
+          directMatchesTarget: false,
+          excludeStationIds: [],
+          candidates: [{
+            total_fare: 506,
+            diff_from_direct: 22,
+            target_hits: 2,
+            legs: [
+              { from_station_id: 'jre_kokubunji', from_station_name: '国分寺', to_station_id: 'jre_higashi_tokorozawa', to_station_name: '東所沢', fare: 253, line_name: '武蔵野線', suica_ok: true },
+              { from_station_id: 'jre_higashi_tokorozawa', from_station_name: '東所沢', to_station_id: 'jre_musashi_urawa', to_station_name: '武蔵浦和', fare: 253, line_name: '武蔵野線', suica_ok: true },
+            ],
+          }],
+          exactOptions: [{
+            fare: 253,
+            diff_from_direct: 22,
+            is_preferred: true,
+            candidate: {
+              total_fare: 506,
+              diff_from_direct: 22,
+              target_hits: 2,
+              legs: [
+                { from_station_id: 'jre_kokubunji', from_station_name: '国分寺', to_station_id: 'jre_higashi_tokorozawa', to_station_name: '東所沢', fare: 253, line_name: '武蔵野線', suica_ok: true },
+                { from_station_id: 'jre_higashi_tokorozawa', from_station_name: '東所沢', to_station_id: 'jre_musashi_urawa', to_station_name: '武蔵浦和', fare: 253, line_name: '武蔵野線', suica_ok: true },
+              ],
+            },
+          }],
+        };
+      }
+      return {};
+    };
+
+    const sandbox: Record<string, unknown> = {
+      console,
+      URLSearchParams,
+      AppState,
+      document: {
+        getElementById: (id: string) => els[id] || null,
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener: () => {},
+      },
+      window: { addEventListener: () => {}, innerWidth: 1024 },
+      localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      escapeHtml: (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
+      findStationByInputValue: findStation,
+      getStationEntryByIdOrName: (id: string, name: string) => {
+        if (id && stations[id]) return stations[id];
+        return findStation(name);
+      },
+      formatLinesLabel: () => '中央線',
+      syncAllAcControls: () => {},
+      renderReachableFareChips: () => {},
+      renderReachableResults: () => {},
+      renderRouteMap: () => { routeMapRenders += 1; },
+      runReachableSearch: async (fare: number) => { AppState.lastReachableFare = fare; },
+      syncReachableFares: async (_force: boolean, opts?: { preferredFare?: number | null }) => {
+        const cur = findStation(els['r-from'].value);
+        if (cur) {
+          AppState.loadedReachableStationId = cur.id;
+          AppState.lastReachableFromId = cur.id;
+          AppState.lastReachableFromName = cur.name;
+          syncedOrigins.push({ id: cur.id, name: cur.name, fare: opts?.preferredFare ?? null });
+        }
+        return { chosenFare: opts?.preferredFare ?? 253, matchedPreferred: Boolean(opts?.preferredFare) };
+      },
+      switchTab: (tab: string) => { AppState.currentTab = tab; },
+      renderSplitMustStopChips: () => {},
+      clearSplitTargetSelection: () => {},
+      syncSplitFares: async (_f: boolean, opts?: { initialTargetFare?: number | null }) => {
+        splitTabTransfers.push({
+          from: els['s-from'].value,
+          to: els['s-to'].value,
+          targetFare: opts?.initialTargetFare ?? null,
+        });
+      },
+      syncSplitOriginGuard: () => {},
+      runSplitSearch: async () => {},
+      apiGet: mockApiGet,
+      fetch: async (url: string) => ({ ok: true, json: async () => mockApiGet(url) }),
+    };
+
+    const vm = await import('node:vm');
+    vm.createContext(sandbox);
+    vm.runInContext(
+      JOURNEY_PLANS_SCRIPT +
+      '\nthis.__JourneyState = JourneyState;' +
+      '\nthis.__syncCorridor = syncJourneyCorridor;' +
+      '\nthis.__renderBar = renderJourneyBuilderBar;' +
+      '\nthis.__applyInlineFare = applyJourneyInlineFare;' +
+      '\nthis.__openMini = openJourneyMiniSplit;' +
+      '\nthis.__applyMiniExact = applyJourneyMiniSplitExactOption;' +
+      '\nthis.__openMiniInTab = openJourneyMiniSplitInTab;' +
+      '\nthis.__clearDraft = clearJourneyDraft;' +
+      '\nthis.__popHop = popJourneyHop;' +
+      '\nthis.__clearGoal = clearJourneyGoalStation;',
+      sandbox
+    );
+
+    const state = sandbox.__JourneyState as Record<string, unknown>;
+    const syncCorridor = sandbox.__syncCorridor as () => Promise<unknown>;
+    const renderBar = sandbox.__renderBar as () => void;
+    const applyInlineFare = sandbox.__applyInlineFare as (f: number, o?: Record<string, unknown>) => Promise<void>;
+    const applyMiniExact = sandbox.__applyMiniExact as (i: number) => Promise<boolean>;
+    const openMiniInTab = sandbox.__openMiniInTab as () => Promise<void>;
+    const clearDraft = sandbox.__clearDraft as () => Promise<void>;
+    const popHop = sandbox.__popHop as () => Promise<void>;
+    const clearGoal = sandbox.__clearGoal as () => Promise<void>;
+
+    // 1) 0区間目ボタン表記と 2分割サジェストの data-suggest-kind（0区間目直行は normal）
+    state.collapsed = false;
+    state.goalStation = { id: 'jre_musashi_urawa', name: '武蔵浦和' };
+    await syncCorridor();
+    renderBar();
+    assert.match(els['journey-legs-region'].innerHTML, /✂️ 分割案を見る（直行 484円）/);
+    assert.match(els['journey-fare-bar'].innerHTML, /data-fare="253" data-suggest-kind="exact2"/);
+    assert.match(els['journey-fare-bar'].innerHTML, /data-fare="484" data-suggest-kind="normal"/);
+
+    // 2) 2分割運賃クリック → ミニ分割自動展開 & targetFares=253 / includeExactOptions=1
+    await applyInlineFare(253, { autoOpenMiniSplit: true });
+    assert.ok(splitUrls.some((u) => u.includes('targetFares=253') && u.includes('includeExactOptions=1')));
+    assert.equal((state.miniSplit as { open?: boolean; targetFare?: number })?.open, true);
+    assert.equal((state.miniSplit as { targetFare?: number })?.targetFare, 253);
+
+    // 3) ミニ分割展開中に別運賃へ切替 → 追従再探索
+    await applyInlineFare(484);
+    assert.ok(splitUrls.some((u) => u.includes('targetFares=484')));
+
+    // 4) exactOption 合体でゴール到達 → #r-from は元発駅のまま維持
+    await applyInlineFare(253, { autoOpenMiniSplit: true });
+    const merged = await applyMiniExact(0);
+    assert.equal(merged, true);
+    assert.equal((state.legs as unknown[]).length, 2);
+    assert.equal(state.goalReached, true);
+    assert.equal(els['r-from'].value, '国分寺', 'ゴール到達合体時は #r-from を目的駅へ誤書換しないこと');
+
+    // 5) 1区間戻す → 残り区間の分割ボタン表記が「残りを分割（直行 253円）」になり、253円が goal-direct になる
+    await popHop();
+    assert.equal(state.miniSplit, null);
+    assert.equal(els['r-from'].value, '東所沢');
+    renderBar();
+    assert.match(els['journey-legs-region'].innerHTML, /✂️ 残りを分割（直行 253円）/);
+    assert.match(els['journey-fare-bar'].innerHTML, /data-fare="253" data-suggest-kind="goal-direct"/);
+
+    // 6) 行程クリア → 元の出発駅（国分寺）へ復帰・到達駅再同期・路線図再描画・完全リセット
+    state.miniSplit = { open: true, mode: 'remaining', fromId: 'jre_higashi_tokorozawa', toId: 'jre_musashi_urawa' };
+    state.targetFareOrigin = 'explicit';
+    const beforeMapRenders = routeMapRenders;
+    await clearDraft();
+    assert.equal((state.legs as unknown[]).length, 0);
+    assert.equal(state.miniSplit, null);
+    assert.equal(state.targetFare, null);
+    assert.equal(state.targetFareOrigin, null);
+    assert.equal(state.goalReached, false);
+    assert.equal(els['r-from'].value, '国分寺', 'クリア後に元の出発駅へ戻ること');
+    assert.ok(syncedOrigins.some((x) => x.id === 'jre_kokubunji' && x.fare === null), '到達駅一覧も元発駅で再同期されること');
+    assert.ok(routeMapRenders > beforeMapRenders, 'クリア時に路線図が再描画されること');
+
+    // 7) 分割タブ遷移で exactOptions[0].fare を引き継ぎ & 目的駅解除で miniSplit を破棄
+    state.miniSplit = {
+      open: true,
+      mode: 'remaining',
+      fromId: 'jre_kokubunji',
+      fromName: '国分寺',
+      toId: 'jre_musashi_urawa',
+      toName: '武蔵浦和',
+      targetFare: null,
+      exactOptions: [{ fare: 253 }],
+    };
+    await openMiniInTab();
+    assert.equal(splitTabTransfers[0]?.targetFare, 253);
+
+    state.miniSplit = { open: true, mode: 'remaining' };
+    await clearGoal();
+    assert.equal(state.miniSplit, null);
+  });
+
 });

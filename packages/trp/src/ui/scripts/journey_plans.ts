@@ -13,6 +13,7 @@ export const JOURNEY_PLANS_SCRIPT = `
     const JourneyState = {
       legs: [],
       targetFare: null,
+      targetFareOrigin: null, // 'explicit' | 'auto' | null
       directFare: null,
       directFarePairKey: '',
       goalStation: null, // { id, name } | null
@@ -509,6 +510,7 @@ export const JOURNEY_PLANS_SCRIPT = `
       clearLegacyJourneyDraftStorage();
       JourneyState.legs = [];
       JourneyState.targetFare = null;
+      JourneyState.targetFareOrigin = null;
       JourneyState.directFare = null;
       JourneyState.directFarePairKey = '';
       JourneyState.goalStation = null;
@@ -676,6 +678,8 @@ export const JOURNEY_PLANS_SCRIPT = `
       JourneyState.corridorPairKey = '';
       JourneyState.goalReached = false;
       JourneyState.goalEditorOpen = false;
+      JourneyState.miniSplit = null;
+      JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
       closeGoalPickersIfOpen();
       const inputEl = document.getElementById('j-goal');
       if (inputEl) inputEl.value = '';
@@ -854,11 +858,14 @@ export const JOURNEY_PLANS_SCRIPT = `
         const remFare = o.ghostRemainingFare != null && Number(o.ghostRemainingFare) > 0
           ? Number(o.ghostRemainingFare)
           : null;
-        const ghostConnLabel = remFare != null ? ('残目安 ' + remFare + '円') : '目的駅';
+        const ghostConnLabel = remFare != null ? ('残りを分割（直行 ' + remFare + '円）') : '残りを分割';
+        const ghostConnTitle = remFare != null
+          ? ('残り区間の直行 ' + remFare + '円 — タップして分割提案を表示・1タップ合体')
+          : 'タップして残り区間の分割提案を表示・1タップ合体';
         parts.push(
           '<span class="leg-hop is-goal-ghost" data-goal-ghost="1">' +
             '<span class="leg-conn is-dashed" aria-hidden="true"></span>' +
-            '<button type="button" class="journey-ghost-pill is-actionable" data-journey-action="mini-split-remaining" title="タップして残り区間の分割提案を表示・1タップ合体">✂️ ' + escapeHtml(ghostConnLabel) + '</button>' +
+            '<button type="button" class="journey-ghost-pill is-actionable" data-journey-action="mini-split-remaining" title="' + escapeHtml(ghostConnTitle) + '">✂️ ' + escapeHtml(ghostConnLabel) + '</button>' +
             '<span class="leg-conn is-dashed is-arrow" aria-hidden="true"></span>' +
           '</span>' +
           '<span class="journey-ghost-goal-node" data-goal-ghost="1" title="設定中の目的駅（未到達）">' +
@@ -1079,14 +1086,17 @@ export const JOURNEY_PLANS_SCRIPT = `
         const isSameAsOrigin = Boolean(origin && goal && origin.id === goal.id);
         const cd = (origin && goal) ? getActiveCorridorContextForFrom(origin.id) : null;
         let connText = '1区間ずつ手繰る';
+        let connTitle = 'タップしてこの区間の分割提案を表示・1タップ適用';
         let connWarn = false;
         if (isSameAsOrigin) {
           connText = '⚠ 発駅と同駅（周回）';
           connWarn = true;
         } else if (origin && goal && cd && cd.ok) {
-          connText = '直行 ' + cd.direct_fare + '円 / ' + cd.direct_km + 'km';
+          connText = '分割案を見る（直行 ' + cd.direct_fare + '円）';
+          connTitle = '直行 ' + cd.direct_fare + '円 / ' + cd.direct_km + 'km — タップして分割提案を表示・1タップ適用';
         } else if (origin && goal) {
-          connText = '経路計算中...';
+          connText = '分割案を見る';
+          connTitle = 'タップしてこの区間の分割提案を表示・1タップ適用';
         } else if (!origin && goal) {
           connText = '発駅を選ぶと絞込';
         } else if (origin && !goal) {
@@ -1096,7 +1106,7 @@ export const JOURNEY_PLANS_SCRIPT = `
           '<span class="leg-hop journey-stage-connector">' +
             '<span class="leg-conn is-dashed" aria-hidden="true"></span>' +
             (origin && goal && !isSameAsOrigin && !connWarn
-              ? '<button type="button" class="journey-stage-pill is-actionable" data-journey-action="mini-split-remaining" title="タップしてこの区間の分割提案を表示・1タップ適用">✂️ ' + escapeHtml(connText) + '</button>'
+              ? '<button type="button" class="journey-stage-pill is-actionable" data-journey-action="mini-split-remaining" title="' + escapeHtml(connTitle) + '">✂️ ' + escapeHtml(connText) + '</button>'
               : '<span class="journey-stage-pill' + (connWarn ? ' is-warn' : '') + '">' + escapeHtml(connText) + '</span>') +
             '<span class="leg-conn is-dashed is-arrow" aria-hidden="true"></span>' +
           '</span>' +
@@ -1157,11 +1167,14 @@ export const JOURNEY_PLANS_SCRIPT = `
         const remFare = ghostCorridor && ghostCorridor.ok && ghostCorridor.direct_fare
           ? Number(ghostCorridor.direct_fare)
           : null;
-        const ghostConnLabel = remFare != null ? ('残目安 ' + remFare + '円') : '目的駅へ';
+        const ghostConnLabel = remFare != null ? ('残りを分割（直行 ' + remFare + '円）') : '残りを分割';
+        const ghostConnTitle = remFare != null
+          ? ('残り区間の直行 ' + remFare + '円 — タップして分割提案を表示・1タップ合体')
+          : 'タップして残り区間の分割提案を表示・1タップ合体';
         parts.push(
           '<span class="leg-hop is-goal-ghost" data-goal-ghost="1">' +
             '<span class="leg-conn is-dashed" aria-hidden="true"></span>' +
-            '<button type="button" class="journey-ghost-pill is-actionable" data-journey-action="mini-split-remaining" title="タップして残り区間の分割提案を表示・1タップ合体">✂️ ' + escapeHtml(ghostConnLabel) + '</button>' +
+            '<button type="button" class="journey-ghost-pill is-actionable" data-journey-action="mini-split-remaining" title="' + escapeHtml(ghostConnTitle) + '">✂️ ' + escapeHtml(ghostConnLabel) + '</button>' +
             '<span class="leg-conn is-dashed is-arrow" aria-hidden="true"></span>' +
           '</span>' +
           renderGoalEndpointPanelHtml(goal, { ghost: true })
@@ -1539,15 +1552,16 @@ export const JOURNEY_PLANS_SCRIPT = `
               const diffNote = ex2 && ex2.diffFromDirect != null
                 ? ('・通し比' + (ex2.diffFromDirect > 0 ? '+' : '') + ex2.diffFromDirect + '円')
                 : '';
+              const suggestKind = isGoalDirect ? 'goal-direct' : (ex2 ? 'exact2' : 'normal');
               const chipTitle = isGoalDirect
-                ? ('目的駅「' + (goal ? goal.name : '目的駅') + '」へ直行ゴールできる運賃 / 到達可能 ' + cnt + '駅')
+                ? ('タップで目的駅「' + (goal ? goal.name : '目的駅') + '」への直行ゴール補完候補を表示 / 到達可能 ' + cnt + '駅')
                 : (ex2
-                  ? ('2分割で同一運賃回収可（中継' + ex2.count + '駅' + diffNote + '） / 到達可能 ' + cnt + '駅')
+                  ? ('タップで2分割回収ルート（中継' + ex2.count + '駅' + diffNote + '）をビルダーに表示・1タップ補完 / 到達可能 ' + cnt + '駅')
                   : ((isAdv ? '路線アドバイザー推奨 / ' : '') + '到達可能 ' + cnt + '駅'));
               const prefix = isGoalDirect ? '🏁 ' : (ex2 ? '🎯 ' : (isAdv ? '💡 ' : ''));
               const badgeText = isGoalDirect ? 'ゴール' : (ex2 ? '2分割' : (cnt + '駅'));
               const extraCls = isGoalDirect ? ' is-goal-direct' : (ex2 ? ' is-exact2' : (isAdv ? ' is-adv' : ''));
-              return '<button type="button" class="journey-fare-suggest-chip' + (isAct ? ' is-active' : '') + extraCls + '" data-journey-action="pick-suggest-fare" data-fare="' + r.ic_fare + '" title="' + escapeHtml(chipTitle) + '">' +
+              return '<button type="button" class="journey-fare-suggest-chip' + (isAct ? ' is-active' : '') + extraCls + '" data-journey-action="pick-suggest-fare" data-fare="' + r.ic_fare + '" data-suggest-kind="' + suggestKind + '" title="' + escapeHtml(chipTitle) + '">' +
                 prefix + r.ic_fare + '円<span class="journey-fare-suggest-cnt">' + badgeText + '</span>' +
               '</button>';
             }).join('') +
@@ -1565,7 +1579,8 @@ export const JOURNEY_PLANS_SCRIPT = `
         suggestRowHtml;
     }
 
-    async function applyJourneyInlineFare(nextFare) {
+    async function applyJourneyInlineFare(nextFare, opts) {
+      const o = opts || {};
       const fNum = Number(nextFare);
       if (!Number.isFinite(fNum) || fNum <= 0) return;
       AppState.selectedReachableFare = fNum;
@@ -1584,6 +1599,22 @@ export const JOURNEY_PLANS_SCRIPT = `
         await runReachableSearch(fNum);
       } else {
         renderJourneyBuilderBar();
+      }
+      const isEditing = typeof JourneyState.editingLegIndex === 'number' && Boolean(JourneyState.legs[JourneyState.editingLegIndex]);
+      const goal = getActiveGoalStationSafe();
+      const curMs = JourneyState.miniSplit;
+      const shouldAutoOpenForSuggest = Boolean(
+        o.autoOpenMiniSplit && goal && !JourneyState.goalReached && !isEditing
+      );
+      const shouldRefreshOpenMini = Boolean(
+        !o.skipMiniSplitRefresh && curMs && curMs.open && curMs.mode === 'remaining' && goal && !JourneyState.goalReached && !isEditing
+      );
+      if (shouldAutoOpenForSuggest || shouldRefreshOpenMini) {
+        await openJourneyMiniSplit({
+          mode: 'remaining',
+          ignoreExcludes: Boolean(curMs && curMs.open && curMs.ignoreExcludes),
+          preferredFareOverride: fNum
+        });
       }
     }
 
@@ -1889,7 +1920,8 @@ export const JOURNEY_PLANS_SCRIPT = `
 
       if (!fromId || !toId || fromId === toId) return false;
 
-      // 閲覧中運賃への暗黙フォールバックを撤廃。確定最頻 > 1区間確定済み > 明示指定の順で決定
+      // 閲覧中運賃への暗黙フォールバックを撤廃。明示上書き > 確定最頻 > 1区間確定済み > 明示指定の順で決定
+      const overrideFare = parseNullablePositiveFare(o.preferredFareOverride);
       const refLegs = mode === 'leg' ? legs.filter((_, i) => i !== legIndex) : legs;
       const refStats = refLegs.length > 0 ? summarizeLegsStats(refLegs) : null;
       const singleCommittedFare = refLegs.length === 1
@@ -1897,7 +1929,10 @@ export const JOURNEY_PLANS_SCRIPT = `
         : null;
       let targetFare = null;
       let targetFareSource = null;
-      if (refStats && refStats.dominantCount >= 2 && refStats.dominantFare) {
+      if (overrideFare) {
+        targetFare = Number(overrideFare);
+        targetFareSource = 'explicit';
+      } else if (refStats && refStats.dominantCount >= 2 && refStats.dominantFare) {
         targetFare = Number(refStats.dominantFare);
         targetFareSource = 'committed_dominant';
       } else if (singleCommittedFare) {
@@ -2069,14 +2104,16 @@ export const JOURNEY_PLANS_SCRIPT = `
         : ('残り' + cleanLegs.length + '区間を行程に合体しました。');
       JourneyState.statusIsErr = false;
       saveJourneyDraft();
-      const rFromEl = document.getElementById('r-from');
-      if (rFromEl && lastNew && lastNew.to_station_name) {
-        rFromEl.value = lastNew.to_station_name;
-      }
       renderJourneyBuilderBar({ flash: true });
       refreshJourneyDirectFare();
-      if (!JourneyState.goalReached && typeof syncJourneyCorridor === 'function') {
-        syncJourneyCorridor({ skipRenderResults: true });
+      if (!JourneyState.goalReached && lastNew && lastNew.to_station_name) {
+        await syncReachableOriginForJourney(
+          { id: lastNew.to_station_id, name: lastNew.to_station_name },
+          lastNew.fare,
+          '合体した区間'
+        );
+      } else if (AppState.currentTab === 'reachable' && typeof renderRouteMap === 'function') {
+        renderRouteMap(false);
       }
       return true;
     }
@@ -2114,7 +2151,10 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (!ms || !ms.fromName || !ms.toName) return;
       const fromName = ms.fromName;
       const toName = ms.toName;
-      const targetFare = ms.targetFare || null;
+      const fallbackExactFare = (Array.isArray(ms.exactOptions) && ms.exactOptions[0] && Number(ms.exactOptions[0].fare) > 0)
+        ? Number(ms.exactOptions[0].fare)
+        : null;
+      const targetFare = ms.targetFare || fallbackExactFare || null;
       JourneyState.miniSplit = null;
       JourneyState.collapsed = true;
       JourneyState.goalEditorOpen = false;
@@ -2446,6 +2486,8 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (!Number.isInteger(idx) || idx < 0 || idx >= JourneyState.legs.length) return;
       const leg = JourneyState.legs[idx];
       JourneyState.editingLegIndex = idx;
+      JourneyState.miniSplit = null;
+      JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
       JourneyState.collapsed = false;
       JourneyState.statusMsg = '第' + (idx + 1) + '区間（' + leg.from_station_name + '発）を選び直し中。下の料金プルダウンと到達駅から新しい下車駅を選んでください。';
       JourneyState.statusIsErr = false;
@@ -2492,7 +2534,10 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (!hasFollowing || JourneyState.editReplaceMode === 'truncate') {
         JourneyState.legs = JourneyState.legs.slice(0, editIdx).concat([newLeg]);
         JourneyState.editingLegIndex = null;
+        JourneyState.miniSplit = null;
+        JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
         JourneyState.targetFare = fare;
+        JourneyState.targetFareOrigin = 'auto';
         JourneyState.directFare = null;
         JourneyState.directFarePairKey = '';
         JourneyState.goalReached = Boolean(JourneyState.goalStation && toEntry.id === JourneyState.goalStation.id);
@@ -2511,7 +2556,10 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (nextLeg.to_station_id === toEntry.id) {
         JourneyState.legs.splice(editIdx, 2, newLeg);
         JourneyState.editingLegIndex = null;
+        JourneyState.miniSplit = null;
+        JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
         JourneyState.targetFare = fare;
+        JourneyState.targetFareOrigin = 'auto';
         JourneyState.directFare = null;
         JourneyState.directFarePairKey = '';
         const tailNow = JourneyState.legs[JourneyState.legs.length - 1];
@@ -2548,7 +2596,10 @@ export const JOURNEY_PLANS_SCRIPT = `
         fare: recomputedNextFare
       };
       JourneyState.editingLegIndex = null;
+      JourneyState.miniSplit = null;
+      JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
       JourneyState.targetFare = fare;
+      JourneyState.targetFareOrigin = 'auto';
       JourneyState.directFare = null;
       JourneyState.directFarePairKey = '';
       const tail = JourneyState.legs[JourneyState.legs.length - 1];
@@ -2610,6 +2661,9 @@ export const JOURNEY_PLANS_SCRIPT = `
           line_name: o.lineName ? String(o.lineName) : ''
         });
         JourneyState.targetFare = fare;
+        JourneyState.targetFareOrigin = 'auto';
+        JourneyState.miniSplit = null;
+        JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
         JourneyState.directFare = null;
         JourneyState.directFarePairKey = '';
         JourneyState.goalReached = reachedGoal;
@@ -2664,13 +2718,20 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (JourneyState.legs.length === 0) return;
       const popped = JourneyState.legs.pop();
       JourneyState.editingLegIndex = null;
+      JourneyState.miniSplit = null;
+      JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
       JourneyState.directFare = null;
       JourneyState.directFarePairKey = '';
       const backFare = JourneyState.legs.length > 0
         ? JourneyState.legs[JourneyState.legs.length - 1].fare
         : popped.fare;
-      if (JourneyState.legs.length === 0) JourneyState.targetFare = null;
-      else JourneyState.targetFare = backFare;
+      if (JourneyState.legs.length === 0) {
+        JourneyState.targetFare = null;
+        JourneyState.targetFareOrigin = null;
+      } else {
+        JourneyState.targetFare = backFare;
+        JourneyState.targetFareOrigin = 'auto';
+      }
 
       const backEntry = JourneyState.legs.length > 0
         ? { id: JourneyState.legs[JourneyState.legs.length - 1].to_station_id, name: JourneyState.legs[JourneyState.legs.length - 1].to_station_name }
@@ -2690,21 +2751,50 @@ export const JOURNEY_PLANS_SCRIPT = `
       await syncReachableOriginForJourney(backEntry, backFare, '戻した区間');
     }
 
-    function clearJourneyDraft() {
+    async function clearJourneyDraft() {
+      const firstLeg = Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0 ? JourneyState.legs[0] : null;
+      const origEntry = (firstLeg && firstLeg.from_station_id && firstLeg.from_station_name)
+        ? { id: String(firstLeg.from_station_id), name: String(firstLeg.from_station_name) }
+        : null;
+      const rFromEl = document.getElementById('r-from');
+      const prevFromVal = rFromEl ? String(rFromEl.value || '').trim() : '';
+      const needOriginRestore = Boolean(
+        origEntry && (
+          (rFromEl && prevFromVal !== origEntry.name) ||
+          (typeof AppState !== 'undefined' && AppState.loadedReachableStationId && String(AppState.loadedReachableStationId) !== origEntry.id)
+        )
+      );
       JourneyState.legs = [];
       JourneyState.targetFare = null;
+      JourneyState.targetFareOrigin = null;
       JourneyState.directFare = null;
       JourneyState.directFarePairKey = '';
+      JourneyState.corridorData = null;
+      JourneyState.corridorPairKey = '';
       JourneyState.goalReached = false;
       JourneyState.editingLegIndex = null;
-      JourneyState.statusMsg = '';
+      JourneyState.miniSplit = null;
+      JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
+      JourneyState.lastCarriedSplitSig = '';
+      JourneyState.statusMsg = needOriginRestore && origEntry
+        ? ('行程をクリアし、発駅を「' + origEntry.name + '」へ戻しました。')
+        : '';
       JourneyState.statusIsErr = false;
       JourneyState.fareSourceNote = '';
       JourneyState.fareSourceIsWarn = false;
+      if (origEntry && rFromEl) {
+        rFromEl.value = origEntry.name;
+      }
+      if (typeof syncAllAcControls === 'function') syncAllAcControls();
       saveJourneyDraft();
       renderJourneyBuilderBar();
-      if (JourneyState.goalStation) {
-        syncJourneyCorridor();
+      if (AppState.currentTab === 'reachable' && typeof renderRouteMap === 'function') {
+        renderRouteMap(false);
+      }
+      if (needOriginRestore && origEntry) {
+        await syncReachableOriginForJourney(origEntry, null, '');
+      } else if (JourneyState.goalStation) {
+        await syncJourneyCorridor();
       } else if (AppState.lastSearchMode === 'reachable' && typeof renderReachableResults === 'function') {
         renderReachableResults();
       }
@@ -2715,6 +2805,9 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (cleanLegs.length === 0) return false;
       JourneyState.legs = cleanLegs;
       JourneyState.targetFare = cleanLegs[cleanLegs.length - 1].fare;
+      JourneyState.targetFareOrigin = 'auto';
+      JourneyState.miniSplit = null;
+      JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
       JourneyState.directFare = parseNullablePositiveFare(opts && opts.directFare);
       JourneyState.directFarePairKey = JourneyState.directFare !== null
         ? (cleanLegs[0].from_station_id + '->' + cleanLegs[cleanLegs.length - 1].to_station_id)
@@ -3087,7 +3180,7 @@ export const JOURNEY_PLANS_SCRIPT = `
         ev.preventDefault();
         const act = jActBtn.getAttribute('data-journey-action') || '';
         if (act === 'undo') await popJourneyHop();
-        else if (act === 'clear') clearJourneyDraft();
+        else if (act === 'clear') await clearJourneyDraft();
         else if (act === 'save') await saveCurrentJourneyAsPlan();
         else if (act === 'compare-split') await openJourneyInSplitCompare();
         else if (act === 'compare-split-with-via') await openJourneyInSplitCompare({ includeVias: true });
@@ -3160,7 +3253,12 @@ export const JOURNEY_PLANS_SCRIPT = `
         }
         else if (act === 'pick-suggest-fare') {
           const fv = Number(jActBtn.getAttribute('data-fare'));
-          if (Number.isFinite(fv) && fv > 0) await applyJourneyInlineFare(fv);
+          const suggestKind = String(jActBtn.getAttribute('data-suggest-kind') || '');
+          if (Number.isFinite(fv) && fv > 0) {
+            await applyJourneyInlineFare(fv, {
+              autoOpenMiniSplit: suggestKind === 'exact2' || suggestKind === 'goal-direct'
+            });
+          }
         }
         else if (act === 'toggle-collapse') {
           JourneyState.collapsed = !JourneyState.collapsed;
