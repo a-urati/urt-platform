@@ -341,9 +341,11 @@ export const ROUTEMAP_SCRIPT = `
       return bar;
     }
 
-    function renderRouteMapActionBar(fromEntry, selectedFromNorm, overlayFare, currentLineName) {
+    function renderRouteMapActionBar(fromEntry, selectedFromNorm, overlayFare, currentLineName, selectedFromId, isFromAmbiguous) {
       const bar = ensureRouteMapActionBar();
       if (!bar) return;
+      const activeFromId = selectedFromId ? String(selectedFromId) : '';
+      const ambFrom = Boolean(isFromAmbiguous);
 
       if (AppState.currentTab !== 'reachable') {
         AppState.routeMapPendingStation = null;
@@ -353,16 +355,26 @@ export const ROUTEMAP_SCRIPT = `
       }
 
       if (AppState.routeMapPendingStation) {
-        const pNorm = normalizeStationKey(AppState.routeMapPendingStation.name);
-        if (!selectedFromNorm || pNorm === selectedFromNorm ||
-            (AppState.routeMapPendingStation.lineName && AppState.routeMapPendingStation.lineName !== currentLineName)) {
+        const pendingObj = AppState.routeMapPendingStation;
+        const pId = pendingObj.id ? String(pendingObj.id) : (pendingObj.station_id ? String(pendingObj.station_id) : '');
+        const pNorm = normalizeStationKey(pendingObj.name);
+        const isSamePending = (activeFromId || pId)
+          ? Boolean(activeFromId && pId && pId === activeFromId)
+          : Boolean(!ambFrom && selectedFromNorm && pNorm && pNorm === selectedFromNorm);
+        if ((!activeFromId && !selectedFromNorm) || isSamePending ||
+            (pendingObj.lineName && pendingObj.lineName !== currentLineName)) {
           AppState.routeMapPendingStation = null;
         }
       }
 
       if (AppState.previousReachableOrigin) {
-        const prevNorm = normalizeStationKey(AppState.previousReachableOrigin.name);
-        if (!prevNorm || prevNorm === selectedFromNorm) {
+        const prevObj = AppState.previousReachableOrigin;
+        const prevId = prevObj.id ? String(prevObj.id) : '';
+        const prevNorm = normalizeStationKey(prevObj.name);
+        const isSamePrev = (activeFromId || prevId)
+          ? Boolean(activeFromId && prevId && prevId === activeFromId)
+          : Boolean(!ambFrom && selectedFromNorm && prevNorm && prevNorm === selectedFromNorm);
+        if ((!prevId && !prevNorm) || isSamePrev) {
           AppState.previousReachableOrigin = null;
         }
       }
@@ -403,8 +415,17 @@ export const ROUTEMAP_SCRIPT = `
           if (!targetPrev) return;
           AppState.previousReachableOrigin = null;
           AppState.routeMapPendingStation = null;
-          if (rFromInput) rFromInput.value = targetPrev.name;
           const prevSt = resolveStoredStation(targetPrev);
+          const prevBind = (prevSt && prevSt.id) ? prevSt : (targetPrev && targetPrev.id ? targetPrev : null);
+          if (rFromInput) {
+            if (typeof StationBinding !== 'undefined') {
+              if (prevBind) StationBinding.bind(rFromInput, prevBind);
+              else StationBinding.setUnbound(rFromInput, targetPrev.name);
+            } else {
+              rFromInput.value = targetPrev.name;
+            }
+          }
+          if (typeof syncAllAcControls === 'function') syncAllAcControls();
           if (prevSt) syncRouteMapToStation(prevSt, '.st-stop.selected-from');
           else renderRouteMap(true, '.st-stop.selected-from');
           if (typeof syncJourneyOriginFromInput === 'function') {
@@ -471,15 +492,31 @@ export const ROUTEMAP_SCRIPT = `
           if (splitBtn.disabled) return;
           splitBtn.disabled = true;
           splitBtn.textContent = '探索中...';
+          const fromId = activeFromId || (fromEntry && fromEntry.id ? String(fromEntry.id) : '');
           const fromName = currentFromName;
+          const toId = pending.id ? String(pending.id) : (pending.station_id ? String(pending.station_id) : '');
           const toName = pending.name;
           const targetOverlay = handoffFare;
           AppState.routeMapPendingStation = null;
           switchTab('split', { skipAutoSync: true });
           const sFromEl = document.getElementById('s-from');
           const sToEl = document.getElementById('s-to');
-          if (sFromEl && fromName) sFromEl.value = fromName;
-          if (sToEl) sToEl.value = toName;
+          if (sFromEl && fromName) {
+            if (typeof StationBinding !== 'undefined') {
+              if (fromId) StationBinding.bind(sFromEl, { id: fromId, name: fromName });
+              else StationBinding.setUnbound(sFromEl, fromName);
+            } else {
+              sFromEl.value = fromName;
+            }
+          }
+          if (sToEl) {
+            if (typeof StationBinding !== 'undefined') {
+              if (toId) StationBinding.bind(sToEl, { id: toId, name: toName });
+              else StationBinding.setUnbound(sToEl, toName);
+            } else {
+              sToEl.value = toName;
+            }
+          }
           if (typeof sanitizeSplitMustStopsAgainstEndpoints === 'function') sanitizeSplitMustStopsAgainstEndpoints();
           if (typeof clearSplitTargetSelection === 'function') clearSplitTargetSelection({ silent: true });
           await syncSplitFares(true, { initialTargetFare: targetOverlay, replaceTargetFare: true });
@@ -500,7 +537,7 @@ export const ROUTEMAP_SCRIPT = `
         switchBtn.addEventListener('click', async () => {
           if (currentFromName) {
             AppState.previousReachableOrigin = {
-              id: fromEntry ? fromEntry.id : '',
+              id: activeFromId || (fromEntry ? fromEntry.id : ''),
               name: currentFromName
             };
           }
@@ -566,8 +603,19 @@ export const ROUTEMAP_SCRIPT = `
         goalBtn.dataset.routemapAction = 'toggle-goal';
         goalBtn.textContent = isPendingGoal ? '🏁 目的駅を解除' : '🏁 目的駅に設定';
         goalBtn.addEventListener('click', async () => {
-          const resolvedEntry = pending.id ? null : StationRegistry.byNormName.get(normalizeStationKey(pending.name));
-          const targetId = pending.id || (resolvedEntry ? resolvedEntry.id : '');
+          const pendingId = pending.id ? String(pending.id) : (pending.station_id ? String(pending.station_id) : '');
+          let resolvedEntry = null;
+          if (!pendingId) {
+            if (typeof StationBinding !== 'undefined' && typeof StationBinding.resolveSyncUnique === 'function') {
+              resolvedEntry = StationBinding.resolveSyncUnique(pending.name);
+            } else if (typeof StationBinding !== 'undefined' && typeof StationBinding.getPeersByNormName === 'function') {
+              const peers = StationBinding.getPeersByNormName(pending.name);
+              resolvedEntry = peers.length === 1 ? peers[0] : null;
+            } else {
+              resolvedEntry = StationRegistry.byNormName.get(normalizeStationKey(pending.name));
+            }
+          }
+          const targetId = pendingId || (resolvedEntry ? String(resolvedEntry.id) : '');
           const targetName = pending.name;
           AppState.routeMapPendingStation = null;
           if (isPendingGoal) {
@@ -576,7 +624,13 @@ export const ROUTEMAP_SCRIPT = `
             }
           } else if (targetId && typeof setJourneyGoalStation === 'function') {
             const jGoalEl = document.getElementById('j-goal');
-            if (jGoalEl) jGoalEl.value = targetName;
+            if (jGoalEl) {
+              if (typeof StationBinding !== 'undefined') {
+                StationBinding.bind(jGoalEl, { id: targetId, name: targetName });
+              } else {
+                jGoalEl.value = targetName;
+              }
+            }
             if (typeof recordStationUsage === 'function') recordStationUsage(targetId, targetName, true);
             if (typeof syncAllAcControls === 'function') syncAllAcControls();
             await setJourneyGoalStation({ id: targetId, name: targetName });
@@ -605,7 +659,7 @@ export const ROUTEMAP_SCRIPT = `
         dismissBtn.textContent = '×';
         dismissBtn.addEventListener('click', () => {
           AppState.previousReachableOrigin = null;
-          renderRouteMapActionBar(fromEntry, selectedFromNorm, overlayFare, currentLineName);
+          renderRouteMapActionBar(fromEntry, selectedFromNorm, overlayFare, currentLineName, activeFromId, ambFrom);
         });
         btnsEl.appendChild(dismissBtn);
       }
@@ -743,20 +797,59 @@ export const ROUTEMAP_SCRIPT = `
       const stations = Array.isArray(currentLine.stations) ? currentLine.stations : [];
 
       const fromInputEl = document.getElementById(AppState.currentTab === 'reachable' ? 'r-from' : 's-from');
-      const selectedFromNorm = normalizeStationKey(fromInputEl ? fromInputEl.value : '');
-      const reachableGoalNorm = (AppState.currentTab === 'reachable' && typeof JourneyState !== 'undefined' && JourneyState.goalStation && JourneyState.goalStation.name)
-        ? normalizeStationKey(JourneyState.goalStation.name)
-        : '';
+      const hasSB = typeof StationBinding !== 'undefined' && StationBinding;
+      const canCheckPeers = Boolean(hasSB && typeof StationBinding.getPeersByNormName === 'function');
+      const boundFromTop = (hasSB && fromInputEl) ? StationBinding.read(fromInputEl) : null;
+      const selectedFromId = boundFromTop && boundFromTop.id ? String(boundFromTop.id) : '';
+      const rawFromVal = fromInputEl ? String(fromInputEl.value || '') : '';
+      const selectedFromNorm = normalizeStationKey(typeof cleanDisplayStation === 'function' ? cleanDisplayStation(rawFromVal) : rawFromVal);
+      const isAmbiguousFrom = !selectedFromId && Boolean(selectedFromNorm) && canCheckPeers && StationBinding.getPeersByNormName(selectedFromNorm).length >= 2;
+      const reachableGoalObj = (AppState.currentTab === 'reachable' && typeof JourneyState !== 'undefined' && JourneyState.goalStation) ? JourneyState.goalStation : null;
+      const reachableGoalId = (reachableGoalObj && reachableGoalObj.id) ? String(reachableGoalObj.id) : '';
+      const reachableGoalNorm = (reachableGoalObj && reachableGoalObj.name) ? normalizeStationKey(reachableGoalObj.name) : '';
+      const isAmbiguousGoal = !reachableGoalId && Boolean(reachableGoalNorm) && canCheckPeers && StationBinding.getPeersByNormName(reachableGoalNorm).length >= 2;
       const sToInputEl = AppState.currentTab === 'split' ? document.getElementById('s-to') : null;
+      const boundToTop = (hasSB && sToInputEl) ? StationBinding.read(sToInputEl) : null;
+      const selectedToId = AppState.currentTab === 'split'
+        ? (boundToTop && boundToTop.id ? String(boundToTop.id) : '')
+        : reachableGoalId;
+      const rawToVal = sToInputEl ? String(sToInputEl.value || '') : '';
       const selectedToNorm = AppState.currentTab === 'split'
-        ? normalizeStationKey(sToInputEl ? sToInputEl.value : '')
+        ? normalizeStationKey(typeof cleanDisplayStation === 'function' ? cleanDisplayStation(rawToVal) : rawToVal)
         : reachableGoalNorm;
+      const isAmbiguousTo = !selectedToId && Boolean(selectedToNorm) && canCheckPeers && StationBinding.getPeersByNormName(selectedToNorm).length >= 2;
+      const splitMustStopArr = (AppState.currentTab === 'split' && Array.isArray(AppState.splitMustStops)) ? AppState.splitMustStops : [];
+      const selectedViaIdSet = new Set(splitMustStopArr.map((x) => (x && x.id ? String(x.id) : '')).filter(Boolean));
       const selectedViaNormSet = new Set(
-        AppState.currentTab === 'split' && Array.isArray(AppState.splitMustStops)
-          ? AppState.splitMustStops.map((x) => normalizeStationKey(x.name))
-          : []
+        splitMustStopArr
+          .filter((x) => !(x && x.id) && x && x.name)
+          .map((x) => normalizeStationKey(x.name))
+          .filter((norm) => norm && !(canCheckPeers && StationBinding.getPeersByNormName(norm).length >= 2))
       );
-      const fromEntry = selectedFromNorm ? StationRegistry.byNormName.get(selectedFromNorm) : null;
+      const isStopMatchingFrom = (st) => {
+        if (!st) return false;
+        const sid = st.station_id ? String(st.station_id) : '';
+        if (selectedFromId) return sid === selectedFromId;
+        if (isAmbiguousFrom) return false;
+        return Boolean(selectedFromNorm && normalizeStationKey(cleanDisplayStation(st.station_name)) === selectedFromNorm);
+      };
+      const isStopMatchingTo = (st) => {
+        if (!st) return false;
+        const sid = st.station_id ? String(st.station_id) : '';
+        if (selectedToId) return sid === selectedToId;
+        if (isAmbiguousTo) return false;
+        return Boolean(selectedToNorm && normalizeStationKey(cleanDisplayStation(st.station_name)) === selectedToNorm);
+      };
+      const isStopMatchingGoal = (st) => {
+        if (!st) return false;
+        const sid = st.station_id ? String(st.station_id) : '';
+        if (reachableGoalId) return sid === reachableGoalId;
+        if (isAmbiguousGoal) return false;
+        return Boolean(reachableGoalNorm && normalizeStationKey(cleanDisplayStation(st.station_name)) === reachableGoalNorm);
+      };
+      const fromEntry = selectedFromId
+        ? ((StationRegistry.byId && StationRegistry.byId.size > 0) ? (StationRegistry.byId.get(selectedFromId) || null) : (selectedFromNorm ? StationRegistry.byNormName.get(selectedFromNorm) : null))
+        : ((selectedFromNorm && !isAmbiguousFrom) ? StationRegistry.byNormName.get(selectedFromNorm) : null);
       if (fromEntry && AppState.routeFareStationId !== fromEntry.id) {
         ensureRouteFareOverlay(fromEntry);
       }
@@ -1031,7 +1124,7 @@ export const ROUTEMAP_SCRIPT = `
       }
 
       const originOnCurrentLine = Boolean(
-        selectedFromNorm && stations.some((st) => normalizeStationKey(cleanDisplayStation(st.station_name)) === selectedFromNorm)
+        (selectedFromId || selectedFromNorm) && stations.some((st) => isStopMatchingFrom(st))
       );
 
       let transferOriginInfo = null;
@@ -1190,9 +1283,8 @@ export const ROUTEMAP_SCRIPT = `
       const hasLowerOnLine = overlayFare != null && stations.some((st, idx) => {
         if (idx === 0 || idx === stations.length - 1) return false;
         if (transferOriginInfo && idx === transferOriginInfo.idx) return false;
-        const stNorm = normalizeStationKey(cleanDisplayStation(st.station_name));
         const fv = getFareForStop(st);
-        return stNorm !== selectedFromNorm && stNorm !== selectedToNorm && fv !== undefined && fv > 0 && fv < overlayFare;
+        return !isStopMatchingFrom(st) && !isStopMatchingTo(st) && fv !== undefined && fv > 0 && fv < overlayFare;
       });
       const canCollapseIntermediate = Boolean(hasTargetOnLine && hasLowerOnLine && AppState.routeMapCollapseIntermediate);
       const zoneAccent = getComplementaryAccent(lineColor);
@@ -1414,7 +1506,7 @@ export const ROUTEMAP_SCRIPT = `
       if (floatLeft) floatLeft.innerHTML = '';
       if (floatRight) floatRight.innerHTML = backOriginHtml;
       if (scrollerEl) {
-        scrollerEl.classList.toggle('has-float-controls', Boolean(selectedFromNorm));
+        scrollerEl.classList.toggle('has-float-controls', Boolean(selectedFromId || (selectedFromNorm && !isAmbiguousFrom)));
       }
 
       const zoneSelectEl = document.getElementById('sel-routemap-zone');
@@ -1503,19 +1595,21 @@ export const ROUTEMAP_SCRIPT = `
         const stName = cleanDisplayStation(st.station_name);
         const stNorm = normalizeStationKey(stName);
         const stopEl = document.createElement('div');
+        const stSid = st.station_id ? String(st.station_id) : '';
+        const isOriginStop = isStopMatchingFrom(st);
         let cls = 'st-stop';
-        if (stNorm === selectedFromNorm) cls += ' selected-from';
-        if (stNorm === selectedToNorm) cls += ' selected-to';
-        if (selectedViaNormSet.has(stNorm)) cls += ' selected-via';
-        const pendingNorm = (AppState.currentTab === 'reachable' && AppState.routeMapPendingStation)
-          ? normalizeStationKey(AppState.routeMapPendingStation.name)
-          : '';
-        if (pendingNorm && stNorm === pendingNorm) cls += ' pending-pick';
+        if (isOriginStop) cls += ' selected-from';
+        if (isStopMatchingTo(st)) cls += ' selected-to';
+        if ((stSid && selectedViaIdSet.has(stSid)) || selectedViaNormSet.has(stNorm)) cls += ' selected-via';
+        const pendingObj = (AppState.currentTab === 'reachable' && AppState.routeMapPendingStation) ? AppState.routeMapPendingStation : null;
+        const pendingId = pendingObj ? (pendingObj.id ? String(pendingObj.id) : (pendingObj.station_id ? String(pendingObj.station_id) : '')) : '';
+        const pendingNorm = (pendingObj && !pendingId && pendingObj.name) ? normalizeStationKey(pendingObj.name) : '';
+        if ((pendingId && stSid === pendingId) || (pendingNorm && stNorm === pendingNorm)) cls += ' pending-pick';
 
         const fareVal = getFareForStop(st);
-        const isSameFare = overlayFare != null && fareVal === overlayFare && stNorm !== selectedFromNorm;
+        const isSameFare = overlayFare != null && fareVal === overlayFare && !isOriginStop;
         if (isSameFare) cls += ' same-fare';
-        else if (overlayFare != null && fareVal !== undefined && stNorm !== selectedFromNorm) {
+        else if (overlayFare != null && fareVal !== undefined && !isOriginStop) {
           cls += fareVal > overlayFare ? ' beyond-fare' : ' dim-fare';
         }
 
@@ -1542,8 +1636,7 @@ export const ROUTEMAP_SCRIPT = `
           ? '<div class="st-fare-tag">' + fareVal + '円</div>'
           : '';
 
-        const isOriginStop = stNorm === selectedFromNorm;
-        const isGoalStop = Boolean(reachableGoalNorm && stNorm === reachableGoalNorm);
+        const isGoalStop = isStopMatchingGoal(st);
         if (isGoalStop) stopEl.classList.add('is-goal-stop');
         const labelBlockHtml = isOriginStop
           ? '<div class="st-origin-board">' +
@@ -1614,10 +1707,23 @@ export const ROUTEMAP_SCRIPT = `
         stopEl.addEventListener('click', async () => {
           const pickedId = String(st.station_id || '');
           if (AppState.currentTab === 'reachable') {
-            if (!selectedFromNorm) {
+            const rFromEl = document.getElementById('r-from');
+            const hasClickSB = typeof StationBinding !== 'undefined' && StationBinding;
+            const boundFrom = (rFromEl && hasClickSB) ? StationBinding.read(rFromEl) : null;
+            const selectedFromId = (boundFrom && boundFrom.id) ? String(boundFrom.id) : '';
+            const curRawFrom = rFromEl ? String(rFromEl.value || '') : '';
+            const curFromNorm = normalizeStationKey(typeof cleanDisplayStation === 'function' ? cleanDisplayStation(curRawFrom) : curRawFrom);
+            const curIsAmbiguousFrom = !selectedFromId && Boolean(curFromNorm) && hasClickSB && typeof StationBinding.getPeersByNormName === 'function' && StationBinding.getPeersByNormName(curFromNorm).length >= 2;
+            if (!selectedFromId && !curFromNorm) {
               AppState.routeMapPendingStation = null;
-              const rFromEl = document.getElementById('r-from');
-              if (rFromEl) rFromEl.value = stName;
+              if (rFromEl) {
+                if (typeof StationBinding !== 'undefined') {
+                  if (pickedId) StationBinding.bind(rFromEl, { id: pickedId, name: stName });
+                  else StationBinding.setUnbound(rFromEl, stName);
+                } else {
+                  rFromEl.value = stName;
+                }
+              }
               if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, true);
               if (typeof syncAllAcControls === 'function') syncAllAcControls();
               renderRouteMap(false);
@@ -1627,7 +1733,8 @@ export const ROUTEMAP_SCRIPT = `
               await syncReachableFares(true);
               return;
             }
-            if (stNorm === selectedFromNorm) {
+            const isSameFrom = selectedFromId ? (pickedId === selectedFromId) : (!curIsAmbiguousFrom && stNorm === curFromNorm);
+            if (isSameFrom) {
               AppState.routeMapPendingStation = null;
               renderRouteMap(false);
               return;
@@ -1640,7 +1747,6 @@ export const ROUTEMAP_SCRIPT = `
               lineName: currentLine.line_name
             };
             renderRouteMap(false);
-            // アクションバー表示時の縦ジャンプは抑制
           } else if (AppState.splitPickTarget === 'from') {
             AppState.routeMapPendingStation = null;
             await applySplitOriginStation({ id: pickedId, name: stName }, { routeMapMode: 'render-no-scroll' });
@@ -1662,7 +1768,14 @@ export const ROUTEMAP_SCRIPT = `
               await applySplitOriginStation({ id: pickedId, name: stName }, { routeMapMode: 'render-no-scroll' });
             } else {
               const sToEl = document.getElementById('s-to');
-              if (sToEl) sToEl.value = stName;
+              if (sToEl) {
+                if (typeof StationBinding !== 'undefined') {
+                  if (pickedId) StationBinding.bind(sToEl, { id: pickedId, name: stName });
+                  else StationBinding.setUnbound(sToEl, stName);
+                } else {
+                  sToEl.value = stName;
+                }
+              }
               if (pickedId && typeof recordStationUsage === 'function') recordStationUsage(pickedId, stName, false);
               if (typeof sanitizeSplitMustStopsAgainstEndpoints === 'function') sanitizeSplitMustStopsAgainstEndpoints();
               if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
@@ -1685,10 +1798,9 @@ export const ROUTEMAP_SCRIPT = `
       let i = 0;
       while (i < stations.length) {
         const st = stations[i];
-        const stNorm = normalizeStationKey(cleanDisplayStation(st.station_name));
         const fareVal = getFareForStop(st);
-        const isFrom = stNorm === selectedFromNorm;
-        const isTo = stNorm === selectedToNorm;
+        const isFrom = isStopMatchingFrom(st);
+        const isTo = isStopMatchingTo(st);
         const isEndpoint = i === 0 || i === stations.length - 1;
         const isTransferAnchorSeg = Boolean(transferOriginInfo && i === transferOriginInfo.idx);
         const isTarget = overlayFare != null && !isFrom && fareVal === overlayFare;
@@ -1699,9 +1811,8 @@ export const ROUTEMAP_SCRIPT = `
           const startIdx = i;
           while (i < stations.length) {
             const s2 = stations[i];
-            const n2 = normalizeStationKey(cleanDisplayStation(s2.station_name));
             const f2 = getFareForStop(s2);
-            if (n2 !== selectedFromNorm && f2 === overlayFare) {
+            if (!isStopMatchingFrom(s2) && f2 === overlayFare) {
               items.push({ st: s2, idx: i });
               i++;
             } else {
@@ -1717,9 +1828,8 @@ export const ROUTEMAP_SCRIPT = `
             const isEnd2 = i === 0 || i === stations.length - 1;
             const isXfer2 = Boolean(transferOriginInfo && i === transferOriginInfo.idx);
             const s2 = stations[i];
-            const n2 = normalizeStationKey(cleanDisplayStation(s2.station_name));
             const f2 = getFareForStop(s2);
-            if (!isEnd2 && !isXfer2 && n2 !== selectedFromNorm && n2 !== selectedToNorm && f2 === fareVal) {
+            if (!isEnd2 && !isXfer2 && !isStopMatchingFrom(s2) && !isStopMatchingTo(s2) && f2 === fareVal) {
               items.push({ st: s2, idx: i });
               i++;
             } else {
@@ -1872,7 +1982,7 @@ export const ROUTEMAP_SCRIPT = `
         }
       }
 
-      renderRouteMapActionBar(fromEntry, selectedFromNorm, overlayFare, currentLine.line_name);
+      renderRouteMapActionBar(fromEntry, selectedFromNorm, overlayFare, currentLine.line_name, selectedFromId, isAmbiguousFrom);
       renderFrequentOriginsChips();
       bindRouteMapViewportWatchers();
 
@@ -2288,7 +2398,7 @@ export const ROUTEMAP_SCRIPT = `
           const seenNearLines = new Set();
           for (const s of stations) {
             const normSt = normalizeNearestStation(s);
-            const entry = (normSt.id && StationRegistry.byId.get(normSt.id)) || findStationByInputValue(normSt.name);
+            const entry = normSt.id ? (StationRegistry.byId.get(normSt.id) || null) : findStationByInputValue(normSt.name);
             const lines = entry ? getStationLines({ station_id: entry.id }) : getStationLines(normalizeStationKey(normSt.name));
             const orderedLines = lines.slice().sort(compareByCapitalLineOrder);
             for (const ln of orderedLines) {

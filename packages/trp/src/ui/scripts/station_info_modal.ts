@@ -75,7 +75,7 @@ export const STATION_INFO_MODAL_SCRIPT = `
       if (sid && StationRegistry && StationRegistry.byId && StationRegistry.byId.has(sid)) {
         return StationRegistry.byId.get(sid);
       }
-      if (fallbackName && typeof findStationByInputValue === 'function') {
+      if (!sid && fallbackName && typeof findStationByInputValue === 'function') {
         const hit = findStationByInputValue(fallbackName);
         if (hit) return hit;
       }

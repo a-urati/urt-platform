@@ -1178,8 +1178,35 @@ export const SEARCH_RESULTS_SCRIPT = `
       box.innerHTML = '<p class="meta">到達可能駅を検索中...</p>';
 
       try {
-        const station = await resolveStation(rawInput);
-        if (seq !== AppState.searchSeq) return;
+        const hasSB = typeof StationBinding !== 'undefined' && StationBinding;
+        let station = null;
+        if (hasSB) {
+          const goalCtx = (typeof JourneyState !== 'undefined' && JourneyState && JourneyState.goalStation) ? JourneyState.goalStation : null;
+          const rRes = await StationBinding.resolveForInput(rFromEl, {
+            rawInput,
+            contextStation: goalCtx,
+            resolveFallback: resolveStation
+          });
+          if (seq !== AppState.searchSeq) return;
+          if (rRes.status === 'ambiguous') {
+            StationBinding.renderDisambigBox(box, '出発駅', rRes.query, rRes.candidates, async (cand) => {
+              if (typeof applyReachableOriginStation === 'function') {
+                await applyReachableOriginStation(cand, { routeMapMode: 'switch', forceReload: true });
+              } else {
+                StationBinding.bind(rFromEl, cand);
+              }
+              const afterFrom = rFromEl ? StationBinding.read(rFromEl) : null;
+              if (rFromEl && !String(rFromEl.value || '').trim()) return;
+              if (cand && cand.id && afterFrom && String(afterFrom.id) !== String(cand.id)) return;
+              runReachableSearch(fareVal);
+            });
+            return;
+          }
+          station = rRes.status === 'ok' ? rRes.station : null;
+        } else {
+          station = await resolveStation(rawInput);
+          if (seq !== AppState.searchSeq) return;
+        }
         if (!station) {
           box.innerHTML = '<div class="error-banner">「' + escapeHtml(cleanDisplayStation(rawInput)) + '」は収録駅マスタに含まれていません。</div>';
           return;
@@ -2010,8 +2037,9 @@ export const SEARCH_RESULTS_SCRIPT = `
       const toVal = (toEl.value || '').trim();
       if (!fromVal || !toVal) return;
 
-      const fromSt = findStationByInputValue(fromVal);
-      const toSt = findStationByInputValue(toVal);
+      const hasInputSync = typeof StationBinding !== 'undefined' && typeof StationBinding.resolveInputSync === 'function';
+      const fromSt = hasInputSync ? StationBinding.resolveInputSync(fromEl) : findStationByInputValue(fromVal);
+      const toSt = hasInputSync ? StationBinding.resolveInputSync(toEl) : findStationByInputValue(toVal);
       if (!fromSt || !toSt || fromSt.id === toSt.id) return;
 
       const prevQ = AppState.lastSplitQuery;
@@ -2082,9 +2110,76 @@ export const SEARCH_RESULTS_SCRIPT = `
       }
 
       try {
-        const fromSt = await resolveStation(fromInput);
-        const toSt = await resolveStation(toInput);
-        if (seq !== AppState.searchSeq) return;
+        const clearAutoReloadingUi = () => {
+          if (box.classList && typeof box.classList.remove === 'function') box.classList.remove('is-reloading');
+          if (!box.children) return;
+          Array.from(box.children).forEach((child) => {
+            if (child && String(child.textContent || '').trim() === '分割候補を更新中...' && typeof child.remove === 'function') child.remove();
+          });
+        };
+        const hasSB = typeof StationBinding !== 'undefined' && StationBinding;
+        let fromSt = null;
+        let toSt = null;
+        if (hasSB) {
+          let ctxTo = sToEl ? StationBinding.read(sToEl) : null;
+          if (!ctxTo && toInput.trim() && typeof StationBinding.getPeersByNormName === 'function') {
+            const toPeers = StationBinding.getPeersByNormName(toInput);
+            if (toPeers.length === 1) ctxTo = toPeers[0];
+          }
+          const fromRes = await StationBinding.resolveForInput(sFromEl, {
+            rawInput: fromInput,
+            contextStation: ctxTo,
+            resolveFallback: resolveStation
+          });
+          if (seq !== AppState.searchSeq) return;
+          if (fromRes.status === 'ambiguous') {
+            clearAutoReloadingUi();
+            if (isAuto && typeof document !== 'undefined' && document.activeElement === sFromEl) return;
+            box.classList.remove('hidden');
+            StationBinding.renderDisambigBox(box, '出発駅', fromRes.query, fromRes.candidates, async (cand) => {
+              if (typeof applySplitOriginStation === 'function') {
+                await applySplitOriginStation(cand, { routeMapMode: 'switch', forceReload: true });
+              } else {
+                StationBinding.bind(sFromEl, cand);
+                if (typeof sanitizeSplitMustStopsAgainstEndpoints === 'function') sanitizeSplitMustStopsAgainstEndpoints();
+                if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+                if (typeof syncAllAcControls === 'function') syncAllAcControls();
+                if (typeof syncRouteMapToStation === 'function') syncRouteMapToStation(cand, '.st-stop.selected-from');
+                if (typeof syncSplitFares === 'function') syncSplitFares(true);
+              }
+              const afterFrom = sFromEl ? StationBinding.read(sFromEl) : null;
+              if (sFromEl && !String(sFromEl.value || '').trim()) return;
+              if (cand && cand.id && afterFrom && String(afterFrom.id) !== String(cand.id)) return;
+              runSplitSearch({ auto: false });
+            });
+            return;
+          }
+          fromSt = fromRes.status === 'ok' ? fromRes.station : null;
+          const toRes = await StationBinding.resolveForInput(sToEl, {
+            rawInput: toInput,
+            contextStation: fromSt,
+            resolveFallback: resolveStation
+          });
+          if (seq !== AppState.searchSeq) return;
+          if (toRes.status === 'ambiguous') {
+            clearAutoReloadingUi();
+            if (isAuto && typeof document !== 'undefined' && document.activeElement === sToEl) return;
+            box.classList.remove('hidden');
+            StationBinding.renderDisambigBox(box, '到着駅', toRes.query, toRes.candidates, (cand) => {
+              StationBinding.bind(sToEl, cand);
+              if (typeof sanitizeSplitMustStopsAgainstEndpoints === 'function') sanitizeSplitMustStopsAgainstEndpoints();
+              if (typeof syncAllAcControls === 'function') syncAllAcControls();
+              if (typeof renderRouteMap === 'function') renderRouteMap(false);
+              runSplitSearch({ auto: false });
+            });
+            return;
+          }
+          toSt = toRes.status === 'ok' ? toRes.station : null;
+        } else {
+          fromSt = await resolveStation(fromInput);
+          toSt = await resolveStation(toInput);
+          if (seq !== AppState.searchSeq) return;
+        }
         if (!fromSt || !toSt) {
           if (isAuto) return;
           const missing = !fromSt ? fromInput : toInput;

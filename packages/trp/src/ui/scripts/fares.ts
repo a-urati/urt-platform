@@ -1297,13 +1297,48 @@ export const FARES_SCRIPT = `
         return;
       }
 
-      if (!forceReload && !isKnownStationInput(rawInput)) {
+      const rFromRef = document.getElementById('r-from');
+      if (!forceReload && !isKnownStationInput(rawInput, rFromRef)) {
         return;
       }
 
       const seq = ++AppState.reachableSeq;
-      const station = await resolveStation(rawInput);
-      if (seq !== AppState.reachableSeq) return;
+      const hasSB = typeof StationBinding !== 'undefined' && StationBinding;
+      let station = null;
+      if (hasSB) {
+        const goalCtx = (typeof JourneyState !== 'undefined' && JourneyState && JourneyState.goalStation) ? JourneyState.goalStation : null;
+        const rRes = await StationBinding.resolveForInput(rFromRef, {
+          rawInput,
+          contextStation: goalCtx,
+          resolveFallback: resolveStation
+        });
+        if (seq !== AppState.reachableSeq) return;
+        if (rRes.status === 'ambiguous') {
+          const isTyping = typeof document !== 'undefined' && document.activeElement === rFromRef;
+          if (!forceReload && isTyping) return;
+          clearReachableFallbackNotice();
+          if (typeof resetReachableSearchState === 'function') {
+            resetReachableSearchState({ keepDraft: true });
+          }
+          container.innerHTML = '';
+          hint.className = 'chips-hint';
+          StationBinding.renderDisambigBox(hint, '出発駅', rRes.query, rRes.candidates, async (cand) => {
+            if (typeof applyReachableOriginStation === 'function') {
+              await applyReachableOriginStation(cand, { routeMapMode: 'switch', forceReload: true });
+            } else {
+              StationBinding.bind(rFromRef, cand);
+              syncReachableFares(true);
+            }
+          });
+          updateSelectedFareBanner();
+          renderRouteMap(false);
+          return;
+        }
+        station = rRes.status === 'ok' ? rRes.station : null;
+      } else {
+        station = await resolveStation(rawInput);
+        if (seq !== AppState.reachableSeq) return;
+      }
 
       if (!station) {
         clearReachableFallbackNotice();
@@ -1422,13 +1457,54 @@ export const FARES_SCRIPT = `
         return;
       }
 
-      if (!forceReload && !isKnownStationInput(rawInput)) {
+      const sFromRef = document.getElementById('s-from');
+      if (!forceReload && !isKnownStationInput(rawInput, sFromRef)) {
         return;
       }
 
       const seq = ++AppState.splitFaresSeq;
-      const station = await resolveStation(rawInput);
-      if (seq !== AppState.splitFaresSeq) return;
+      const hasSB = typeof StationBinding !== 'undefined' && StationBinding;
+      let station = null;
+      if (hasSB) {
+        const sToRef = document.getElementById('s-to');
+        let ctxTo = sToRef ? StationBinding.read(sToRef) : null;
+        if (!ctxTo && sToRef && String(sToRef.value || '').trim() && typeof StationBinding.getPeersByNormName === 'function') {
+          const toPeers = StationBinding.getPeersByNormName(sToRef.value);
+          if (toPeers.length === 1) ctxTo = toPeers[0];
+        }
+        const sRes = await StationBinding.resolveForInput(sFromRef, {
+          rawInput,
+          contextStation: ctxTo,
+          resolveFallback: resolveStation
+        });
+        if (seq !== AppState.splitFaresSeq) return;
+        if (sRes.status === 'ambiguous') {
+          const isTyping = typeof document !== 'undefined' && document.activeElement === sFromRef;
+          if (!forceReload && isTyping) return;
+          AppState.loadedSplitStationId = '';
+          container.innerHTML = '';
+          hint.className = 'chips-hint';
+          if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+          StationBinding.renderDisambigBox(hint, '出発駅', sRes.query, sRes.candidates, async (cand) => {
+            if (typeof applySplitOriginStation === 'function') {
+              await applySplitOriginStation(cand, { routeMapMode: 'switch', forceReload: true });
+            } else {
+              StationBinding.bind(sFromRef, cand);
+              if (typeof recordStationUsage === 'function') recordStationUsage(cand.id, cand.name, true);
+              if (typeof sanitizeSplitMustStopsAgainstEndpoints === 'function') sanitizeSplitMustStopsAgainstEndpoints();
+              if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
+              if (typeof syncAllAcControls === 'function') syncAllAcControls();
+              if (typeof syncRouteMapToStation === 'function') syncRouteMapToStation(cand, '.st-stop.selected-from');
+              syncSplitFares(true);
+            }
+          });
+          return;
+        }
+        station = sRes.status === 'ok' ? sRes.station : null;
+      } else {
+        station = await resolveStation(rawInput);
+        if (seq !== AppState.splitFaresSeq) return;
+      }
 
       if (!station) {
         AppState.loadedSplitStationId = '';

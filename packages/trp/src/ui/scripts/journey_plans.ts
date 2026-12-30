@@ -638,7 +638,12 @@ export const JOURNEY_PLANS_SCRIPT = `
       closeGoalPickersIfOpen();
       const jGoal = document.getElementById('j-goal');
       if (jGoal) {
-        jGoal.value = JourneyState.goalStation ? JourneyState.goalStation.name : '';
+        if (typeof StationBinding !== 'undefined') {
+          if (JourneyState.goalStation && JourneyState.goalStation.id) StationBinding.bind(jGoal, JourneyState.goalStation);
+          else StationBinding.setUnbound(jGoal, JourneyState.goalStation ? JourneyState.goalStation.name : '');
+        } else {
+          jGoal.value = JourneyState.goalStation ? JourneyState.goalStation.name : '';
+        }
         if (typeof syncAllAcControls === 'function') syncAllAcControls();
       }
       renderJourneyBuilderBar();
@@ -672,20 +677,386 @@ export const JOURNEY_PLANS_SCRIPT = `
       }
     }
 
+    const JourneyResetCore = (() => {
+      function cloneJson(val) {
+        if (val === undefined) return undefined;
+        if (val === null) return null;
+        return JSON.parse(JSON.stringify(val));
+      }
+
+      function captureOriginBeforeFirstLeg(state, stationObj) {
+        if (!state || !stationObj || !stationObj.id) return;
+        const hasLegs = Array.isArray(state.legs) && state.legs.length > 0;
+        if (!hasLegs) {
+          state.originSnapshot = {
+            id: String(stationObj.id),
+            name: String(stationObj.name || stationObj.id)
+          };
+        }
+      }
+
+      function invalidateUndo(state) {
+        if (!state) return;
+        state.resetUndo = null;
+        state.resetConfirmOpen = false;
+        state.resetConfirmSig = '';
+        state.resetKeepSharedOrigin = false;
+      }
+
+      function pickRestoreOrigin(state) {
+        if (state && state.originSnapshot && state.originSnapshot.id) {
+          return {
+            id: String(state.originSnapshot.id),
+            name: String(state.originSnapshot.name || state.originSnapshot.id)
+          };
+        }
+        if (state && Array.isArray(state.legs) && state.legs.length > 0 && state.legs[0] && state.legs[0].from_station_id) {
+          return {
+            id: String(state.legs[0].from_station_id),
+            name: String(state.legs[0].from_station_name || state.legs[0].from_station_id)
+          };
+        }
+        return null;
+      }
+
+      function getResetPromptMode(state, currentOrigin, opts) {
+        const o = opts || {};
+        const keepShared = Boolean(o.keepSharedOrigin);
+        const hasLegs = Boolean(state && Array.isArray(state.legs) && state.legs.length > 0);
+        const hasGoal = Boolean(state && state.goalStation && (state.goalStation.id || state.goalStation.name));
+        const hasOrigin = Boolean(
+          (currentOrigin && (currentOrigin.id || currentOrigin.name)) ||
+          (state && state.originSnapshot && state.originSnapshot.id)
+        );
+        if (hasLegs) {
+          if (hasGoal || (!keepShared && hasOrigin)) return 'ask_legs';
+          return 'legs_only';
+        }
+        if (hasGoal && hasOrigin && !keepShared) return 'ask_endpoints';
+        if (hasGoal) return 'goal_only';
+        if (hasOrigin && !keepShared) return 'clear_all';
+        return 'noop';
+      }
+
+      function snapshotForUndo(state, extras) {
+        const ex = extras || {};
+        return {
+          createdAt: Date.now(),
+          legs: cloneJson(state.legs || []),
+          goalStation: cloneJson(state.goalStation || null),
+          originSnapshot: cloneJson(state.originSnapshot || null),
+          targetFare: state.targetFare !== undefined ? state.targetFare : null,
+          targetFareOrigin: state.targetFareOrigin !== undefined ? state.targetFareOrigin : null,
+          directFare: state.directFare !== undefined ? state.directFare : null,
+          directFarePairKey: state.directFarePairKey || '',
+          goalReached: Boolean(state.goalReached),
+          lastCarriedSplitSig: state.lastCarriedSplitSig || '',
+          editReplaceMode: state.editReplaceMode || 'truncate',
+          corridorMode: state.corridorMode !== undefined ? state.corridorMode : null,
+          originRef: cloneJson(ex.originRef || null),
+          goalInputRef: cloneJson(ex.goalInputRef || null),
+          postResetSig: ''
+        };
+      }
+
+      function bumpSeqs(state) {
+        state.originSyncSeq = (Number(state.originSyncSeq) || 0) + 1;
+        state.corridorSeq = (Number(state.corridorSeq) || 0) + 1;
+        state.miniSplitSeq = (Number(state.miniSplitSeq) || 0) + 1;
+      }
+
+      function resetStateAtomic(state, mode, opts) {
+        const m = mode || 'legs_only';
+        const o = opts || {};
+        const keepSharedOrigin = Boolean(o.keepSharedOrigin);
+        const effectiveMode = (m === 'clear_all' && keepSharedOrigin) ? 'journey_all' : m;
+        const restoreOrigin = (effectiveMode === 'goal_only' || effectiveMode === 'clear_all')
+          ? null
+          : pickRestoreOrigin(state);
+
+        bumpSeqs(state);
+        state.corridorData = null;
+        state.corridorPairKey = '';
+        state.fareSourceNote = '';
+        state.fareSourceIsWarn = false;
+        state.miniSplit = null;
+        state.statusMsg = '';
+        state.statusIsErr = false;
+        state.resetConfirmOpen = false;
+        state.resetConfirmSig = '';
+        state.resetKeepSharedOrigin = false;
+        state.directFare = null;
+        state.directFarePairKey = '';
+        state.goalReached = false;
+        state.goalEditorOpen = false;
+
+        if (effectiveMode === 'goal_only') {
+          state.goalStation = null;
+        } else {
+          state.legs = [];
+          state.editingLegIndex = null;
+          state.editReplaceMode = o.defaultEditReplaceMode || state.editReplaceMode || 'truncate';
+          state.targetFare = null;
+          state.targetFareOrigin = null;
+          state.lastCarriedSplitSig = '';
+          state.collapsed = false;
+          state.originSnapshot = null;
+          if (effectiveMode === 'journey_all' || effectiveMode === 'clear_all') {
+            state.goalStation = null;
+            if (o.resetCorridorMode && state.corridorMode !== undefined) {
+              state.corridorMode = o.resetCorridorMode;
+            }
+          }
+        }
+
+        return {
+          mode: effectiveMode,
+          originSyncSeq: state.originSyncSeq,
+          restoreOrigin,
+          clearOriginInput: effectiveMode === 'clear_all',
+          clearGoalInput: effectiveMode === 'goal_only' || effectiveMode === 'journey_all' || effectiveMode === 'clear_all'
+        };
+      }
+
+      function restoreUndoSnapshot(state, snap) {
+        if (!state || !snap) return null;
+        bumpSeqs(state);
+        state.legs = cloneJson(snap.legs || []);
+        state.goalStation = cloneJson(snap.goalStation || null);
+        state.originSnapshot = cloneJson(snap.originSnapshot || null);
+        state.targetFare = snap.targetFare !== undefined ? snap.targetFare : null;
+        state.targetFareOrigin = snap.targetFareOrigin !== undefined ? snap.targetFareOrigin : null;
+        state.directFare = snap.directFare !== undefined ? snap.directFare : null;
+        state.directFarePairKey = snap.directFarePairKey || '';
+        state.goalReached = Boolean(snap.goalReached);
+        state.goalEditorOpen = false;
+        state.lastCarriedSplitSig = snap.lastCarriedSplitSig || '';
+        state.editReplaceMode = snap.editReplaceMode || state.editReplaceMode || 'truncate';
+        if (snap.corridorMode !== null && snap.corridorMode !== undefined) {
+          state.corridorMode = snap.corridorMode;
+        }
+        state.editingLegIndex = null;
+        state.miniSplit = null;
+        state.fareSourceNote = '';
+        state.fareSourceIsWarn = false;
+        state.statusMsg = '';
+        state.statusIsErr = false;
+        state.resetConfirmOpen = false;
+        state.resetConfirmSig = '';
+        state.resetKeepSharedOrigin = false;
+        state.resetUndo = null;
+        return {
+          originRef: cloneJson(snap.originRef || null),
+          goalInputRef: cloneJson(snap.goalInputRef || null)
+        };
+      }
+
+      function isSyncCurrent(state, seq) {
+        return Boolean(state) && Number(state.originSyncSeq) === Number(seq);
+      }
+
+      return {
+        captureOriginBeforeFirstLeg,
+        invalidateUndo,
+        pickRestoreOrigin,
+        getResetPromptMode,
+        snapshotForUndo,
+        resetStateAtomic,
+        restoreUndoSnapshot,
+        isSyncCurrent
+      };
+    })();
+
+    function getDocElSafe(id) {
+      if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return null;
+      return document.getElementById(id);
+    }
+
+    function readCurrentJourneyOrigin() {
+      if (typeof resolveCurrentOriginForJourney === 'function') {
+        const r = resolveCurrentOriginForJourney();
+        if (r && (r.id || r.name)) return r;
+      }
+      const rFromEl = getDocElSafe('r-from');
+      if (rFromEl) {
+        if (typeof StationBinding !== 'undefined' && StationBinding) {
+          const b = StationBinding.read(rFromEl);
+          if (b && b.id) return { id: b.id, name: b.name };
+        }
+        const raw = String(rFromEl.value || '').trim();
+        if (raw) {
+          const st = typeof findStationByInputValue === 'function' ? findStationByInputValue(raw) : null;
+          return st && st.id ? { id: st.id, name: st.name } : { id: '', name: raw };
+        }
+      }
+      if (typeof AppState !== 'undefined' && AppState.loadedReachableStationId) {
+        const sid = String(AppState.loadedReachableStationId);
+        const st = (typeof StationRegistry !== 'undefined' && StationRegistry.byId) ? StationRegistry.byId.get(sid) : null;
+        return { id: sid, name: st ? st.name : sid };
+      }
+      return null;
+    }
+
+    function buildJourneyCoreSigForUndo() {
+      const legsSig = Array.isArray(JourneyState.legs)
+        ? JourneyState.legs.map((l) => String(l.from_station_id || '') + '>' + String(l.to_station_id || '') + ':' + String(l.fare || '')).join('|')
+        : '';
+      const goalSig = JourneyState.goalStation ? String(JourneyState.goalStation.id || JourneyState.goalStation.name || '') : '';
+      return legsSig + '||' + goalSig;
+    }
+
+    function buildJourneyStateSigForUndo() {
+      const rFromEl = getDocElSafe('r-from');
+      const boundFrom = (rFromEl && typeof StationBinding !== 'undefined') ? StationBinding.read(rFromEl) : null;
+      const originSig = boundFrom ? boundFrom.id : (rFromEl ? String(rFromEl.value || '').trim() : '');
+      return buildJourneyCoreSigForUndo() + '||' + originSig;
+    }
+
+    function syncJourneyResetInlineBarDom() {
+      if (typeof document === 'undefined' || typeof document.createElement !== 'function' || typeof document.getElementById !== 'function') return;
+      if (JourneyState.resetUndo && JourneyState.resetUndo.postResetSig) {
+        if (buildJourneyStateSigForUndo() !== JourneyState.resetUndo.postResetSig) {
+          JourneyResetCore.invalidateUndo(JourneyState);
+        }
+      }
+      if (JourneyState.resetConfirmOpen && JourneyState.resetConfirmSig) {
+        if (buildJourneyStateSigForUndo() !== JourneyState.resetConfirmSig) {
+          JourneyState.resetConfirmOpen = false;
+          JourneyState.resetConfirmSig = '';
+          JourneyState.resetKeepSharedOrigin = false;
+        }
+      }
+      const oldBar = document.getElementById('journey-reset-inline-bar');
+      if (oldBar && typeof oldBar.remove === 'function') oldBar.remove();
+      if (typeof AppState !== 'undefined' && AppState.currentTab && AppState.currentTab !== 'reachable') return;
+      if (!JourneyState.resetConfirmOpen && !JourneyState.resetUndo) return;
+      const host = document.getElementById('journey-builder-bar');
+      if (!host) return;
+
+      const bar = document.createElement('div');
+      bar.id = 'journey-reset-inline-bar';
+      bar.style.display = 'flex';
+      bar.style.flexWrap = 'wrap';
+      bar.style.alignItems = 'center';
+      bar.style.gap = '6px';
+      bar.style.marginTop = '6px';
+      bar.style.padding = '6px 8px';
+      bar.style.borderRadius = '8px';
+      bar.style.fontSize = '0.78rem';
+
+      if (JourneyState.resetConfirmOpen) {
+        bar.className = 'journey-reset-bar';
+        bar.setAttribute('role', 'group');
+        bar.setAttribute('aria-label', 'リセット範囲の選択');
+        bar.style.border = '1px solid #cbd5e1';
+        bar.style.background = '#f8fafc';
+        const hasLegs = Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0;
+        const hasGoal = Boolean(JourneyState.goalStation && (JourneyState.goalStation.id || JourneyState.goalStation.name));
+        const keepShared = Boolean(JourneyState.resetKeepSharedOrigin);
+        const btnKeep = document.createElement('button');
+        btnKeep.type = 'button';
+        btnKeep.className = 'journey-btn is-primary';
+        btnKeep.textContent = hasLegs
+          ? (hasGoal ? '途中区間だけ消す（発駅・目的駅を残す）' : '途中区間だけ消す（発駅を残す）')
+          : '目的駅だけ解除（発駅を残す）';
+        btnKeep.addEventListener('click', () => { executeJourneyReset(hasLegs ? 'legs_only' : 'goal_only', { keepSharedOrigin: keepShared }); });
+
+        const btnAll = document.createElement('button');
+        btnAll.type = 'button';
+        btnAll.className = 'journey-btn danger';
+        btnAll.textContent = keepShared
+          ? (hasGoal ? '手繰りを全クリア（目的駅も解除）' : '手繰りを全クリア')
+          : (hasLegs ? (hasGoal ? 'すべて消す（発駅・目的駅も解除）' : 'すべて消す（発駅も解除）') : '発駅・目的駅ともすべて消す');
+        btnAll.addEventListener('click', () => { executeJourneyReset('clear_all', { keepSharedOrigin: keepShared }); });
+
+        const btnCancel = document.createElement('button');
+        btnCancel.type = 'button';
+        btnCancel.className = 'journey-btn';
+        btnCancel.textContent = 'やめる';
+        btnCancel.addEventListener('click', () => { JourneyState.resetConfirmOpen = false; JourneyState.resetConfirmSig = ''; JourneyState.resetKeepSharedOrigin = false; syncJourneyResetInlineBarDom(); });
+
+        bar.appendChild(btnKeep);
+        bar.appendChild(btnAll);
+        bar.appendChild(btnCancel);
+      } else if (JourneyState.resetUndo) {
+        bar.className = 'journey-reset-bar is-undo';
+        bar.setAttribute('role', 'status');
+        bar.setAttribute('aria-live', 'polite');
+        bar.style.justifyContent = 'space-between';
+        bar.style.border = '1px solid #99f6e4';
+        bar.style.background = '#f0fdfa';
+        bar.style.color = '#0f766e';
+        const msg = document.createElement('span');
+        msg.textContent = 'リセットしました';
+        const actions = document.createElement('span');
+        actions.style.display = 'inline-flex';
+        actions.style.gap = '6px';
+        const btnUndo = document.createElement('button');
+        btnUndo.type = 'button';
+        btnUndo.className = 'journey-btn';
+        btnUndo.textContent = '元に戻す';
+        btnUndo.addEventListener('click', () => { handleJourneyResetUndo(); });
+        const btnDismiss = document.createElement('button');
+        btnDismiss.type = 'button';
+        btnDismiss.className = 'journey-btn';
+        btnDismiss.setAttribute('aria-label', '閉じる');
+        btnDismiss.textContent = '×';
+        btnDismiss.addEventListener('click', () => { JourneyResetCore.invalidateUndo(JourneyState); syncJourneyResetInlineBarDom(); });
+        actions.appendChild(btnUndo);
+        actions.appendChild(btnDismiss);
+        bar.appendChild(msg);
+        bar.appendChild(actions);
+      }
+
+      if (host.classList && host.classList.contains('hidden') && typeof host.insertAdjacentElement === 'function') {
+        host.insertAdjacentElement('afterend', bar);
+      } else if (typeof host.appendChild === 'function') {
+        host.appendChild(bar);
+      }
+    }
+
+    async function clearReachableOriginSafely() {
+      if (typeof reachableSearchAbortCtrl !== 'undefined' && reachableSearchAbortCtrl) {
+        try { reachableSearchAbortCtrl.abort(); } catch (e) {}
+        reachableSearchAbortCtrl = null;
+      }
+      AppState.searchSeq = (Number(AppState.searchSeq) || 0) + 1;
+      AppState.reachableSeq = (Number(AppState.reachableSeq) || 0) + 1;
+      if (typeof clearReachableFallbackNotice === 'function') clearReachableFallbackNotice();
+      if (typeof resetReachableSearchState === 'function') {
+        resetReachableSearchState();
+      } else {
+        AppState.loadedReachableStationId = '';
+        AppState.lastReachableFromId = '';
+        AppState.lastReachableFromName = '';
+        AppState.lastReachableStations = [];
+        AppState.loadedReachableFares = [];
+      }
+      AppState.routeMapPendingStation = null;
+      const rFromEl = document.getElementById('r-from');
+      if (rFromEl) {
+        if (typeof StationBinding !== 'undefined') StationBinding.setUnbound(rFromEl, '');
+        else rFromEl.value = '';
+      }
+      if (typeof syncAllAcControls === 'function') syncAllAcControls();
+      if (typeof syncReachableFares === 'function') {
+        await syncReachableFares(true);
+      }
+    }
+
     async function clearJourneyGoalStation() {
-      JourneyState.goalStation = null;
-      JourneyState.corridorData = null;
-      JourneyState.corridorPairKey = '';
-      JourneyState.goalReached = false;
-      JourneyState.goalEditorOpen = false;
-      JourneyState.miniSplit = null;
-      JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
+      JourneyResetCore.invalidateUndo(JourneyState);
+      JourneyResetCore.resetStateAtomic(JourneyState, 'goal_only');
       closeGoalPickersIfOpen();
       const inputEl = document.getElementById('j-goal');
-      if (inputEl) inputEl.value = '';
+      if (inputEl) {
+        if (typeof StationBinding !== 'undefined') StationBinding.setUnbound(inputEl, '');
+        else inputEl.value = '';
+      }
       if (typeof syncAllAcControls === 'function') syncAllAcControls();
       saveJourneyDraft();
       renderJourneyBuilderBar();
+      syncJourneyResetInlineBarDom();
       if (AppState.lastSearchMode === 'reachable' && typeof renderReachableResults === 'function') {
         renderReachableResults();
       }
@@ -720,9 +1091,27 @@ export const JOURNEY_PLANS_SCRIPT = `
         await clearJourneyGoalStation();
         return;
       }
-      let st = typeof findStationByInputValue === 'function' ? findStationByInputValue(raw) : null;
-      if (!st && typeof resolveStation === 'function') {
-        st = await resolveStation(raw);
+      const hasSB = typeof StationBinding !== 'undefined' && StationBinding;
+      let st = null;
+      if (hasSB) {
+        const gRes = await StationBinding.resolveForInput(inputEl, {
+          rawInput: raw,
+          contextStation: readCurrentJourneyOrigin(),
+          resolveFallback: typeof resolveStation === 'function' ? resolveStation : null
+        });
+        if (gRes.status === 'ambiguous') {
+          const disp = typeof cleanDisplayStation === 'function' ? cleanDisplayStation(raw) : raw;
+          JourneyState.statusMsg = '目的駅「' + disp + '」に同名駅が複数あります。候補リストまたは路線図から選んでください。';
+          JourneyState.statusIsErr = true;
+          renderJourneyBuilderBar();
+          return;
+        }
+        st = gRes.status === 'ok' ? gRes.station : null;
+      } else {
+        st = typeof findStationByInputValue === 'function' ? findStationByInputValue(raw) : null;
+        if (!st && typeof resolveStation === 'function') {
+          st = await resolveStation(raw);
+        }
       }
       if (!st || !st.id) {
         JourneyState.statusMsg = '「' + raw + '」は収録駅マスタに見つかりませんでした。候補から選んでください。';
@@ -730,7 +1119,11 @@ export const JOURNEY_PLANS_SCRIPT = `
         renderJourneyBuilderBar();
         return;
       }
-      if (inputEl) inputEl.value = st.name;
+      if (inputEl) {
+        if (hasSB) StationBinding.bind(inputEl, st);
+        else inputEl.value = st.name;
+      }
+      JourneyResetCore.invalidateUndo(JourneyState);
       if (isExplicitPick !== true && typeof recordStationUsage === 'function') {
         recordStationUsage(st.id, st.name, true);
       }
@@ -1279,7 +1672,21 @@ export const JOURNEY_PLANS_SCRIPT = `
       const inputEl = document.getElementById('j-goal');
       if (inputEl && document.activeElement !== inputEl && !JourneyState.goalEditorOpen) {
         const expected = goal ? goal.name : '';
-        if (inputEl.value !== expected) inputEl.value = expected;
+        const expectedId = (goal && goal.id) ? String(goal.id) : '';
+        const hasGoalSyncSB = typeof StationBinding !== 'undefined' && StationBinding;
+        const curGoalBound = (hasGoalSyncSB && typeof StationBinding.read === 'function') ? StationBinding.read(inputEl) : null;
+        const curGoalId = (curGoalBound && curGoalBound.id) ? String(curGoalBound.id) : '';
+        if (hasGoalSyncSB) {
+          if (expectedId) {
+            if (curGoalId !== expectedId || inputEl.value !== expected) {
+              StationBinding.bind(inputEl, { id: expectedId, name: expected });
+            }
+          } else if (curGoalId || inputEl.value !== expected) {
+            StationBinding.setUnbound(inputEl, expected);
+          }
+        } else if (inputEl.value !== expected) {
+          inputEl.value = expected;
+        }
       }
 
       const corridorBar = document.getElementById('journey-corridor-bar');
@@ -2170,8 +2577,20 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (typeof switchTab === 'function') switchTab('split', { skipAutoSync: true });
       const sFromEl = document.getElementById('s-from');
       const sToEl = document.getElementById('s-to');
-      if (sFromEl) sFromEl.value = fromName;
-      if (sToEl) sToEl.value = toName;
+      const bindOrUnboundByUniqueName = (el, rawName) => {
+        if (!el) return;
+        if (typeof StationBinding !== 'undefined') {
+          const resolved = typeof StationBinding.resolveSyncUnique === 'function'
+            ? StationBinding.resolveSyncUnique(rawName)
+            : null;
+          if (resolved && resolved.id) StationBinding.bind(el, resolved);
+          else StationBinding.setUnbound(el, rawName);
+        } else {
+          el.value = rawName;
+        }
+      };
+      bindOrUnboundByUniqueName(sFromEl, fromName);
+      bindOrUnboundByUniqueName(sToEl, toName);
       AppState.splitMustStops = [];
       if (typeof renderSplitMustStopChips === 'function') renderSplitMustStopChips();
       if (typeof clearSplitTargetSelection === 'function') clearSplitTargetSelection({ silent: true });
@@ -2375,7 +2794,8 @@ export const JOURNEY_PLANS_SCRIPT = `
         }
       }
       renderJourneyMiniDock();
-    }
+          if (typeof syncJourneyResetInlineBarDom === 'function') syncJourneyResetInlineBarDom();
+}
 
     async function resolveFareForJourneyHop(fromId, toId, explicitFare) {
       const numExplicit = parseNullablePositiveFare(explicitFare);
@@ -2407,7 +2827,10 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (primaryEl) {
         const rawVal = String(primaryEl.value || '').trim();
         if (!rawVal) return null;
-        if (typeof findStationByInputValue === 'function') {
+        if (typeof StationBinding !== 'undefined' && typeof StationBinding.resolveInputSync === 'function') {
+          const boundSt = StationBinding.resolveInputSync(primaryEl);
+          if (boundSt && boundSt.id) return { id: boundSt.id, name: boundSt.name };
+        } else if (typeof findStationByInputValue === 'function') {
           const st = findStationByInputValue(rawVal);
           if (st && st.id) return { id: st.id, name: st.name };
         }
@@ -2452,7 +2875,14 @@ export const JOURNEY_PLANS_SCRIPT = `
         switchTab('reachable', { skipAutoSync: true });
       }
       const rFromEl = document.getElementById('r-from');
-      if (rFromEl) rFromEl.value = stationEntry.name;
+      if (rFromEl) {
+        if (typeof StationBinding !== 'undefined') {
+          if (stationEntry.id) StationBinding.bind(rFromEl, stationEntry);
+          else StationBinding.setUnbound(rFromEl, stationEntry.name);
+        } else {
+          rFromEl.value = stationEntry.name;
+        }
+      }
       AppState.routeMapPendingStation = null;
       if (stationEntry.id && typeof recordStationUsage === 'function') {
         recordStationUsage(stationEntry.id, stationEntry.name, true);
@@ -2755,58 +3185,199 @@ export const JOURNEY_PLANS_SCRIPT = `
       await syncReachableOriginForJourney(backEntry, backFare, '戻した区間');
     }
 
-    async function clearJourneyDraft() {
-      const firstLeg = Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0 ? JourneyState.legs[0] : null;
-      const origEntry = (firstLeg && firstLeg.from_station_id && firstLeg.from_station_name)
-        ? { id: String(firstLeg.from_station_id), name: String(firstLeg.from_station_name) }
-        : null;
-      const rFromEl = document.getElementById('r-from');
+    async function executeJourneyReset(mode, opts) {
+      const o = opts || {};
+      const rFromEl = getDocElSafe('r-from');
+      const jGoalEl = getDocElSafe('j-goal');
+      const prevBoundOrigin = (typeof StationBinding !== 'undefined' && rFromEl) ? StationBinding.read(rFromEl) : null;
+      const prevBoundGoal = (typeof StationBinding !== 'undefined' && jGoalEl) ? StationBinding.read(jGoalEl) : null;
       const prevFromVal = rFromEl ? String(rFromEl.value || '').trim() : '';
+      const prevFromId = prevBoundOrigin ? prevBoundOrigin.id : '';
+      const curOrigin = prevBoundOrigin || readCurrentJourneyOrigin() || JourneyResetCore.pickRestoreOrigin(JourneyState);
+
+      const undoSnap = JourneyResetCore.snapshotForUndo(JourneyState, {
+        originRef: curOrigin,
+        goalInputRef: prevBoundGoal || JourneyState.goalStation
+      });
+
+      const res = JourneyResetCore.resetStateAtomic(JourneyState, mode, {
+        keepSharedOrigin: Boolean(o.keepSharedOrigin)
+      });
+
+      if (res.clearGoalInput) {
+        closeGoalPickersIfOpen();
+        if (jGoalEl) {
+          if (typeof StationBinding !== 'undefined') StationBinding.setUnbound(jGoalEl, '');
+          else jGoalEl.value = '';
+        }
+      }
+
       const needOriginRestore = Boolean(
-        origEntry && (
-          (rFromEl && prevFromVal !== origEntry.name) ||
-          (typeof AppState !== 'undefined' && AppState.loadedReachableStationId && String(AppState.loadedReachableStationId) !== origEntry.id)
+        res.restoreOrigin && res.restoreOrigin.id && (
+          (prevFromId ? prevFromId !== res.restoreOrigin.id : prevFromVal !== res.restoreOrigin.name) ||
+          (typeof AppState !== 'undefined' && AppState.loadedReachableStationId && String(AppState.loadedReachableStationId) !== res.restoreOrigin.id)
         )
       );
-      JourneyState.legs = [];
-      JourneyState.targetFare = null;
-      JourneyState.targetFareOrigin = null;
-      JourneyState.directFare = null;
-      JourneyState.directFarePairKey = '';
-      JourneyState.corridorData = null;
-      JourneyState.corridorPairKey = '';
-      JourneyState.goalReached = false;
-      JourneyState.editingLegIndex = null;
-      JourneyState.miniSplit = null;
-      JourneyState.miniSplitSeq = (JourneyState.miniSplitSeq || 0) + 1;
-      JourneyState.lastCarriedSplitSig = '';
-      JourneyState.statusMsg = needOriginRestore && origEntry
-        ? ('行程をクリアし、発駅を「' + origEntry.name + '」へ戻しました。')
-        : '';
-      JourneyState.statusIsErr = false;
-      JourneyState.fareSourceNote = '';
-      JourneyState.fareSourceIsWarn = false;
-      if (origEntry && rFromEl) {
-        rFromEl.value = origEntry.name;
+
+      if (res.clearOriginInput) {
+        await clearReachableOriginSafely();
+      } else if (res.restoreOrigin && rFromEl) {
+        if (typeof StationBinding !== 'undefined') StationBinding.bind(rFromEl, res.restoreOrigin);
+        else rFromEl.value = res.restoreOrigin.name;
       }
-      if (typeof syncAllAcControls === 'function') syncAllAcControls();
+
+      const keptLabel = JourneyState.goalStation ? '（発駅・目的駅は維持）' : '（発駅は維持）';
+      if (res.mode === 'legs_only' && res.restoreOrigin) {
+        JourneyState.statusMsg = needOriginRestore
+          ? ('途中区間をクリアし、発駅を「' + res.restoreOrigin.name + '」へ戻しました' + keptLabel + '。')
+          : ('途中区間をクリアしました' + keptLabel + '。');
+      } else if (res.mode === 'goal_only') {
+        JourneyState.statusMsg = '目的駅を解除しました（発駅は維持）。';
+      }
+
+      const mySeq = res.originSyncSeq;
+      const coreSigAfterReset = buildJourneyCoreSigForUndo();
+      undoSnap.postResetSig = buildJourneyStateSigForUndo();
+      JourneyState.resetUndo = undoSnap;
       saveJourneyDraft();
+      if (typeof syncAllAcControls === 'function') syncAllAcControls();
       renderJourneyBuilderBar();
-      if (AppState.currentTab === 'reachable' && typeof renderRouteMap === 'function') {
-        renderRouteMap(false);
+      syncJourneyResetInlineBarDom();
+
+      try {
+        if (needOriginRestore && res.restoreOrigin) {
+          await syncReachableOriginForJourney(res.restoreOrigin, null, '');
+        } else if (!res.clearOriginInput && JourneyState.goalStation) {
+          await syncJourneyCorridor();
+        } else if (!res.clearOriginInput && typeof AppState !== 'undefined' && AppState.lastSearchMode === 'reachable' && typeof renderReachableResults === 'function') {
+          renderReachableResults();
+        }
+      } finally {
+        if (JourneyResetCore.isSyncCurrent(JourneyState, mySeq)) {
+          renderJourneyBuilderBar();
+          syncJourneyResetInlineBarDom();
+          if (typeof AppState !== 'undefined' && AppState.currentTab === 'reachable' && typeof renderRouteMap === 'function') {
+            renderRouteMap(false);
+          }
+        }
       }
-      if (needOriginRestore && origEntry) {
-        await syncReachableOriginForJourney(origEntry, null, '');
-      } else if (JourneyState.goalStation) {
-        await syncJourneyCorridor();
-      } else if (AppState.lastSearchMode === 'reachable' && typeof renderReachableResults === 'function') {
-        renderReachableResults();
+    }
+
+    async function handleJourneyResetUndo() {
+      const snap = JourneyState.resetUndo;
+      if (!snap) return;
+      const rFromEl = getDocElSafe('r-from');
+      const jGoalEl = getDocElSafe('j-goal');
+      const curBeforeUndo = (rFromEl && typeof StationBinding !== 'undefined') ? StationBinding.read(rFromEl) : null;
+      const curBeforeUndoId = curBeforeUndo ? curBeforeUndo.id : '';
+      const curBeforeUndoVal = rFromEl ? String(rFromEl.value || '').trim() : '';
+
+      const restored = JourneyResetCore.restoreUndoSnapshot(JourneyState, snap);
+      if (!restored) return;
+      const myUndoSeq = JourneyState.originSyncSeq;
+      if (jGoalEl) {
+        if (restored.goalInputRef && restored.goalInputRef.id) {
+          if (typeof StationBinding !== 'undefined') StationBinding.bind(jGoalEl, restored.goalInputRef);
+          else jGoalEl.value = restored.goalInputRef.name || '';
+        } else if (restored.goalInputRef && restored.goalInputRef.name) {
+          if (typeof StationBinding !== 'undefined') StationBinding.setUnbound(jGoalEl, restored.goalInputRef.name);
+          else jGoalEl.value = restored.goalInputRef.name;
+        } else {
+          if (typeof StationBinding !== 'undefined') StationBinding.setUnbound(jGoalEl, '');
+          else jGoalEl.value = '';
+        }
       }
+      const targetOrigin = (restored.originRef && restored.originRef.id)
+        ? restored.originRef
+        : (JourneyState.legs.length > 0
+          ? { id: JourneyState.legs[JourneyState.legs.length - 1].to_station_id, name: JourneyState.legs[JourneyState.legs.length - 1].to_station_name }
+          : JourneyResetCore.pickRestoreOrigin(JourneyState));
+      if (rFromEl) {
+        if (targetOrigin && targetOrigin.id) {
+          if (typeof StationBinding !== 'undefined') StationBinding.bind(rFromEl, targetOrigin);
+          else rFromEl.value = targetOrigin.name || '';
+        } else if (restored.originRef && restored.originRef.name) {
+          if (typeof StationBinding !== 'undefined') StationBinding.setUnbound(rFromEl, restored.originRef.name);
+          else rFromEl.value = restored.originRef.name;
+        } else {
+          if (typeof StationBinding !== 'undefined') StationBinding.setUnbound(rFromEl, '');
+          else rFromEl.value = '';
+        }
+      }
+      const needOriginSync = Boolean(
+        targetOrigin && targetOrigin.id && (
+          (curBeforeUndoId ? curBeforeUndoId !== targetOrigin.id : curBeforeUndoVal !== targetOrigin.name) ||
+          (typeof AppState !== 'undefined' && String(AppState.loadedReachableStationId || '') !== targetOrigin.id)
+        )
+      );
+      saveJourneyDraft();
+      if (typeof syncAllAcControls === 'function') syncAllAcControls();
+      renderJourneyBuilderBar();
+      syncJourneyResetInlineBarDom();
+      try {
+        if (needOriginSync && targetOrigin && targetOrigin.id) {
+          await syncReachableOriginForJourney(targetOrigin, JourneyState.targetFare, '復元');
+        }
+        if (JourneyResetCore.isSyncCurrent(JourneyState, myUndoSeq) && JourneyState.goalStation && !JourneyState.corridorData && typeof syncJourneyCorridor === 'function') {
+          await syncJourneyCorridor();
+          if (JourneyResetCore.isSyncCurrent(JourneyState, myUndoSeq) && typeof AppState !== 'undefined' && AppState.lastSearchMode === 'reachable' && typeof renderReachableResults === 'function') {
+            renderReachableResults();
+          }
+        } else if (!needOriginSync && typeof AppState !== 'undefined' && AppState.lastSearchMode === 'reachable' && typeof renderReachableResults === 'function') {
+          renderReachableResults();
+        }
+      } finally {
+        if (JourneyResetCore.isSyncCurrent(JourneyState, myUndoSeq)) {
+          renderJourneyBuilderBar();
+          syncJourneyResetInlineBarDom();
+          if (typeof AppState !== 'undefined' && AppState.currentTab === 'reachable' && typeof renderRouteMap === 'function') {
+            renderRouteMap(false);
+          }
+        }
+      }
+    }
+
+    async function clearJourneyDraft(opts) {
+      const isDomEvt = (typeof Event !== 'undefined' && opts instanceof Event) || Boolean(opts && typeof opts === 'object' && 'target' in opts && 'type' in opts);
+      const o = (!isDomEvt && opts && typeof opts === 'object') ? opts : {};
+      if (o.prompt === true) {
+        if (JourneyState.resetConfirmOpen) {
+          JourneyState.resetConfirmOpen = false;
+          JourneyState.resetConfirmSig = '';
+          JourneyState.resetKeepSharedOrigin = false;
+          renderJourneyBuilderBar();
+          syncJourneyResetInlineBarDom();
+          return;
+        }
+        const curOrigin = readCurrentJourneyOrigin();
+        const promptMode = JourneyResetCore.getResetPromptMode(
+          JourneyState,
+          curOrigin,
+          { keepSharedOrigin: Boolean(o.keepSharedOrigin) }
+        );
+        if (promptMode === 'noop') return;
+        if (promptMode === 'ask_legs' || promptMode === 'ask_endpoints') {
+          JourneyState.resetUndo = null;
+          JourneyState.resetKeepSharedOrigin = Boolean(o.keepSharedOrigin);
+          JourneyState.resetConfirmSig = buildJourneyStateSigForUndo();
+          JourneyState.resetConfirmOpen = true;
+          renderJourneyBuilderBar();
+          syncJourneyResetInlineBarDom();
+          return;
+        }
+        await executeJourneyReset(promptMode, o);
+        return;
+      }
+      const allowedModes = ['legs_only', 'goal_only', 'journey_all', 'clear_all'];
+      const explicitMode = allowedModes.includes(o.mode) ? o.mode : 'legs_only';
+      await executeJourneyReset(explicitMode, o);
     }
 
     function loadPlanIntoJourneyBuilder(legs, opts) {
       const cleanLegs = Array.isArray(legs) ? legs.map(sanitizePlanLeg).filter(Boolean) : [];
       if (cleanLegs.length === 0) return false;
+      JourneyResetCore.invalidateUndo(JourneyState);
+      JourneyState.originSnapshot = { id: cleanLegs[0].from_station_id, name: cleanLegs[0].from_station_name };
       JourneyState.legs = cleanLegs;
       JourneyState.targetFare = cleanLegs[cleanLegs.length - 1].fare;
       JourneyState.targetFareOrigin = 'auto';
@@ -3000,8 +3571,22 @@ export const JOURNEY_PLANS_SCRIPT = `
       renderJourneyBuilderBar();
       const sFromEl = document.getElementById('s-from');
       const sToEl = document.getElementById('s-to');
-      if (sFromEl) sFromEl.value = fromName;
-      if (sToEl) sToEl.value = destName;
+      if (sFromEl) {
+        if (typeof StationBinding !== 'undefined') {
+          if (fromId) StationBinding.bind(sFromEl, { id: fromId, name: fromName });
+          else StationBinding.setUnbound(sFromEl, fromName);
+        } else {
+          sFromEl.value = fromName;
+        }
+      }
+      if (sToEl) {
+        if (typeof StationBinding !== 'undefined') {
+          if (destId) StationBinding.bind(sToEl, { id: destId, name: destName });
+          else StationBinding.setUnbound(sToEl, destName);
+        } else {
+          sToEl.value = destName;
+        }
+      }
       AppState.splitMustStops = nextMustStops;
       if (nextMustStops.length > Number(AppState.maxStops || 0) && typeof setSplitMaxStopsUi === 'function') {
         setSplitMaxStopsUi(nextMustStops.length);
@@ -3028,8 +3613,22 @@ export const JOURNEY_PLANS_SCRIPT = `
       if (typeof switchTab === 'function') switchTab('split', { skipAutoSync: true });
       const sFromEl = document.getElementById('s-from');
       const sToEl = document.getElementById('s-to');
-      if (sFromEl) sFromEl.value = route.fromName;
-      if (sToEl) sToEl.value = route.toName;
+      if (sFromEl) {
+        if (typeof StationBinding !== 'undefined') {
+          if (route.fromId) StationBinding.bind(sFromEl, { id: String(route.fromId), name: route.fromName });
+          else StationBinding.setUnbound(sFromEl, route.fromName);
+        } else {
+          sFromEl.value = route.fromName;
+        }
+      }
+      if (sToEl) {
+        if (typeof StationBinding !== 'undefined') {
+          if (route.toId) StationBinding.bind(sToEl, { id: String(route.toId), name: route.toName });
+          else StationBinding.setUnbound(sToEl, route.toName);
+        } else {
+          sToEl.value = route.toName;
+        }
+      }
       if (typeof clearSplitTargetSelection === 'function') clearSplitTargetSelection({ silent: true });
       if (typeof syncSplitFares === 'function') {
         await syncSplitFares(true, { initialTargetFare: targetFare, replaceTargetFare: Boolean(targetFare) });
@@ -3198,7 +3797,7 @@ export const JOURNEY_PLANS_SCRIPT = `
         ev.preventDefault();
         const act = jActBtn.getAttribute('data-journey-action') || '';
         if (act === 'undo') await popJourneyHop();
-        else if (act === 'clear') await clearJourneyDraft();
+        else if (act === 'clear') await clearJourneyDraft({ prompt: true });
         else if (act === 'save') await saveCurrentJourneyAsPlan();
         else if ((act === 'record-repeat-oneway' || act === 'record-repeat-roundtrip') && Array.isArray(JourneyState.legs) && JourneyState.legs.length > 0) {
           if (typeof RepeatProgressUI !== 'undefined' && RepeatProgressUI && typeof RepeatProgressUI.recordRouteLegs === 'function') {

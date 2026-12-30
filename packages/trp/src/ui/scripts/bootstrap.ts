@@ -56,10 +56,31 @@ export const BOOTSTRAP_SCRIPT = `
             const carryNum = Number(rawCarryFare);
             const carryFare = (Number.isFinite(carryNum) && carryNum > 0) ? carryNum : null;
             if (srcVal && sFromEl) {
-              const changed = normalizeStationKey(sFromEl.value) !== normalizeStationKey(srcVal);
+              const hasSwSB = typeof StationBinding !== 'undefined' && StationBinding && typeof StationBinding.read === 'function';
+              const swSrcBound = (hasSwSB && rFromEl) ? StationBinding.read(rFromEl) : null;
+              const swDstBound = (hasSwSB && sFromEl) ? StationBinding.read(sFromEl) : null;
+              const swSrcId = (swSrcBound && swSrcBound.id) ? String(swSrcBound.id) : '';
+              const swDstId = (swDstBound && swDstBound.id) ? String(swDstBound.id) : '';
+              let changed = false;
+              if (swSrcId && swDstId) {
+                changed = swSrcId !== swDstId;
+              } else if (swSrcId && !swDstId) {
+                changed = true;
+              } else if (!swSrcId && swDstId) {
+                const isAmbSrc = hasSwSB && typeof StationBinding.getPeersByNormName === 'function' && StationBinding.getPeersByNormName(srcVal).length >= 2;
+                changed = normalizeStationKey(sFromEl.value) !== normalizeStationKey(srcVal) || isAmbSrc;
+              } else {
+                changed = normalizeStationKey(sFromEl.value) !== normalizeStationKey(srcVal);
+              }
               if (changed) {
                 originChangedOnSwitch = true;
-                sFromEl.value = srcVal;
+                if (hasSwSB) {
+                  if (swSrcBound && swSrcBound.id) StationBinding.bind(sFromEl, swSrcBound);
+                  else StationBinding.setUnbound(sFromEl, srcVal);
+                } else {
+                  sFromEl.value = srcVal;
+                }
+                if (typeof syncAllAcControls === 'function') syncAllAcControls();
                 syncSplitFares(true, { initialTargetFare: carryFare, replaceTargetFare: true });
               } else if (!AppState.loadedSplitStationId) {
                 syncSplitFares(false, { initialTargetFare: carryFare });
@@ -80,10 +101,31 @@ export const BOOTSTRAP_SCRIPT = `
         } else if (mode === 'reachable') {
           const srcVal = sFromEl ? sFromEl.value.trim() : '';
           if (srcVal && rFromEl) {
-            const changed = normalizeStationKey(rFromEl.value) !== normalizeStationKey(srcVal);
+            const hasSwSB = typeof StationBinding !== 'undefined' && StationBinding && typeof StationBinding.read === 'function';
+            const swSrcBound = (hasSwSB && sFromEl) ? StationBinding.read(sFromEl) : null;
+            const swDstBound = (hasSwSB && rFromEl) ? StationBinding.read(rFromEl) : null;
+            const swSrcId = (swSrcBound && swSrcBound.id) ? String(swSrcBound.id) : '';
+            const swDstId = (swDstBound && swDstBound.id) ? String(swDstBound.id) : '';
+            let changed = false;
+            if (swSrcId && swDstId) {
+              changed = swSrcId !== swDstId;
+            } else if (swSrcId && !swDstId) {
+              changed = true;
+            } else if (!swSrcId && swDstId) {
+              const isAmbSrc = hasSwSB && typeof StationBinding.getPeersByNormName === 'function' && StationBinding.getPeersByNormName(srcVal).length >= 2;
+              changed = normalizeStationKey(rFromEl.value) !== normalizeStationKey(srcVal) || isAmbSrc;
+            } else {
+              changed = normalizeStationKey(rFromEl.value) !== normalizeStationKey(srcVal);
+            }
             if (changed) {
               originChangedOnSwitch = true;
-              rFromEl.value = srcVal;
+              if (hasSwSB) {
+                if (swSrcBound && swSrcBound.id) StationBinding.bind(rFromEl, swSrcBound);
+                else StationBinding.setUnbound(rFromEl, srcVal);
+              } else {
+                rFromEl.value = srcVal;
+              }
+              if (typeof syncAllAcControls === 'function') syncAllAcControls();
               if (typeof syncJourneyOriginFromInput === 'function') syncJourneyOriginFromInput({ skipRenderResults: true });
               syncReachableFares(true);
             } else if (!AppState.loadedReachableStationId) {
@@ -117,8 +159,7 @@ export const BOOTSTRAP_SCRIPT = `
       }
 
       const activeFromEl = document.getElementById(mode === 'reachable' ? 'r-from' : 's-from');
-      const activeFromVal = activeFromEl ? (activeFromEl.value || '') : '';
-      const activeSt = findStationByInputValue(activeFromVal);
+      const activeSt = activeFromEl ? ((typeof StationBinding !== 'undefined' && typeof StationBinding.resolveInputSync === 'function') ? StationBinding.resolveInputSync(activeFromEl) : findStationByInputValue(activeFromEl.value || '')) : null;
       if (activeSt) syncRouteMapToStation(activeSt, '.st-stop.selected-from');
       else renderRouteMap(false);
       if (typeof syncSplitOriginGuard === 'function') syncSplitOriginGuard();
@@ -203,8 +244,9 @@ export const BOOTSTRAP_SCRIPT = `
       if (!Array.isArray(AppState.splitMustStops) || AppState.splitMustStops.length === 0) return;
       const fromEl = document.getElementById('s-from');
       const toEl = document.getElementById('s-to');
-      const fromSt = fromEl ? findStationByInputValue(fromEl.value) : null;
-      const toSt = toEl ? findStationByInputValue(toEl.value) : null;
+      const hasInputSync = typeof StationBinding !== 'undefined' && typeof StationBinding.resolveInputSync === 'function';
+      const fromSt = fromEl ? (hasInputSync ? StationBinding.resolveInputSync(fromEl) : findStationByInputValue(fromEl.value)) : null;
+      const toSt = toEl ? (hasInputSync ? StationBinding.resolveInputSync(toEl) : findStationByInputValue(toEl.value)) : null;
       const blockedIds = new Set([fromSt && fromSt.id, toSt && toSt.id].filter(Boolean));
       const removedNames = [];
       AppState.splitMustStops = AppState.splitMustStops.filter((st) => {
@@ -230,8 +272,9 @@ export const BOOTSTRAP_SCRIPT = `
       if (!st || !st.id || !st.name) return false;
       const fromEl = document.getElementById('s-from');
       const toEl = document.getElementById('s-to');
-      const fromSt = fromEl ? findStationByInputValue(fromEl.value) : null;
-      const toSt = toEl ? findStationByInputValue(toEl.value) : null;
+      const hasInputSync = typeof StationBinding !== 'undefined' && typeof StationBinding.resolveInputSync === 'function';
+      const fromSt = fromEl ? (hasInputSync ? StationBinding.resolveInputSync(fromEl) : findStationByInputValue(fromEl.value)) : null;
+      const toSt = toEl ? (hasInputSync ? StationBinding.resolveInputSync(toEl) : findStationByInputValue(toEl.value)) : null;
       if ((fromSt && fromSt.id === st.id) || (toSt && toSt.id === st.id)) {
         showSplitMustStopNotice('出発駅・到着駅と同じ駅は必須途中下車に指定できません。');
         return false;
@@ -291,8 +334,21 @@ export const BOOTSTRAP_SCRIPT = `
       const sFromEl = document.getElementById('s-from');
       const raw = (sFromEl ? sFromEl.value : '').trim();
       if (!raw) return false;
-      if (AppState.loadedSplitStationId) return true;
-      return Boolean(findStationByInputValue(raw));
+      const resolved = (typeof StationBinding !== 'undefined' && typeof StationBinding.resolveInputSync === 'function')
+        ? StationBinding.resolveInputSync(sFromEl)
+        : findStationByInputValue(raw);
+      if (resolved) return true;
+      if (AppState.loadedSplitStationId) {
+        const loadedSt = (typeof StationRegistry !== 'undefined' && StationRegistry.byId)
+          ? StationRegistry.byId.get(String(AppState.loadedSplitStationId))
+          : null;
+        if (!loadedSt) return true;
+        if (typeof StationBinding !== 'undefined' && typeof StationBinding.isAmbiguousName === 'function' && StationBinding.isAmbiguousName(loadedSt.name)) {
+          return false;
+        }
+        return normalizeStationKey(loadedSt.name) === normalizeStationKey(raw);
+      }
+      return false;
     }
 
     function syncSplitOriginGuard() {
@@ -372,14 +428,31 @@ export const BOOTSTRAP_SCRIPT = `
       const toVal = sToEl.value.trim();
       if (!fromVal || !toVal) return;
 
+      const hasSwapSB = typeof StationBinding !== 'undefined' && StationBinding && typeof StationBinding.read === 'function';
+      const fromBound = hasSwapSB ? StationBinding.read(sFromEl) : null;
+      const toBound = hasSwapSB ? StationBinding.read(sToEl) : null;
       closeAllKanaPickers();
       if (typeof closeAllAutocompletes === 'function') closeAllAutocompletes();
-      sFromEl.value = toVal;
-      sToEl.value = fromVal;
+      if (hasSwapSB) {
+        if (toBound && toBound.id) StationBinding.bind(sFromEl, toBound);
+        else StationBinding.setUnbound(sFromEl, toVal);
+        if (fromBound && fromBound.id) StationBinding.bind(sToEl, fromBound);
+        else StationBinding.setUnbound(sToEl, fromVal);
+      } else {
+        sFromEl.value = toVal;
+        sToEl.value = fromVal;
+      }
       syncSplitOriginGuard();
       if (typeof syncAllAcControls === 'function') syncAllAcControls();
       renderFrequentOriginsFor('s-freq-origins', 's-from', onSplitFromPicked);
-      const nextFromSt = findStationByInputValue(sFromEl.value);
+      let nextFromSt = (toBound && toBound.id && typeof StationRegistry !== 'undefined' && StationRegistry.byId)
+        ? (StationRegistry.byId.get(String(toBound.id)) || toBound)
+        : ((toBound && toBound.id) ? toBound : null);
+      if (!nextFromSt) {
+        nextFromSt = (hasSwapSB && typeof StationBinding.resolveInputSync === 'function')
+          ? StationBinding.resolveInputSync(sFromEl)
+          : findStationByInputValue(sFromEl.value);
+      }
       if (nextFromSt) syncRouteMapToStation(nextFromSt, '.st-stop.selected-from');
       else renderRouteMap(false);
       await syncSplitFares(true);
@@ -445,10 +518,16 @@ export const BOOTSTRAP_SCRIPT = `
       if (!inputEl) return;
       const raw = (inputEl.value || '').trim();
       if (!raw) return;
-      const st = findStationByInputValue(raw);
+      const st = (typeof StationBinding !== 'undefined' && typeof StationBinding.resolveInputSync === 'function')
+        ? StationBinding.resolveInputSync(inputEl)
+        : findStationByInputValue(raw);
       if (st) {
         addSplitMustStopStation(st);
-        inputEl.value = '';
+        if (typeof StationBinding !== 'undefined' && typeof StationBinding.setUnbound === 'function') {
+          StationBinding.setUnbound(inputEl, '');
+        } else {
+          inputEl.value = '';
+        }
         if (typeof syncAllAcControls === 'function') syncAllAcControls();
       }
     };
@@ -707,7 +786,7 @@ export const BOOTSTRAP_SCRIPT = `
 
       const seq = ++AppState.lineAdvisorSeq;
       const rFromEl = document.getElementById('r-from');
-      const anchorSt = rFromEl ? findStationByInputValue(rFromEl.value) : null;
+      const anchorSt = rFromEl ? ((typeof StationBinding !== 'undefined' && typeof StationBinding.resolveInputSync === 'function') ? StationBinding.resolveInputSync(rFromEl) : findStationByInputValue(rFromEl.value)) : null;
       const anchorId = anchorSt && anchorSt.id ? String(anchorSt.id) : '';
       const suicaOnly = Boolean(AppState.reachableSuicaOnly);
       const cacheKey = chosenLine + '|' + anchorId + '|' + (suicaOnly ? '1' : '0');
@@ -854,9 +933,26 @@ export const BOOTSTRAP_SCRIPT = `
             const anchorName = btn.getAttribute('data-anchor-name') || '';
             const rFrom = document.getElementById('r-from');
             if (rFrom && !rFrom.value.trim() && anchorName) {
-              rFrom.value = anchorName;
-              if (typeof syncReachableFares === 'function') {
-                await syncReachableFares(true);
+              if (typeof ensureStationsLoaded === 'function') {
+                try { await ensureStationsLoaded(); } catch (e) {}
+              }
+              if (!rFrom.value.trim()) {
+                if (typeof StationBinding !== 'undefined') {
+                  const resolvedAnchor = typeof StationBinding.resolveSyncUnique === 'function'
+                    ? StationBinding.resolveSyncUnique(anchorName)
+                    : null;
+                  if (resolvedAnchor && resolvedAnchor.id) StationBinding.bind(rFrom, resolvedAnchor);
+                  else StationBinding.setUnbound(rFrom, anchorName);
+                } else {
+                  rFrom.value = anchorName;
+                }
+                if (typeof syncAllAcControls === 'function') syncAllAcControls();
+                if (typeof syncJourneyOriginFromInput === 'function') {
+                  await syncJourneyOriginFromInput({ skipRenderResults: true });
+                }
+                if (typeof syncReachableFares === 'function') {
+                  await syncReachableFares(true);
+                }
               }
             }
             if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.track === 'function') {
@@ -884,8 +980,24 @@ export const BOOTSTRAP_SCRIPT = `
             const sTo = document.getElementById('s-to');
             const fromMeta = StationRegistry.byId.get(originId);
             const toMeta = StationRegistry.byId.get(goalId);
-            if (sFrom) sFrom.value = (fromMeta && fromMeta.name) || originName;
-            if (sTo) sTo.value = (toMeta && toMeta.name) || goalName;
+            const fromBind = (fromMeta && fromMeta.id) ? fromMeta : (originId ? { id: originId, name: originName } : null);
+            const toBind = (toMeta && toMeta.id) ? toMeta : (goalId ? { id: goalId, name: goalName } : null);
+            if (sFrom) {
+              if (typeof StationBinding !== 'undefined') {
+                if (fromBind && fromBind.id) StationBinding.bind(sFrom, fromBind);
+                else StationBinding.setUnbound(sFrom, originName);
+              } else {
+                sFrom.value = (fromMeta && fromMeta.name) || originName;
+              }
+            }
+            if (sTo) {
+              if (typeof StationBinding !== 'undefined') {
+                if (toBind && toBind.id) StationBinding.bind(sTo, toBind);
+                else StationBinding.setUnbound(sTo, goalName);
+              } else {
+                sTo.value = (toMeta && toMeta.name) || goalName;
+              }
+            }
             AppState.splitMustStops = [];
             if (typeof renderSplitMustStopChips === 'function') renderSplitMustStopChips();
             switchTab('split', { skipAutoSync: true });

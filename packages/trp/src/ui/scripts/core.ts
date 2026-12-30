@@ -657,8 +657,11 @@ export const CORE_SCRIPT = `
     }
 
     function getStationLines(stationNameOrObj) {
-      if (stationNameOrObj && typeof stationNameOrObj === 'object' && stationNameOrObj.station_id) {
-        return StationRegistry.linesByStationId.get(stationNameOrObj.station_id) || [];
+      if (stationNameOrObj && typeof stationNameOrObj === 'object') {
+        const sid = stationNameOrObj.station_id || stationNameOrObj.id || '';
+        if (sid) {
+          return StationRegistry.linesByStationId.get(String(sid)) || [];
+        }
       }
       const key = normalizeStationKey(stationNameOrObj);
       return StationRegistry.linesByNormName.get(key) || [];
@@ -733,6 +736,651 @@ export const CORE_SCRIPT = `
       return apiJson(path, options);
     }
 
+    const StationBinding = (() => {
+      const PREF_NAME_MAP = {
+        '01': '北海道', '02': '青森県', '03': '岩手県', '04': '宮城県', '05': '秋田県',
+        '06': '山形県', '07': '福島県', '08': '茨城県', '09': '栃木県', '10': '群馬県',
+        '11': '埼玉県', '12': '千葉県', '13': '東京都', '14': '神奈川県', '15': '新潟県',
+        '16': '富山県', '17': '石川県', '18': '福井県', '19': '山梨県', '20': '長野県',
+        '21': '岐阜県', '22': '静岡県', '23': '愛知県', '24': '三重県', '25': '滋賀県',
+        '26': '京都府', '27': '大阪府', '28': '兵庫県', '29': '奈良県', '30': '和歌山県',
+        '31': '鳥取県', '32': '島根県', '33': '岡山県', '34': '広島県', '35': '山口県',
+        '36': '徳島県', '37': '香川県', '38': '愛媛県', '39': '高知県', '40': '福岡県',
+        '41': '佐賀県', '42': '長崎県', '43': '熊本県', '44': '大分県', '45': '宮崎県',
+        '46': '鹿児島県', '47': '沖縄県'
+      };
+      const SUICA_AREA_LABEL = {
+        TOKYO: '首都圏',
+        SENDAI: '仙台圏',
+        NIIGATA: '新潟圏'
+      };
+
+      function safeClean(raw) {
+        if (typeof cleanDisplayStation === 'function') return cleanDisplayStation(raw);
+        return String(raw || '').trim();
+      }
+
+      function safeNorm(raw) {
+        if (typeof normalizeStationKey === 'function') return normalizeStationKey(raw);
+        return safeClean(raw).replaceAll('ヶ', 'ケ');
+      }
+
+      function safeHiragana(raw) {
+        if (typeof toHiragana === 'function') return toHiragana(String(raw || '').trim());
+        const s = String(raw || '').trim();
+        let out = '';
+        for (let i = 0; i < s.length; i += 1) {
+          const c = s.charCodeAt(i);
+          if (c >= 0x30a1 && c <= 0x30f6) out += String.fromCharCode(c - 0x60);
+          else if (c !== 0x20 && c !== 0x3000) out += s.charAt(i);
+        }
+        return out;
+      }
+
+      function getReg() {
+        return (typeof StationRegistry !== 'undefined' && StationRegistry) ? StationRegistry : null;
+      }
+
+      function pickStr(a, b) {
+        const sa = (a !== undefined && a !== null) ? String(a).trim() : '';
+        if (sa) return sa;
+        const sb = (b !== undefined && b !== null) ? String(b).trim() : '';
+        return sb;
+      }
+
+      function pickNum(a, b) {
+        if (typeof a === 'number' && Number.isFinite(a)) return a;
+        if (typeof b === 'number' && Number.isFinite(b)) return b;
+        return null;
+      }
+
+      function toRef(raw) {
+        if (!raw) return null;
+        const id = raw.id ? String(raw.id).trim() : (raw.station_id ? String(raw.station_id).trim() : '');
+        const reg = getReg();
+        const stored = (id && reg && reg.byId && typeof reg.byId.get === 'function') ? reg.byId.get(id) : null;
+        const name = safeClean(pickStr(stored ? (stored.name || stored.station_name) : '', raw.name || raw.station_name) || id);
+        if (!id && !name) return null;
+        const prefRaw = pickStr(stored ? stored.pref : '', raw.pref);
+        const pref = prefRaw ? prefRaw.padStart(2, '0') : '';
+        const prefName = pickStr(stored ? stored.prefName : '', raw.pref_name || raw.prefName) || (PREF_NAME_MAP[pref] || '');
+        const suicaArea = pickStr(stored ? stored.suicaArea : '', raw.suicaArea || raw.suica_area);
+        const lines = [];
+        const seen = new Set();
+        function pushLine(ln) {
+          const s = String(ln || '').trim();
+          if (s && !seen.has(s)) {
+            seen.add(s);
+            lines.push(s);
+          }
+        }
+        if (id && reg && reg.linesByStationId && typeof reg.linesByStationId.get === 'function') {
+          const regLines = reg.linesByStationId.get(id);
+          if (Array.isArray(regLines)) regLines.forEach(pushLine);
+        }
+        if (stored && Array.isArray(stored.lines)) stored.lines.forEach(pushLine);
+        if (Array.isArray(raw.lines)) raw.lines.forEach(pushLine);
+        if (raw.line_name) pushLine(raw.line_name);
+        return {
+          id,
+          name,
+          kana: pickStr(stored ? stored.kana : '', raw.kana),
+          isMajorHub: Boolean((stored && stored.isMajorHub) || raw.isMajorHub),
+          suicaArea,
+          pref,
+          prefName,
+          muni: pickStr(stored ? stored.muni : '', raw.muni),
+          lines,
+          lat: pickNum(stored ? stored.lat : null, raw.lat),
+          lng: pickNum(stored ? stored.lng : null, raw.lng)
+        };
+      }
+
+      function formatDisambigTag(ref) {
+        const r = toRef(ref);
+        if (!r) return '';
+        const parts = [];
+        if (r.lines.length > 0) parts.push(r.lines[0]);
+        if (r.prefName) parts.push(r.prefName);
+        else if (SUICA_AREA_LABEL[r.suicaArea]) parts.push(SUICA_AREA_LABEL[r.suicaArea]);
+        if (parts.length === 0 && r.id) parts.push(r.id);
+        return parts.join('・');
+      }
+
+      function formatDisambigLabel(ref) {
+        const r = toRef(ref);
+        if (!r) return '';
+        const tag = formatDisambigTag(r);
+        return tag ? (r.name + '（' + tag + '）') : r.name;
+      }
+
+      function buildDisambigLabels(candidates) {
+        const refs = candidates.map((c) => toRef(c)).filter(Boolean);
+        const labels = refs.map((r) => formatDisambigLabel(r));
+        function countMap(arr) {
+          const m = new Map();
+          arr.forEach((k) => m.set(k, (m.get(k) || 0) + 1));
+          return m;
+        }
+        let counts = countMap(labels);
+        for (let i = 0; i < refs.length; i += 1) {
+          if ((counts.get(labels[i]) || 0) > 1 && refs[i].lines.length > 1) {
+            const extra = [refs[i].lines.slice(0, 2).join('/')];
+            if (refs[i].prefName) extra.push(refs[i].prefName);
+            else if (SUICA_AREA_LABEL[refs[i].suicaArea]) extra.push(SUICA_AREA_LABEL[refs[i].suicaArea]);
+            labels[i] = refs[i].name + '（' + extra.join('・') + '）';
+          }
+        }
+        counts = countMap(labels);
+        for (let i = 0; i < refs.length; i += 1) {
+          if ((counts.get(labels[i]) || 0) > 1) {
+            const parts = [];
+            if (refs[i].lines.length > 0) parts.push(refs[i].lines[0]);
+            if (refs[i].prefName) parts.push(refs[i].prefName);
+            parts.push(refs[i].muni ? ('市区町村:' + refs[i].muni) : refs[i].id);
+            labels[i] = refs[i].name + '（' + parts.join('・') + '）';
+          }
+        }
+        counts = countMap(labels);
+        for (let i = 0; i < refs.length; i += 1) {
+          if ((counts.get(labels[i]) || 0) > 1) {
+            const base = labels[i];
+            if (base.endsWith('）')) {
+              labels[i] = base.slice(0, -1) + '・' + refs[i].id + '）';
+            } else {
+              labels[i] = refs[i].name + '（' + refs[i].id + '）';
+            }
+          }
+        }
+        return refs.map((ref, idx) => ({ ref, label: labels[idx] }));
+      }
+
+      function rebuildLabelIndex() {
+        const reg = getReg();
+        if (!reg || !reg.byNormNameList) return;
+        if (!reg.byDisambigLabel) reg.byDisambigLabel = new Map();
+        if (!reg.disambigLabelById) reg.disambigLabelById = new Map();
+        reg.byDisambigLabel.clear();
+        reg.disambigLabelById.clear();
+        reg.byNormNameList.forEach((peers) => {
+          if (!Array.isArray(peers) || peers.length < 2) return;
+          const entries = buildDisambigLabels(peers);
+          const labelCounts = new Map();
+          const stdCounts = new Map();
+          entries.forEach((entry) => {
+            labelCounts.set(entry.label, (labelCounts.get(entry.label) || 0) + 1);
+            const std = formatDisambigLabel(entry.ref);
+            if (std) stdCounts.set(std, (stdCounts.get(std) || 0) + 1);
+          });
+          entries.forEach((entry) => {
+            if (entry.ref && entry.ref.id && entry.label) {
+              reg.disambigLabelById.set(entry.ref.id, entry.label);
+            }
+            if ((labelCounts.get(entry.label) || 0) === 1) {
+              reg.byDisambigLabel.set(entry.label, entry.ref.id);
+            }
+            const std = formatDisambigLabel(entry.ref);
+            if (std && (stdCounts.get(std) || 0) === 1 && !reg.byDisambigLabel.has(std)) {
+              reg.byDisambigLabel.set(std, entry.ref.id);
+            }
+          });
+        });
+      }
+
+      function getPeersByNormName(nameOrRaw) {
+        const reg = getReg();
+        const norm = safeNorm(nameOrRaw);
+        if (!reg || !norm) return [];
+        if (reg.byNormNameList && typeof reg.byNormNameList.get === 'function') {
+          return (reg.byNormNameList.get(norm) || []).map((st) => toRef(st)).filter(Boolean);
+        }
+        const out = [];
+        if (reg.byId && typeof reg.byId.forEach === 'function') {
+          reg.byId.forEach((st) => {
+            const r = toRef(st);
+            if (r && safeNorm(r.name) === norm) out.push(r);
+          });
+        }
+        return out;
+      }
+
+      function isAmbiguousName(name) {
+        return getPeersByNormName(name).length >= 2;
+      }
+
+      function hasParenChar(text) {
+        const s = String(text || '');
+        return s.indexOf('（') !== -1 || s.indexOf('(') !== -1 || s.indexOf('）') !== -1 || s.indexOf(')') !== -1;
+      }
+
+      function splitTrailingParen(text) {
+        const s = String(text || '').trim();
+        if (!s) return null;
+        const last = s.charAt(s.length - 1);
+        if (last !== '）' && last !== ')') return null;
+        const openChar = last === '）' ? '（' : '(';
+        const closeChar = last;
+        let depth = 0;
+        let openIdx = -1;
+        for (let i = s.length - 1; i >= 0; i -= 1) {
+          const ch = s.charAt(i);
+          if (ch === closeChar) depth += 1;
+          else if (ch === openChar) {
+            depth -= 1;
+            if (depth === 0) {
+              openIdx = i;
+              break;
+            }
+          }
+        }
+        if (openIdx <= 0) {
+          const altOpen = openChar === '（' ? '(' : '（';
+          const altIdx = s.lastIndexOf(altOpen);
+          if (altIdx > 0) {
+            const innerMixed = s.slice(altIdx + 1, -1).trim();
+            const baseMixed = s.slice(0, altIdx).trim();
+            if (baseMixed && !hasParenChar(baseMixed) && innerMixed && !hasParenChar(innerMixed)) {
+              return { base: baseMixed, inner: innerMixed };
+            }
+          }
+          return null;
+        }
+        const basePart = s.slice(0, openIdx).trim();
+        const innerPart = s.slice(openIdx + 1, -1).trim();
+        if (!basePart || hasParenChar(basePart)) return null;
+        return { base: basePart, inner: innerPart };
+      }
+
+      function resolveDisambigLabelId(rawText, reg) {
+        if (!reg || !reg.byDisambigLabel) return '';
+        const raw = String(rawText || '').trim();
+        if (!raw) return '';
+        if (reg.byDisambigLabel.has(raw)) return String(reg.byDisambigLabel.get(raw) || '');
+        const parenParts = splitTrailingParen(raw);
+        if (parenParts && parenParts.base && parenParts.inner) {
+          const fullKey = parenParts.base + '（' + parenParts.inner + '）';
+          if (reg.byDisambigLabel.has(fullKey)) return String(reg.byDisambigLabel.get(fullKey) || '');
+        }
+        return '';
+      }
+
+      let inResolveSyncFallback = false;
+
+      function resolveSyncUnique(rawInput, opts) {
+        const raw = String(rawInput || '').trim();
+        if (!raw) return null;
+        const reg = getReg();
+        const hasRegData = Boolean(reg && (reg.loaded || (reg.byNormNameList && reg.byNormNameList.size > 0)));
+        if (!hasRegData) return null;
+        const labelId = resolveDisambigLabelId(raw, reg);
+        if (labelId && reg.byId && reg.byId.get(labelId)) {
+          return reg.byId.get(labelId);
+        }
+        if (hasParenChar(raw)) {
+          const parenParts = splitTrailingParen(raw);
+          if (!parenParts || !parenParts.base) return null;
+          const basePeers = getPeersByNormName(parenParts.base);
+          if (basePeers.length === 1) {
+            return (reg.byId && reg.byId.get(basePeers[0].id)) || basePeers[0];
+          }
+          return null;
+        }
+        const exact = getPeersByNormName(raw);
+        if (exact.length === 1) {
+          return (reg.byId && reg.byId.get(exact[0].id)) || exact[0];
+        }
+        if (exact.length >= 2) return null;
+        const o = opts || {};
+        if (o.allowKana !== false && reg.byKana && typeof reg.byKana.get === 'function' && typeof toHiragana === 'function') {
+          const kanaKey = toHiragana(safeNorm(raw));
+          const kanaMatches = kanaKey ? reg.byKana.get(kanaKey) : null;
+          if (Array.isArray(kanaMatches) && kanaMatches.length === 1) {
+            const kRef = toRef(kanaMatches[0]);
+            if (kRef && kRef.id && kRef.name && getPeersByNormName(kRef.name).length < 2) {
+              return (reg.byId && reg.byId.get(kRef.id)) || kRef;
+            }
+          }
+        }
+        if (!inResolveSyncFallback && typeof o.fallback === 'function') {
+          let fb = null;
+          try {
+            inResolveSyncFallback = true;
+            fb = o.fallback(raw);
+          } finally {
+            inResolveSyncFallback = false;
+          }
+          if (fb && fb.id && fb.name && getPeersByNormName(fb.name).length < 2) {
+            return (reg.byId && reg.byId.get(String(fb.id))) || fb;
+          }
+        }
+        return null;
+      }
+
+      function resolveInputSync(el, opts) {
+        if (!el) return null;
+        const bound = read(el);
+        if (bound && bound.id) {
+          const reg = getReg();
+          return (reg && reg.byId && reg.byId.get(bound.id)) || bound;
+        }
+        const raw = String(el.value || '').trim();
+        if (!raw) return null;
+        return resolveSyncUnique(raw, opts);
+      }
+
+      function getUniqueDisambigLabel(ref) {
+        if (!ref || !ref.id || !isAmbiguousName(ref.name)) return '';
+        const reg = getReg();
+        if (reg && reg.disambigLabelById && reg.disambigLabelById.has(ref.id)) {
+          return reg.disambigLabelById.get(ref.id);
+        }
+        const peers = getPeersByNormName(ref.name);
+        if (peers.length >= 2) {
+          const hit = buildDisambigLabels(peers).find((e) => e.ref && e.ref.id === ref.id);
+          if (hit && hit.label) return hit.label;
+        }
+        return formatDisambigLabel(ref);
+      }
+
+      function extractLabelTag(label, fallbackRef) {
+        if (label) {
+          const open = (fallbackRef && fallbackRef.name && label.startsWith(fallbackRef.name + '（'))
+            ? fallbackRef.name.length
+            : label.lastIndexOf('（');
+          if (open >= 0 && label.endsWith('）')) {
+            return label.slice(open + 1, -1);
+          }
+        }
+        return fallbackRef ? formatDisambigTag(fallbackRef) : '';
+      }
+
+      function syncDisambigSlot(el, ref) {
+        if (!el) return;
+        const label = getUniqueDisambigLabel(ref);
+        const tag = label ? extractLabelTag(label, ref) : '';
+        if (el.setAttribute && el.removeAttribute) {
+          if (label) {
+            el.setAttribute('data-station-label', label);
+            el.setAttribute('title', '選択中: ' + label);
+          } else {
+            el.removeAttribute('data-station-label');
+            el.removeAttribute('title');
+          }
+        }
+        if (typeof document === 'undefined' || typeof document.querySelector !== 'function' || !el.id) return;
+        const slot = document.querySelector('[data-disambig-slot-for="' + el.id + '"]');
+        if (!slot) return;
+        slot.textContent = tag;
+        if (slot.classList && typeof slot.classList.toggle === 'function') {
+          slot.classList.toggle('hidden', !tag);
+        }
+      }
+
+      function clear(el) {
+        if (!el) return;
+        if (el.dataset) {
+          delete el.dataset.stationId;
+          delete el.dataset.stationName;
+          delete el.dataset.stationRaw;
+        }
+        syncDisambigSlot(el, null);
+      }
+
+      function setUnbound(el, rawText) {
+        if (!el) return;
+        clear(el);
+        el.value = String(rawText || '');
+      }
+
+      function bind(el, stationObj, opts) {
+        const ref = toRef(stationObj);
+        if (!el || !ref || !ref.id) {
+          if (el) clear(el);
+          return null;
+        }
+        const o = opts || {};
+        if (!o.keepValue) el.value = ref.name;
+        const rawNow = String(el.value || '').trim();
+        if (el.dataset) {
+          el.dataset.stationId = ref.id;
+          el.dataset.stationName = ref.name;
+          el.dataset.stationRaw = rawNow || ref.name;
+        }
+        syncDisambigSlot(el, ref);
+        return ref;
+      }
+
+      function read(el) {
+        if (!el) return null;
+        const rawVal = String(el.value || '').trim();
+        if (!rawVal) {
+          clear(el);
+          return null;
+        }
+        const boundId = el.dataset && el.dataset.stationId ? String(el.dataset.stationId).trim() : '';
+        const boundRaw = el.dataset && el.dataset.stationRaw
+          ? String(el.dataset.stationRaw).trim()
+          : (el.dataset && el.dataset.stationName ? String(el.dataset.stationName).trim() : '');
+        if (!boundId || !boundRaw) return null;
+        if (rawVal !== boundRaw) {
+          clear(el);
+          return null;
+        }
+        const reg = getReg();
+        if (reg && reg.byId && reg.byId.get(boundId)) return toRef(reg.byId.get(boundId));
+        return toRef({ id: boundId, name: (el.dataset && el.dataset.stationName) || rawVal });
+      }
+
+      function attachInputGuard(el) {
+        if (!el || !el.dataset || el.dataset.stationGuardBound === '1') return;
+        el.dataset.stationGuardBound = '1';
+        el.addEventListener('input', () => {
+          const boundRaw = el.dataset.stationRaw ? String(el.dataset.stationRaw).trim() : '';
+          if (boundRaw && String(el.value || '').trim() !== boundRaw) {
+            clear(el);
+          }
+        });
+      }
+
+      function sortCandidates(candidates, contextStation, secondaryContext) {
+        const ctxList = [toRef(contextStation), toRef(secondaryContext)].filter(Boolean);
+        function score(ref) {
+          let sameLine = 0;
+          let sameArea = 0;
+          let dist = 1e12;
+          ctxList.forEach((ctx) => {
+            const ctxLines = new Set(ctx.lines);
+            if (ctxLines.size > 0 && ref.lines.some((ln) => ctxLines.has(ln))) sameLine = -1;
+            if (ctx.suicaArea && ref.suicaArea && ctx.suicaArea === ref.suicaArea) sameArea = -1;
+            if (ctx.lat !== null && ctx.lng !== null && ref.lat !== null && ref.lng !== null) {
+              const dLat = ref.lat - ctx.lat;
+              const dLng = (ref.lng - ctx.lng) * Math.cos((ctx.lat * Math.PI) / 180);
+              const d = dLat * dLat + dLng * dLng;
+              if (d < dist) dist = d;
+            }
+          });
+          const tokyoRank = ref.suicaArea === 'TOKYO' ? -1 : 0;
+          const hubRank = ref.isMajorHub ? -1 : 0;
+          return { sameLine, sameArea, dist, tokyoRank, hubRank, id: ref.id };
+        }
+        return candidates.slice().sort((a, b) => {
+          const sa = score(a);
+          const sb = score(b);
+          if (sa.sameLine !== sb.sameLine) return sa.sameLine - sb.sameLine;
+          if (sa.sameArea !== sb.sameArea) return sa.sameArea - sb.sameArea;
+          if (ctxList.length > 0 && sa.dist !== sb.dist) return sa.dist - sb.dist;
+          if (sa.tokyoRank !== sb.tokyoRank) return sa.tokyoRank - sb.tokyoRank;
+          if (sa.hubRank !== sb.hubRank) return sa.hubRank - sb.hubRank;
+          return sa.id < sb.id ? -1 : (sa.id > sb.id ? 1 : 0);
+        });
+      }
+
+      async function resolveForInput(el, opts) {
+        const o = opts || {};
+        const bound = read(el);
+        if (bound && bound.id) {
+          return { status: 'ok', source: 'bound', station: bound, unverifiedUniqueness: false };
+        }
+        const raw = el ? String(el.value || '').trim() : String(o.rawInput || '').trim();
+        if (!raw) return { status: 'empty' };
+
+        const loader = typeof o.ensureRegistryLoaded === 'function'
+          ? o.ensureRegistryLoaded
+          : (typeof ensureStationsLoaded === 'function' ? ensureStationsLoaded : null);
+        let reg = getReg();
+        if ((!reg || !reg.loaded || !reg.byId || reg.byId.size === 0) && loader) {
+          try { await loader(); } catch (e) {}
+          reg = getReg();
+        }
+        const regReady = Boolean(reg && reg.byId && reg.byId.size > 0);
+
+        if (regReady) {
+          if (reg.byId.get(raw)) {
+            const idRef = toRef(reg.byId.get(raw));
+            if (el) bind(el, idRef);
+            return { status: 'ok', source: 'id', station: idRef, unverifiedUniqueness: false };
+          }
+          const labelId = resolveDisambigLabelId(raw, reg);
+          if (labelId) {
+            const labelRef = toRef(reg.byId.get(labelId));
+            if (labelRef) {
+              if (el) bind(el, labelRef);
+              return { status: 'ok', source: 'label', station: labelRef, unverifiedUniqueness: false };
+            }
+          }
+          if (hasParenChar(raw)) {
+            const parenParts = splitTrailingParen(raw);
+            if (!parenParts || !parenParts.base) {
+              return { status: 'not_found', query: raw };
+            }
+            const basePeers = getPeersByNormName(parenParts.base);
+            if (basePeers.length === 1) {
+              if (el) bind(el, basePeers[0]);
+              return { status: 'ok', source: 'exact', station: basePeers[0], unverifiedUniqueness: false };
+            }
+            if (basePeers.length >= 2) {
+              return { status: 'ambiguous', query: parenParts.base, candidates: sortCandidates(basePeers, o.contextStation, o.secondaryContext) };
+            }
+            return { status: 'not_found', query: raw };
+          }
+          const exact = getPeersByNormName(raw);
+          if (exact.length === 1) {
+            if (el) bind(el, exact[0]);
+            return { status: 'ok', source: 'exact', station: exact[0], unverifiedUniqueness: false };
+          }
+          if (exact.length >= 2) {
+            return { status: 'ambiguous', query: raw, candidates: sortCandidates(exact, o.contextStation, o.secondaryContext) };
+          }
+          const kanaKey = safeHiragana(safeNorm(raw));
+          if (kanaKey && reg.byKana && typeof reg.byKana.get === 'function') {
+            const kanaHits = (reg.byKana.get(kanaKey) || []).map((st) => toRef(st)).filter(Boolean);
+            if (kanaHits.length === 1) {
+              if (el) bind(el, kanaHits[0]);
+              return { status: 'ok', source: 'kana', station: kanaHits[0], unverifiedUniqueness: false };
+            }
+            if (kanaHits.length >= 2) {
+              return { status: 'ambiguous', query: raw, candidates: sortCandidates(kanaHits, o.contextStation, o.secondaryContext) };
+            }
+          }
+        }
+
+        if (typeof o.resolveFallback === 'function') {
+          const fb = await o.resolveFallback(raw);
+          if (fb && fb.id) {
+            const fbRef = toRef(fb);
+            if (regReady) {
+              const peers = getPeersByNormName(fbRef.name);
+              if (peers.length >= 2 && raw !== fbRef.id) {
+                return { status: 'ambiguous', query: raw, candidates: sortCandidates(peers, o.contextStation, o.secondaryContext) };
+              }
+              if (el) bind(el, fbRef);
+              return { status: 'ok', source: 'fallback', station: fbRef, unverifiedUniqueness: false };
+            }
+            if (el && o.bindWhenUnverified !== false) bind(el, fbRef);
+            return { status: 'ok', source: 'fallback', station: fbRef, unverifiedUniqueness: true };
+          }
+        }
+        return { status: 'not_found', query: raw };
+      }
+
+      function syncAllSlots() {
+        if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+        ['s-from', 's-to', 'r-from', 'j-goal'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const ref = read(el);
+          syncDisambigSlot(el, ref);
+        });
+      }
+
+      function renderDisambigBox(container, roleLabel, query, candidates, onPick) {
+        if (!container || !Array.isArray(candidates) || candidates.length === 0) return;
+        if (typeof document === 'undefined' || typeof document.createElement !== 'function') return;
+        if (container.classList && typeof container.classList.remove === 'function') {
+          container.classList.remove('hidden');
+        }
+        container.innerHTML = '';
+        const wrap = document.createElement('div');
+        wrap.className = 'caution-banner';
+        wrap.setAttribute('role', 'group');
+        wrap.setAttribute('aria-label', roleLabel + 'の同名駅を選択');
+        const msg = document.createElement('div');
+        msg.textContent = roleLabel + '「' + safeClean(query) + '」は同名駅が' + candidates.length + '件あります。利用する駅を選択してください。';
+        wrap.appendChild(msg);
+        const list = document.createElement('div');
+        list.style.display = 'flex';
+        list.style.flexWrap = 'wrap';
+        list.style.gap = '6px';
+        list.style.marginTop = '8px';
+        buildDisambigLabels(candidates).forEach((entry) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip';
+          btn.textContent = entry.label;
+          btn.addEventListener('click', () => {
+            if (typeof onPick === 'function') onPick(entry.ref);
+          });
+          list.appendChild(btn);
+        });
+        wrap.appendChild(list);
+        container.appendChild(wrap);
+      }
+
+      return { resolveInputSync, resolveSyncUnique,
+        toRef,
+        formatDisambigTag,
+        formatDisambigLabel,
+        buildDisambigLabels,
+        rebuildLabelIndex,
+        getPeersByNormName,
+        isAmbiguousName,
+        bind,
+        read,
+        clear,
+        setUnbound,
+        attachInputGuard,
+        sortCandidates,
+        syncAllSlots,
+        resolveForInput,
+        renderDisambigBox
+      };
+    })();
+
+    function initStationBindingGuards() {
+      if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+      ['s-from', 's-to', 'r-from', 'j-goal'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) StationBinding.attachInputGuard(el);
+      });
+    }
+    if (typeof document !== 'undefined') {
+      if (document.readyState === 'loading' && typeof document.addEventListener === 'function') {
+        document.addEventListener('DOMContentLoaded', initStationBindingGuards);
+      } else {
+        initStationBindingGuards();
+      }
+    }
+
     async function ensureStationsLoaded() {
       if (StationRegistry.loaded) return;
       if (StationRegistry.loadPromise) return StationRegistry.loadPromise;
@@ -750,6 +1398,10 @@ export const CORE_SCRIPT = `
           StationRegistry.allStations = [];
           StationRegistry.byId.clear();
           StationRegistry.byNormName.clear();
+          if (!StationRegistry.byNormNameList) StationRegistry.byNormNameList = new Map();
+          StationRegistry.byNormNameList.clear();
+          if (!StationRegistry.byDisambigLabel) StationRegistry.byDisambigLabel = new Map();
+          StationRegistry.byDisambigLabel.clear();
           StationRegistry.byKana.clear();
           StationRegistry.linesByStationId.clear();
           StationRegistry.linesByNormName.clear();
@@ -759,17 +1411,37 @@ export const CORE_SCRIPT = `
             const display = cleanDisplayStation(s.station_name);
             const normKey = normalizeStationKey(display);
             const kana = toHiragana(s.station_kana || s.kana || s.reading || s.yomi || '');
+            const latNum = (s.lat !== undefined && s.lat !== null && s.lat !== '') ? Number(s.lat) : null;
+            const lngNum = (s.lng !== undefined && s.lng !== null && s.lng !== '') ? Number(s.lng) : null;
             const entry = {
               id: String(s.station_id),
               name: display,
               kana: kana,
               isMajorHub: Number(s.is_major_hub || 0) === 1,
               reentryMinutes: parseNullableFiniteNumber(s.reentry_minutes),
-              suicaArea: s.suica_area ? String(s.suica_area) : ''
+              suicaArea: s.suica_area ? String(s.suica_area) : '',
+              pref: s.pref ? String(s.pref) : (s.pref_code ? String(s.pref_code) : ''),
+              prefName: s.pref_name ? String(s.pref_name) : '',
+              muni: s.muni ? String(s.muni) : '',
+              lat: (latNum !== null && Number.isFinite(latNum)) ? latNum : null,
+              lng: (lngNum !== null && Number.isFinite(lngNum)) ? lngNum : null
             };
             StationRegistry.allStations.push(entry);
             StationRegistry.byId.set(entry.id, entry);
-            StationRegistry.byNormName.set(normKey, entry);
+            const dupList = StationRegistry.byNormNameList.get(normKey) || [];
+            dupList.push(entry);
+            StationRegistry.byNormNameList.set(normKey, dupList);
+            const curRep = StationRegistry.byNormName.get(normKey);
+            if (!curRep) {
+              StationRegistry.byNormName.set(normKey, entry);
+            } else {
+              const areaRank = (a) => (a === 'TOKYO' ? 4 : (a === 'SENDAI' || a === 'NIIGATA' ? 1 : 0));
+              const curScore = areaRank(curRep.suicaArea) + (curRep.isMajorHub ? 2 : 0);
+              const nextScore = areaRank(entry.suicaArea) + (entry.isMajorHub ? 2 : 0);
+              if (nextScore > curScore || (nextScore === curScore && entry.id < curRep.id)) {
+                StationRegistry.byNormName.set(normKey, entry);
+              }
+            }
             if (kana) {
               const arr = StationRegistry.byKana.get(kana) || [];
               arr.push(entry);
@@ -796,6 +1468,10 @@ export const CORE_SCRIPT = `
               }
             }
           }
+          if (typeof StationBinding !== 'undefined' && StationBinding) {
+            if (typeof StationBinding.rebuildLabelIndex === 'function') StationBinding.rebuildLabelIndex();
+            if (typeof StationBinding.syncAllSlots === 'function') StationBinding.syncAllSlots();
+          }
 
           if (!AppState.activeRouteLine || !linesPayload.some((l) => l.line_name === AppState.activeRouteLine)) {
             const savedLine = (Array.isArray(AppState.savedNearLines) ? AppState.savedNearLines : [])
@@ -820,8 +1496,18 @@ export const CORE_SCRIPT = `
     }
 
     function findStationByInputValue(val) {
+      if (typeof StationBinding !== 'undefined' && StationBinding && typeof StationBinding.resolveSyncUnique === 'function') {
+        return StationBinding.resolveSyncUnique(val);
+      }
       const norm = normalizeStationKey(val);
       if (!norm) return null;
+      if (StationRegistry.byNormNameList && typeof StationRegistry.byNormNameList.get === 'function') {
+        const list = StationRegistry.byNormNameList.get(norm);
+        if (Array.isArray(list)) {
+          if (list.length === 1) return list[0];
+          if (list.length >= 2) return null;
+        }
+      }
       const byName = StationRegistry.byNormName.get(norm);
       if (byName) return byName;
       const kanaKey = toHiragana(norm);
@@ -834,19 +1520,32 @@ export const CORE_SCRIPT = `
       return findStationByInputValue(inputVal);
     }
 
-    function isKnownStationInput(inputVal) {
+    function isKnownStationInput(inputVal, el) {
+      if (el && typeof StationBinding !== 'undefined' && StationBinding) {
+        const bound = StationBinding.read(el);
+        if (bound && bound.id) return true;
+      }
+      const norm = normalizeStationKey(inputVal);
+      if (norm && StationRegistry.byNormNameList && StationRegistry.byNormNameList.has(norm)) {
+        return true;
+      }
       return Boolean(findStationByInputValue(inputVal));
     }
 
     function getActiveFromStation() {
       const el = document.getElementById(AppState.currentTab === 'split' ? 's-from' : 'r-from');
-      return el ? findStationByInputValue(el.value) : null;
+      if (!el) return null;
+      if (typeof StationBinding !== 'undefined' && StationBinding && typeof StationBinding.resolveInputSync === 'function') {
+        return StationBinding.resolveInputSync(el);
+      }
+      return findStationByInputValue(el.value);
     }
 
     function resolveStoredStation(item) {
       if (!item) return null;
-      if (item.id && StationRegistry.byId.has(String(item.id))) {
-        return StationRegistry.byId.get(String(item.id));
+      const sid = item.id ? String(item.id).trim() : '';
+      if (sid) {
+        return StationRegistry.byId.has(sid) ? StationRegistry.byId.get(sid) : null;
       }
       return findStationByInputValue(item.name || '');
     }
