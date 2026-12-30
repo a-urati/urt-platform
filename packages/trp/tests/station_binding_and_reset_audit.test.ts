@@ -330,6 +330,8 @@ test('StationBinding & リセット監査回帰（v6〜v12 永続テスト）', 
     assert.ok(bootstrap.includes('StationBinding.resolveInputSync(rFromEl)'));
     assert.ok(bootstrap.includes('StationBinding.resolveSyncUnique(anchorName)'));
     assert.ok(journey.includes('StationBinding.resolveInputSync(primaryEl)'));
+    assert.equal(journey.includes('captureOriginBeforeFirstLeg'), false);
+    assert.equal(journey.includes("if (inputEl) inputEl.value = '';"), false);
     assert.ok(bootstrap.includes('await syncJourneyOriginFromInput({ skipRenderResults: true });'));
     assert.ok(journey.includes('StationBinding.resolveSyncUnique(rawName)'));
     assert.ok(journey.includes('if (curGoalId !== expectedId || inputEl.value !== expected) {'));

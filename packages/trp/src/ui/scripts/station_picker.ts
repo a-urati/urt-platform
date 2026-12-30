@@ -1133,7 +1133,9 @@ export const STATION_PICKER_SCRIPT = `
           syncComboControls();
           sheetClearBtn.classList.toggle('hidden', !nextRaw);
           renderDropdown(!nextRaw.trim());
-          const exact = findStationByInputValue(inputEl.value);
+          const exact = (typeof StationBinding !== 'undefined' && typeof StationBinding.resolveInputSync === 'function')
+            ? StationBinding.resolveInputSync(inputEl)
+            : findStationByInputValue(inputEl.value);
           if (exact) syncRouteMapToStation(exact, focusSelector);
           else renderRouteMap(false);
           renderFrequentOriginsChips();
@@ -1511,7 +1513,9 @@ export const STATION_PICKER_SCRIPT = `
         } else {
           renderDropdown(false, renderOpts);
         }
-        const exact = findStationByInputValue(inputEl.value);
+        const exact = (typeof StationBinding !== 'undefined' && typeof StationBinding.resolveInputSync === 'function')
+          ? StationBinding.resolveInputSync(inputEl)
+          : findStationByInputValue(inputEl.value);
         if (exact) syncRouteMapToStation(exact, focusSelector);
         else renderRouteMap(false);
         if (onSelectCallback) onSelectCallback(false);

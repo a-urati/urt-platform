@@ -684,17 +684,6 @@ export const JOURNEY_PLANS_SCRIPT = `
         return JSON.parse(JSON.stringify(val));
       }
 
-      function captureOriginBeforeFirstLeg(state, stationObj) {
-        if (!state || !stationObj || !stationObj.id) return;
-        const hasLegs = Array.isArray(state.legs) && state.legs.length > 0;
-        if (!hasLegs) {
-          state.originSnapshot = {
-            id: String(stationObj.id),
-            name: String(stationObj.name || stationObj.id)
-          };
-        }
-      }
-
       function invalidateUndo(state) {
         if (!state) return;
         state.resetUndo = null;
@@ -856,7 +845,6 @@ export const JOURNEY_PLANS_SCRIPT = `
       }
 
       return {
-        captureOriginBeforeFirstLeg,
         invalidateUndo,
         pickRestoreOrigin,
         getResetPromptMode,
@@ -3135,7 +3123,13 @@ export const JOURNEY_PLANS_SCRIPT = `
       JourneyState.corridorData = null;
       JourneyState.corridorPairKey = '';
       const inputEl = document.getElementById('j-goal');
-      if (inputEl) inputEl.value = '';
+      if (inputEl) {
+        if (typeof StationBinding !== 'undefined' && typeof StationBinding.setUnbound === 'function') {
+          StationBinding.setUnbound(inputEl, '');
+        } else {
+          inputEl.value = '';
+        }
+      }
       if (typeof syncAllAcControls === 'function') syncAllAcControls();
       JourneyState.statusMsg = tail.to_station_name + ' 発からさらに先へ延長できます。';
       JourneyState.statusIsErr = false;
