@@ -707,4 +707,691 @@ export const REPEAT_PROGRESS_SCRIPT = `
         subscribe
       };
     })();
+
+    // =========================================================================
+    // リピートポイント進捗UI（ヘッダー入口・ミニバー・管理モーダル・引き継ぎ）
+    // =========================================================================
+    const RepeatProgressUI = (() => {
+      let initialized = false;
+      let clearArmedMonth = '';
+      let clearArmTimer = null;
+      let inspectedBackupRaw = '';
+      let escBound = false;
+
+      function getCurrentMonthKey() {
+        return RepeatProgressStore.getMonthKeyJst();
+      }
+
+      function getActiveMonthKey() {
+        const cur = getCurrentMonthKey();
+        if (typeof AppState !== 'undefined' && AppState.repeatActiveMonth) {
+          const allowed = [
+            cur,
+            RepeatProgressStore.shiftMonthKey(cur, -1),
+            RepeatProgressStore.shiftMonthKey(cur, -2)
+          ];
+          if (allowed.includes(AppState.repeatActiveMonth)) return AppState.repeatActiveMonth;
+        }
+        return cur;
+      }
+
+      function setActiveMonthKey(mk) {
+        const cur = getCurrentMonthKey();
+        if (typeof AppState !== 'undefined') {
+          AppState.repeatActiveMonth = mk || cur;
+          AppState.repeatPrevEditEnabled = false;
+        }
+        resetClearArm();
+        renderModal();
+      }
+
+      function isEditableMonth(mk) {
+        const cur = getCurrentMonthKey();
+        if (mk === cur) return true;
+        return Boolean(typeof AppState !== 'undefined' && AppState.repeatPrevEditEnabled);
+      }
+
+      function resetClearArm() {
+        clearArmedMonth = '';
+        if (clearArmTimer) {
+          clearTimeout(clearArmTimer);
+          clearArmTimer = null;
+        }
+      }
+
+      function showStatusMessage(elId, text, kind) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (!text) {
+          el.textContent = '';
+          el.classList.add('hidden');
+          el.classList.remove('ok', 'err');
+          return;
+        }
+        el.textContent = text;
+        el.classList.remove('hidden', 'ok', 'err');
+        el.classList.add(kind === 'err' ? 'err' : 'ok');
+      }
+
+      function renderHeaderBadge() {
+        const btn = document.getElementById('btn-open-repeat-modal');
+        if (!btn) return;
+        const jst = RepeatProgressStore.getJstParts();
+        const rows = RepeatProgressStore.getMonthFareRows(jst.monthKey);
+        const summary = RepeatProgressStore.estimateMonthSummary(jst.monthKey);
+        btn.classList.remove('is-hot', 'is-achieved');
+
+        if (rows.inProgress.length > 0) {
+          const top = rows.inProgress[0];
+          btn.classList.add('is-hot');
+          btn.innerHTML =
+            '<span>🔄 ' + jst.month + '月</span>' +
+            '<span class="header-repeat-pill">' + top.fare + '円 あと' + top.remainingTo10 + '回</span>';
+          btn.setAttribute('title', jst.month + '月の進捗: ' + top.fare + '円が' + top.count + '/10回（タップして管理）');
+        } else if (summary.achievedFareCount > 0) {
+          btn.classList.add('is-achieved');
+          btn.innerHTML =
+            '<span>🔄 ' + jst.month + '月</span>' +
+            '<span class="header-repeat-pill">達成' + summary.achievedFareCount + '件・+' + summary.estimatedPoints + 'pt</span>';
+          btn.setAttribute('title', jst.month + '月のリピートポイント概算 +' + summary.estimatedPoints + 'pt（タップして管理）');
+        } else {
+          btn.innerHTML =
+            '<span>🔄 ' + jst.month + '月進捗</span>' +
+            '<span class="header-repeat-pill">記録</span>';
+          btn.setAttribute('title', '今月のリピートポイント乗車回数を記録・管理');
+        }
+      }
+
+      function renderUndoBannerHtml() {
+        const undo = typeof AppState !== 'undefined' ? AppState.repeatLastUndo : null;
+        if (!undo || !undo.id) return '';
+        return (
+          '<div class="repeat-undo-banner" role="status" aria-live="polite">' +
+            '<span>↩ ' + escapeHtml(undo.summary || '直前の変更') + '</span>' +
+            '<button type="button" class="repeat-undo-btn" data-repeat-undo-id="' + escapeHtml(undo.id) + '">元に戻す</button>' +
+          '</div>'
+        );
+      }
+
+      function renderMiniBar() {
+        const bar = document.getElementById('repeat-mini-bar');
+        if (!bar) return;
+        const style = RepeatProgressStore.getUiStyle();
+        if (style === 'modal') {
+          bar.classList.add('hidden');
+          bar.innerHTML = '';
+          return;
+        }
+        bar.classList.remove('hidden');
+
+        const jst = RepeatProgressStore.getJstParts();
+        const rows = RepeatProgressStore.getMonthFareRows(jst.monthKey);
+        const summary = RepeatProgressStore.estimateMonthSummary(jst.monthKey);
+        const topList = rows.all.slice(0, 6);
+
+        let bodyHtml = '';
+        if (topList.length === 0) {
+          bodyHtml =
+            '<div class="repeat-mini-empty">' +
+              '<span>今月の乗車回数メモはまだ未登録です（端末内保存・JST毎月1日切替）</span>' +
+              '<button type="button" class="repeat-mini-open-btn" data-repeat-open-modal="1">＋ 回数を記録</button>' +
+            '</div>';
+        } else {
+          const chipsHtml = topList.map((m) => {
+            const cls = m.status === 'in_progress'
+              ? 'is-progress'
+              : (m.status === 'achieved' ? 'is-achieved' : 'is-pinned-zero');
+            const sub = m.status === 'in_progress'
+              ? (m.count + '/10（あと' + m.remainingTo10 + '）')
+              : (m.status === 'achieved' ? (m.count + '回 達成') : '固定 0回');
+            return (
+              '<div class="repeat-mini-chip ' + cls + '">' +
+                '<button type="button" class="repeat-mini-chip-main" data-repeat-open-modal="1" title="詳細管理モーダルを開く">' +
+                  '<span>' + m.fare + '円</span>' +
+                  '<span class="repeat-mini-chip-sub">' + sub + '</span>' +
+                '</button>' +
+                '<button type="button" class="repeat-mini-plus-btn" data-repeat-quick-add="' + m.fare + '" aria-label="' + m.fare + '円の乗車回数を1回追加">+1</button>' +
+              '</div>'
+            );
+          }).join('');
+
+          bodyHtml =
+            '<div class="repeat-mini-head">' +
+              '<div class="repeat-mini-title-wrap">' +
+                '<span>🔄 ' + jst.month + '月の進捗</span>' +
+                '<span class="repeat-mini-meta">残り' + jst.remainingDaysInclusive + '日</span>' +
+                (summary.estimatedPoints > 0
+                  ? '<span class="repeat-mini-meta is-pts">概算 +' + summary.estimatedPoints + 'pt</span>'
+                  : '') +
+              '</div>' +
+              '<div class="repeat-mini-actions">' +
+                '<button type="button" class="repeat-mini-open-btn" data-repeat-open-modal="1">管理・先月</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="repeat-mini-chips">' + chipsHtml + '</div>';
+        }
+
+        bar.innerHTML = bodyHtml + renderUndoBannerHtml();
+      }
+
+      function renderFareRowHtml(meta, editable) {
+        const pct = Math.min(100, Math.round((meta.count / RepeatProgressStore.TARGET_RIDES) * 100));
+        const rowCls = meta.status === 'in_progress'
+          ? 'is-progress'
+          : (meta.status === 'achieved' ? 'is-achieved' : '');
+        const badgeCls = meta.status === 'in_progress'
+          ? 'is-progress'
+          : (meta.status === 'achieved' ? 'is-achieved' : 'is-zero');
+        const badgeText = meta.status === 'in_progress'
+          ? (meta.count + ' / 10回（あと' + meta.remainingTo10 + '回）')
+          : (meta.status === 'achieved' ? ('🎉 ' + meta.count + '回 達成（10%還元中）') : '0 / 10回（固定中）');
+        const ptsText = meta.status === 'achieved'
+          ? ('概算 +' + meta.estimatedPoints + 'pt（次+1回で+' + meta.nextBonusPoints + 'pt）')
+          : ('10回達成で +' + meta.fare + 'pt');
+        const disAttr = editable ? '' : ' disabled';
+        const pinCls = meta.isPinned ? ' is-pinned' : '';
+        const pinLabel = meta.isPinned ? '📌 固定中' : '📌 固定';
+
+        return (
+          '<div class="repeat-fare-row ' + rowCls + '" data-repeat-fare-row="' + meta.fare + '">' +
+            '<div class="repeat-fare-row-top">' +
+              '<div class="repeat-fare-title">' +
+                '<span class="repeat-fare-yen">' + meta.fare + '円</span>' +
+                '<span class="repeat-fare-badge ' + badgeCls + '">' + badgeText + '</span>' +
+              '</div>' +
+              '<button type="button" class="repeat-pin-btn' + pinCls + '" data-repeat-toggle-pin="' + meta.fare + '" aria-pressed="' + (meta.isPinned ? 'true' : 'false') + '">' + pinLabel + '</button>' +
+            '</div>' +
+            '<div class="repeat-bar-track"><div class="repeat-bar-fill' + (meta.status === 'achieved' ? ' is-achieved' : '') + '" style="width:' + pct + '%;"></div></div>' +
+            '<div class="repeat-fare-controls">' +
+              '<div class="repeat-step-group">' +
+                '<button type="button" class="repeat-step-btn" data-repeat-delta="' + meta.fare + ':-1"' + disAttr + ' aria-label="' + meta.fare + '円を1回減らす">−1</button>' +
+                '<input type="number" class="repeat-count-input" min="0" max="999" inputmode="numeric" value="' + meta.count + '" data-repeat-direct-fare="' + meta.fare + '"' + disAttr + ' aria-label="' + meta.fare + '円の乗車回数" />' +
+                '<button type="button" class="repeat-step-btn" data-repeat-delta="' + meta.fare + ':1"' + disAttr + ' aria-label="' + meta.fare + '円を1回増やす">+1</button>' +
+                '<button type="button" class="repeat-step-btn" data-repeat-delta="' + meta.fare + ':2"' + disAttr + ' aria-label="' + meta.fare + '円を往復2回増やす">+2</button>' +
+              '</div>' +
+              '<span class="repeat-pts-note">' + ptsText + '</span>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderModal() {
+        const modal = document.getElementById('repeat-modal');
+        if (!modal) return;
+
+        const jst = RepeatProgressStore.getJstParts();
+        const curKey = jst.monthKey;
+        const activeKey = getActiveMonthKey();
+        const editable = isEditableMonth(activeKey);
+        const monthList = [
+          { key: curKey, tag: '今月' },
+          { key: RepeatProgressStore.shiftMonthKey(curKey, -1), tag: '先月' },
+          { key: RepeatProgressStore.shiftMonthKey(curKey, -2), tag: '先々月' }
+        ];
+
+        const tabsEl = document.getElementById('repeat-month-tabs');
+        if (tabsEl) {
+          tabsEl.innerHTML = monthList.map((m) => {
+            const sum = RepeatProgressStore.estimateMonthSummary(m.key);
+            const activeCls = m.key === activeKey ? ' active' : '';
+            const sub = sum.totalRides > 0 ? (sum.totalRides + '回 / +' + sum.estimatedPoints + 'pt') : '記録なし';
+            return (
+              '<button type="button" role="tab" class="repeat-month-tab' + activeCls + '" data-repeat-month="' + m.key + '" aria-selected="' + (m.key === activeKey ? 'true' : 'false') + '">' +
+                escapeHtml(RepeatProgressStore.formatMonthLabelJa(m.key)) + '（' + m.tag + '）' +
+                '<small>' + sub + '</small>' +
+              '</button>'
+            );
+          }).join('');
+        }
+
+        const summary = RepeatProgressStore.estimateMonthSummary(activeKey);
+        const summaryEl = document.getElementById('repeat-summary-grid');
+        if (summaryEl) {
+          const thirdLabel = activeKey === curKey ? '今月の残り日数' : '達成運賃帯';
+          const thirdVal = activeKey === curKey
+            ? ('残り ' + jst.remainingDaysInclusive + '日')
+            : (summary.achievedFareCount + '件');
+          summaryEl.innerHTML =
+            '<div class="repeat-summary-card"><div class="repeat-summary-label">概算獲得ポイント</div><div class="repeat-summary-val is-primary">+' + summary.estimatedPoints + 'pt</div></div>' +
+            '<div class="repeat-summary-card"><div class="repeat-summary-label">記録済み乗車回数</div><div class="repeat-summary-val">' + summary.totalRides + '回</div></div>' +
+            '<div class="repeat-summary-card"><div class="repeat-summary-label">' + thirdLabel + '</div><div class="repeat-summary-val">' + thirdVal + '</div></div>';
+        }
+
+        const lockBar = document.getElementById('repeat-past-lock-bar');
+        const lockChk = document.getElementById('repeat-past-edit-toggle');
+        if (lockBar) lockBar.classList.toggle('hidden', activeKey === curKey);
+        if (lockChk) lockChk.checked = Boolean(typeof AppState !== 'undefined' && AppState.repeatPrevEditEnabled);
+
+        const undoEl = document.getElementById('repeat-modal-undo-banner');
+        if (undoEl) {
+          const undo = typeof AppState !== 'undefined' ? AppState.repeatLastUndo : null;
+          if (undo && undo.id) {
+            undoEl.classList.remove('hidden');
+            undoEl.innerHTML =
+              '<span>↩ ' + escapeHtml(undo.summary || '直前の変更') + '</span>' +
+              '<button type="button" class="repeat-undo-btn" data-repeat-undo-id="' + escapeHtml(undo.id) + '">元に戻す</button>';
+          } else {
+            undoEl.classList.add('hidden');
+            undoEl.innerHTML = '';
+          }
+        }
+
+        const rows = RepeatProgressStore.getMonthFareRows(activeKey);
+        const listEl = document.getElementById('repeat-fare-list-region');
+        if (listEl) {
+          const sections = [];
+          if (rows.inProgress.length > 0) {
+            sections.push(
+              '<div class="repeat-sec-head"><span>🔥 10回まで追い込み中（' + rows.inProgress.length + '件）</span><span>1〜9回</span></div>' +
+              '<div class="repeat-fare-list">' + rows.inProgress.map((m) => renderFareRowHtml(m, editable)).join('') + '</div>'
+            );
+          }
+          if (rows.achieved.length > 0) {
+            sections.push(
+              '<div class="repeat-sec-head"><span>🎉 10回達成・10%還元中（' + rows.achieved.length + '件）</span><span>10回以上</span></div>' +
+              '<div class="repeat-fare-list">' + rows.achieved.map((m) => renderFareRowHtml(m, editable)).join('') + '</div>'
+            );
+          }
+          if (rows.pinnedZero.length > 0) {
+            sections.push(
+              '<div class="repeat-sec-head"><span>📌 固定中の運賃（今月0回・' + rows.pinnedZero.length + '件）</span><span>+1で開始</span></div>' +
+              '<div class="repeat-fare-list">' + rows.pinnedZero.map((m) => renderFareRowHtml(m, editable)).join('') + '</div>'
+            );
+          }
+          if (sections.length === 0) {
+            listEl.innerHTML =
+              '<div class="repeat-empty-state">' +
+                (activeKey === curKey
+                  ? 'この月の記録はまだありません。<br>下のフォームからIC運賃を追加するか、よく使う運賃をピン留めして始められます。'
+                  : escapeHtml(RepeatProgressStore.formatMonthLabelJa(activeKey)) + 'の記録はありません。') +
+              '</div>';
+          } else {
+            listEl.innerHTML = sections.join('');
+          }
+        }
+
+        const addBox = document.getElementById('repeat-add-box');
+        if (addBox) addBox.classList.toggle('hidden', !editable);
+
+        const curStyle = RepeatProgressStore.getUiStyle();
+        modal.querySelectorAll('[data-repeat-style]').forEach((btn) => {
+          const isAct = btn.getAttribute('data-repeat-style') === curStyle;
+          btn.classList.toggle('active', isAct);
+          btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        });
+
+        const clearBtn = document.getElementById('btn-repeat-clear-month');
+        const clearHint = document.getElementById('repeat-clear-hint');
+        const hasAny = summary.totalRides > 0;
+        if (clearBtn) {
+          clearBtn.disabled = !editable || !hasAny;
+          const armed = clearArmedMonth === activeKey;
+          clearBtn.classList.toggle('is-armed', armed);
+          clearBtn.textContent = armed ? 'もう一度押して確定クリア' : 'この月の記録をクリア';
+        }
+        if (clearHint) {
+          clearHint.textContent = escapeHtml(RepeatProgressStore.formatMonthLabelJa(activeKey)) +
+            (hasAny ? 'の乗車回数をリセットできます（クリア後Undo可）' : 'にクリア対象の記録はありません');
+        }
+      }
+
+      function renderAll() {
+        renderHeaderBadge();
+        renderMiniBar();
+        if (typeof AppState !== 'undefined' && AppState.repeatModalOpen) {
+          renderModal();
+        }
+      }
+
+      function openModal(opts) {
+        const modal = document.getElementById('repeat-modal');
+        if (!modal) return;
+        const o = opts || {};
+        if (typeof AppState !== 'undefined') {
+          AppState.repeatModalOpen = true;
+          AppState.repeatActiveMonth = o.monthKey || getCurrentMonthKey();
+          AppState.repeatPrevEditEnabled = false;
+        }
+        resetClearArm();
+        showStatusMessage('repeat-add-msg', '', 'ok');
+        showStatusMessage('repeat-backup-status', '', 'ok');
+        modal.classList.remove('hidden');
+        if (document.body) document.body.classList.add('trp-sheet-open');
+        renderModal();
+      }
+
+      function closeModal() {
+        const modal = document.getElementById('repeat-modal');
+        if (!modal) return;
+        if (typeof AppState !== 'undefined') {
+          AppState.repeatModalOpen = false;
+          AppState.repeatPrevEditEnabled = false;
+        }
+        resetClearArm();
+        modal.classList.add('hidden');
+        if (document.body) document.body.classList.remove('trp-sheet-open');
+        renderHeaderBadge();
+        renderMiniBar();
+      }
+
+      function handleAddFare() {
+        const fareEl = document.getElementById('repeat-add-fare');
+        const cntEl = document.getElementById('repeat-add-count');
+        if (!fareEl) return;
+        const fareVal = Number(fareEl.value);
+        const cntVal = cntEl ? Math.max(1, Math.trunc(Number(cntEl.value || 1))) : 1;
+        const mk = getActiveMonthKey();
+        if (!isEditableMonth(mk)) {
+          showStatusMessage('repeat-add-msg', '過去月を編集するには上のロック解除チェックをONにしてください。', 'err');
+          return;
+        }
+        const res = RepeatProgressStore.addCount(fareVal, cntVal, { monthKey: mk });
+        if (!res.ok) {
+          showStatusMessage('repeat-add-msg', '100〜30000円の整数IC運賃を入力してください。', 'err');
+          return;
+        }
+        fareEl.value = '';
+        if (cntEl) cntEl.value = '1';
+        showStatusMessage(
+          'repeat-add-msg',
+          res.fare + '円を +' + cntVal + '回 記録しました（合計 ' + res.after + '回）' + (res.justAchieved ? ' 🎉 10回達成！' : ''),
+          'ok'
+        );
+      }
+
+      function handleClearMonthClick() {
+        const mk = getActiveMonthKey();
+        if (!isEditableMonth(mk)) return;
+        if (clearArmedMonth !== mk) {
+          clearArmedMonth = mk;
+          if (clearArmTimer) clearTimeout(clearArmTimer);
+          clearArmTimer = setTimeout(() => {
+            clearArmedMonth = '';
+            renderModal();
+          }, 5000);
+          renderModal();
+          return;
+        }
+        resetClearArm();
+        RepeatProgressStore.clearMonth(mk);
+      }
+
+      async function handleExportCopy() {
+        const json = RepeatProgressStore.exportBackupJson({ pretty: false });
+        const ta = document.getElementById('repeat-backup-textarea');
+        if (ta) ta.value = json;
+        try {
+          if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(json);
+            showStatusMessage('repeat-backup-status', '引き継ぎJSONをクリップボードへコピーしました。メモアプリ等へ保存してください。', 'ok');
+            return;
+          }
+        } catch (_) {
+          // fallback below
+        }
+        showStatusMessage('repeat-backup-status', '下のテキスト欄に引き継ぎJSONを出力しました。全選択してコピーしてください。', 'ok');
+      }
+
+      function handleExportDownload() {
+        const json = RepeatProgressStore.exportBackupJson({ pretty: true });
+        const jst = RepeatProgressStore.getJstParts();
+        const filename = 'trp-repeat-backup-' + jst.monthKey + '.json';
+        try {
+          const blob = new Blob([json], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showStatusMessage('repeat-backup-status', filename + ' を保存しました。', 'ok');
+        } catch (_) {
+          const ta = document.getElementById('repeat-backup-textarea');
+          if (ta) ta.value = json;
+          showStatusMessage('repeat-backup-status', 'ファイル保存に失敗したため、下のテキスト欄へ出力しました。コピーして保存してください。', 'err');
+        }
+      }
+
+      function renderBackupPreview(rawText) {
+        const previewEl = document.getElementById('repeat-backup-preview');
+        const repBtn = document.getElementById('btn-repeat-restore-replace');
+        const mrgBtn = document.getElementById('btn-repeat-restore-merge');
+        const inspected = RepeatProgressStore.inspectBackupJson(rawText);
+        if (!inspected.ok) {
+          inspectedBackupRaw = '';
+          if (previewEl) {
+            previewEl.classList.add('hidden');
+            previewEl.innerHTML = '';
+          }
+          if (repBtn) repBtn.classList.add('hidden');
+          if (mrgBtn) mrgBtn.classList.add('hidden');
+          showStatusMessage('repeat-backup-status', inspected.error || '読み込めませんでした。', 'err');
+          return inspected;
+        }
+        inspectedBackupRaw = rawText;
+        const p = inspected.preview;
+        const monthLines = p.months.length > 0
+          ? p.months.map((m) => escapeHtml(m.monthLabel) + '：' + m.fareCount + '運賃帯・計' + m.totalRides + '回').join('<br>')
+          : '（直近3ヶ月の乗車回数データなし）';
+        if (previewEl) {
+          previewEl.classList.remove('hidden');
+          previewEl.innerHTML =
+            '<strong>復元プレビュー（検証OK）</strong><br>' +
+            monthLines + '<br>' +
+            '固定運賃：' + p.pinnedFaresCount + '件';
+        }
+        if (repBtn) repBtn.classList.remove('hidden');
+        if (mrgBtn) mrgBtn.classList.remove('hidden');
+        showStatusMessage('repeat-backup-status', 'データ形式を確認しました。「上書き復元」または「統合」を選んで実行してください。', 'ok');
+        return inspected;
+      }
+
+      function handleRestore(mode) {
+        const ta = document.getElementById('repeat-backup-textarea');
+        const raw = inspectedBackupRaw || (ta ? ta.value : '');
+        const res = RepeatProgressStore.restoreBackupJson(raw, { mode });
+        if (!res.ok) {
+          showStatusMessage('repeat-backup-status', res.error || '復元に失敗しました。', 'err');
+          return res;
+        }
+        inspectedBackupRaw = '';
+        const previewEl = document.getElementById('repeat-backup-preview');
+        const repBtn = document.getElementById('btn-repeat-restore-replace');
+        const mrgBtn = document.getElementById('btn-repeat-restore-merge');
+        if (previewEl) previewEl.classList.add('hidden');
+        if (repBtn) repBtn.classList.add('hidden');
+        if (mrgBtn) mrgBtn.classList.add('hidden');
+        showStatusMessage(
+          'repeat-backup-status',
+          mode === 'merge' ? 'バックアップを現在の記録と統合して復元しました。' : 'バックアップを上書き復元しました。',
+          'ok'
+        );
+        renderAll();
+        return res;
+      }
+
+      function bindEvents() {
+        const openBtn = document.getElementById('btn-open-repeat-modal');
+        if (openBtn) openBtn.addEventListener('click', () => openModal());
+
+        const miniBar = document.getElementById('repeat-mini-bar');
+        if (miniBar) {
+          miniBar.addEventListener('click', (e) => {
+            const target = e.target;
+            if (!target || typeof target.closest !== 'function') return;
+            const undoBtn = target.closest('[data-repeat-undo-id]');
+            if (undoBtn) {
+              RepeatProgressStore.undoLastAction(undoBtn.getAttribute('data-repeat-undo-id'));
+              return;
+            }
+            const quickBtn = target.closest('[data-repeat-quick-add]');
+            if (quickBtn) {
+              const fare = Number(quickBtn.getAttribute('data-repeat-quick-add'));
+              RepeatProgressStore.addCount(fare, 1);
+              return;
+            }
+            const openTrigger = target.closest('[data-repeat-open-modal]');
+            if (openTrigger) {
+              openModal();
+            }
+          });
+        }
+
+        const modal = document.getElementById('repeat-modal');
+        if (modal) {
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+              closeModal();
+              return;
+            }
+            const target = e.target;
+            if (!target || typeof target.closest !== 'function') return;
+            if (target.closest('[data-repeat-close]')) {
+              closeModal();
+              return;
+            }
+            const monthBtn = target.closest('[data-repeat-month]');
+            if (monthBtn) {
+              setActiveMonthKey(monthBtn.getAttribute('data-repeat-month'));
+              return;
+            }
+            const undoBtn = target.closest('[data-repeat-undo-id]');
+            if (undoBtn) {
+              RepeatProgressStore.undoLastAction(undoBtn.getAttribute('data-repeat-undo-id'));
+              return;
+            }
+            const pinBtn = target.closest('[data-repeat-toggle-pin]');
+            if (pinBtn) {
+              const fare = Number(pinBtn.getAttribute('data-repeat-toggle-pin'));
+              RepeatProgressStore.togglePinnedFare(fare);
+              return;
+            }
+            const deltaBtn = target.closest('[data-repeat-delta]');
+            if (deltaBtn) {
+              const mk = getActiveMonthKey();
+              if (!isEditableMonth(mk)) return;
+              const raw = String(deltaBtn.getAttribute('data-repeat-delta') || '').split(':');
+              const fare = Number(raw[0]);
+              const delta = Number(raw[1]);
+              RepeatProgressStore.addCount(fare, delta, { monthKey: mk });
+              return;
+            }
+            const styleBtn = target.closest('[data-repeat-style]');
+            if (styleBtn) {
+              RepeatProgressStore.setUiStyle(styleBtn.getAttribute('data-repeat-style'));
+              return;
+            }
+          });
+
+          modal.addEventListener('change', (e) => {
+            const target = e.target;
+            if (!target) return;
+            if (target.id === 'repeat-past-edit-toggle') {
+              if (typeof AppState !== 'undefined') {
+                AppState.repeatPrevEditEnabled = Boolean(target.checked);
+              }
+              renderModal();
+              return;
+            }
+            if (target.hasAttribute && target.hasAttribute('data-repeat-direct-fare')) {
+              const mk = getActiveMonthKey();
+              if (!isEditableMonth(mk)) return;
+              const fare = Number(target.getAttribute('data-repeat-direct-fare'));
+              const val = Math.max(0, Math.trunc(Number(target.value || 0)));
+              RepeatProgressStore.setCount(fare, val, { monthKey: mk });
+            }
+          });
+        }
+
+        const addBtn = document.getElementById('btn-repeat-add-fare');
+        if (addBtn) addBtn.addEventListener('click', handleAddFare);
+        const addFareInput = document.getElementById('repeat-add-fare');
+        if (addFareInput) {
+          addFareInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleAddFare();
+            }
+          });
+        }
+
+        const clearBtn = document.getElementById('btn-repeat-clear-month');
+        if (clearBtn) clearBtn.addEventListener('click', handleClearMonthClick);
+
+        const copyBtn = document.getElementById('btn-repeat-export-copy');
+        if (copyBtn) copyBtn.addEventListener('click', () => { handleExportCopy(); });
+
+        const dlBtn = document.getElementById('btn-repeat-export-download');
+        if (dlBtn) dlBtn.addEventListener('click', handleExportDownload);
+
+        const fileBtn = document.getElementById('btn-repeat-import-file');
+        const fileInput = document.getElementById('repeat-import-file-input');
+        if (fileBtn && fileInput) {
+          fileBtn.addEventListener('click', () => fileInput.click());
+          fileInput.addEventListener('change', () => {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              const text = typeof reader.result === 'string' ? reader.result : '';
+              const ta = document.getElementById('repeat-backup-textarea');
+              if (ta) ta.value = text;
+              renderBackupPreview(text);
+            };
+            reader.readAsText(file);
+            fileInput.value = '';
+          });
+        }
+
+        const inspectBtn = document.getElementById('btn-repeat-inspect-backup');
+        if (inspectBtn) {
+          inspectBtn.addEventListener('click', () => {
+            const ta = document.getElementById('repeat-backup-textarea');
+            renderBackupPreview(ta ? ta.value : '');
+          });
+        }
+
+        const repBtn = document.getElementById('btn-repeat-restore-replace');
+        if (repBtn) repBtn.addEventListener('click', () => handleRestore('replace'));
+
+        const mrgBtn = document.getElementById('btn-repeat-restore-merge');
+        if (mrgBtn) mrgBtn.addEventListener('click', () => handleRestore('merge'));
+
+        if (!escBound && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+          escBound = true;
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && typeof AppState !== 'undefined' && AppState.repeatModalOpen) {
+              closeModal();
+            }
+          });
+        }
+      }
+
+      function init() {
+        if (!initialized) {
+          initialized = true;
+          bindEvents();
+          RepeatProgressStore.subscribe(() => {
+            renderAll();
+          });
+        }
+        renderAll();
+      }
+
+      return {
+        init,
+        renderAll,
+        renderHeaderBadge,
+        renderMiniBar,
+        renderModal,
+        openModal,
+        closeModal,
+        setActiveMonthKey,
+        renderBackupPreview,
+        handleRestore
+      };
+    })();
 `;
+

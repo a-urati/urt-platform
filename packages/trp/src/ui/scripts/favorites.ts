@@ -162,6 +162,7 @@ export const FAVORITES_SCRIPT = `
         AppState.pinnedFares = col.getRawItems();
         if (typeof syncPinnedFaresAcrossViews === 'function') syncPinnedFaresAcrossViews();
         if (typeof syncRouteMapZoneSelectPinnedMarks === 'function') syncRouteMapZoneSelectPinnedMarks();
+        if (typeof RepeatProgressUI !== 'undefined' && RepeatProgressUI && typeof RepeatProgressUI.renderAll === 'function') RepeatProgressUI.renderAll();
       }
     });
     AppState.pinnedFares = PinnedFaresFav.getRawItems();

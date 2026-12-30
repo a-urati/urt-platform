@@ -18,7 +18,10 @@ export const APP_BODY_HTML = `
           <p>JR東日本SuicaエリアのIC実運賃逆引き＆多段途中下車パズル計算</p>
         </div>
       </div>
-          <button type="button" id="ios-font-toggle" class="ios-font-toggle hidden" aria-label="文字サイズを切り替え（iOS用）" title="文字サイズを切り替え（標準 / 大 / 特大）">文字 標準</button>
+      <div class="header-actions">
+        <button type="button" id="btn-open-repeat-modal" class="header-repeat-btn" aria-haspopup="dialog" aria-controls="repeat-modal" title="今月のリピートポイント乗車回数を管理">🔄 進捗</button>
+        <button type="button" id="ios-font-toggle" class="ios-font-toggle hidden" aria-label="文字サイズを切り替え（iOS用）" title="文字サイズを切り替え（標準 / 大 / 特大）">文字 標準</button>
+      </div>
     </div>
   </header>
   <main>
@@ -27,6 +30,7 @@ export const APP_BODY_HTML = `
       <button class="tab-btn" id="tab-split" type="button">途中下車・分割ルート</button>
     </div>
 
+    <section id="repeat-mini-bar" class="repeat-mini-bar hidden" aria-label="今月のリピートポイント進捗"></section>
     <section id="saved-plans-shell" class="saved-plans-shell" aria-label="保存済みマイプラン"></section>
 
     <section id="panel-reachable" class="card">
@@ -408,6 +412,80 @@ export const TELEMETRY_MODAL_HTML = `
       </details>
 
       <div id="telemetry-modal-status" class="verify-status-msg hidden"></div>
+    </div>
+  </div>
+`;
+
+export const REPEAT_MODAL_HTML = `
+  <div id="repeat-modal" class="verify-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="repeat-modal-title">
+    <div class="verify-modal repeat-modal">
+      <div class="verify-modal-header">
+        <h3 id="repeat-modal-title">リピートポイント乗車回数メモ</h3>
+        <button type="button" class="verify-modal-close" data-repeat-close="1" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="repeat-privacy-note">
+        🔒 <strong>端末内保存のみ：</strong>この乗車回数メモはお使いのブラウザ内にのみ保存され、サーバーへは一切送信されません（直近3ヶ月分を自動保持・JST毎月1日切替）。
+      </div>
+
+      <div id="repeat-month-tabs" class="repeat-month-tabs" role="tablist" aria-label="表示月の切替"></div>
+      <div id="repeat-summary-grid" class="repeat-summary-grid"></div>
+
+      <div id="repeat-past-lock-bar" class="repeat-past-lock-bar hidden">
+        <span>過去月の振り返り表示中です（誤操作防止のためロック中）</span>
+        <label for="repeat-past-edit-toggle">
+          <input type="checkbox" id="repeat-past-edit-toggle" />
+          <span>過去月の記録を修正する</span>
+        </label>
+      </div>
+
+      <div id="repeat-modal-undo-banner" class="repeat-undo-banner hidden" role="status" aria-live="polite"></div>
+      <div id="repeat-fare-list-region"></div>
+
+      <div id="repeat-add-box" class="repeat-add-box">
+        <div style="font-size:0.76rem; font-weight:800; color:#334155;">＋ 運賃帯を追加して記録</div>
+        <div class="repeat-add-row">
+          <input id="repeat-add-fare" class="repeat-add-fare-input" type="number" min="100" max="30000" step="1" inputmode="numeric" placeholder="IC運賃（例: 209）" aria-label="追加するIC運賃（円）" />
+          <input id="repeat-add-count" class="repeat-add-cnt-input" type="number" min="1" max="999" step="1" inputmode="numeric" value="1" aria-label="追加する乗車回数" />
+          <button type="button" id="btn-repeat-add-fare" class="repeat-add-submit">追加</button>
+        </div>
+        <div id="repeat-add-msg" class="verify-status-msg hidden" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="repeat-settings-box">
+        <div class="repeat-style-row">
+          <span style="font-size:0.75rem; font-weight:800; color:#334155;">画面上部の表示スタイル</span>
+          <div class="repeat-style-seg" role="group" aria-label="進捗表示スタイル">
+            <button type="button" class="repeat-style-btn" data-repeat-style="bar">ミニバー常設</button>
+            <button type="button" class="repeat-style-btn" data-repeat-style="modal">ヘッダーのみ</button>
+          </div>
+        </div>
+        <div class="repeat-clear-row">
+          <span id="repeat-clear-hint">表示中の月の乗車回数をリセットできます</span>
+          <button type="button" id="btn-repeat-clear-month" class="repeat-danger-btn">この月の記録をクリア</button>
+        </div>
+      </div>
+
+      <details id="repeat-backup-details" class="repeat-backup-details">
+        <summary>📱 機種変更・バックアップ（引き継ぎデータ書き出し / 復元）</summary>
+        <div style="margin-top:6px; color:#475569; line-height:1.45;">
+          端末変更時やブラウザ削除前に、乗車回数メモと固定運賃をJSON形式で保存・復元できます（サーバー非保持）。
+        </div>
+        <div class="repeat-backup-actions">
+          <button type="button" id="btn-repeat-export-copy" class="repeat-backup-btn is-primary">引き継ぎデータをコピー</button>
+          <button type="button" id="btn-repeat-export-download" class="repeat-backup-btn">JSONファイル保存</button>
+          <button type="button" id="btn-repeat-import-file" class="repeat-backup-btn">JSONファイル読込</button>
+          <input type="file" id="repeat-import-file-input" accept="application/json,.json" class="hidden" />
+        </div>
+        <textarea id="repeat-backup-textarea" class="repeat-backup-textarea" placeholder="復元する場合はここに引き継ぎJSONを貼り付けて「内容を確認」を押してください"></textarea>
+        <div class="repeat-backup-actions">
+          <button type="button" id="btn-repeat-inspect-backup" class="repeat-backup-btn">内容を確認（プレビュー）</button>
+          <button type="button" id="btn-repeat-restore-replace" class="repeat-backup-btn is-primary hidden">上書き復元する</button>
+          <button type="button" id="btn-repeat-restore-merge" class="repeat-backup-btn hidden">多い回数で統合する</button>
+        </div>
+        <div id="repeat-backup-preview" class="repeat-backup-preview hidden"></div>
+        <div id="repeat-backup-status" class="verify-status-msg hidden" role="status" aria-live="polite"></div>
+      </details>
     </div>
   </div>
 `;

@@ -265,3 +265,166 @@ describe('Phase 6 Step 1A: リピートポイント乗車回数ストア・優�
     assert.equal(dst.Store.getCount(209, '2026-11', now), 11);
   });
 });
+
+class FakeClassList {
+  private set: Set<string>;
+  constructor(initial: string[] = []) {
+    this.set = new Set(initial);
+  }
+  add(...names: string[]) { names.forEach((n) => this.set.add(n)); }
+  remove(...names: string[]) { names.forEach((n) => this.set.delete(n)); }
+  toggle(name: string, force?: boolean) {
+    if (force === undefined) {
+      if (this.set.has(name)) { this.set.delete(name); return false; }
+      this.set.add(name); return true;
+    }
+    if (force) { this.set.add(name); return true; }
+    this.set.delete(name); return false;
+  }
+  contains(name: string) { return this.set.has(name); }
+}
+
+class FakeElement {
+  id: string;
+  innerHTML = '';
+  textContent = '';
+  value = '';
+  checked = false;
+  disabled = false;
+  classList: FakeClassList;
+  attrs = new Map<string, string>();
+  listeners = new Map<string, Array<(e: any) => void>>();
+  constructor(id: string, classes: string[] = []) {
+    this.id = id;
+    this.classList = new FakeClassList(classes);
+  }
+  setAttribute(k: string, v: string) { this.attrs.set(k, String(v)); }
+  getAttribute(k: string) { return this.attrs.has(k) ? this.attrs.get(k)! : null; }
+  hasAttribute(k: string) { return this.attrs.has(k); }
+  addEventListener(type: string, fn: (e: any) => void) {
+    const arr = this.listeners.get(type) || [];
+    arr.push(fn);
+    this.listeners.set(type, arr);
+  }
+  dispatch(type: string, eventObj: any = {}) {
+    (this.listeners.get(type) || []).forEach((fn) => fn(eventObj));
+  }
+  querySelectorAll() { return []; }
+  closest() { return null; }
+}
+
+describe('Phase 6 Step 1B: 進捗ミニバー・管理モーダル・UIスタイル切替・引き継ぎUI', () => {
+  it('renderAppHtml: ヘッダー進捗ボタン・進捗ミニバー・リピート管理モーダルが<script>前に出力されJS構文エラーゼロである', () => {
+    const html = renderAppHtml();
+    const scriptPos = html.indexOf('<script>');
+    const modalPos = html.indexOf('id="repeat-modal"');
+    const barPos = html.indexOf('id="repeat-mini-bar"');
+    const btnPos = html.indexOf('id="btn-open-repeat-modal"');
+
+    assert.ok(btnPos > 0 && btnPos < scriptPos, 'ヘッダー進捗ボタンが存在すること');
+    assert.ok(barPos > 0 && barPos < scriptPos, '進捗ミニバーが存在すること');
+    assert.ok(modalPos > 0 && modalPos < scriptPos, 'リピート管理モーダルが<script>より前に存在すること');
+    assert.ok(html.includes('お使いのブラウザ内にのみ保存され、サーバーへは一切送信されません'), '端末内保存のみの明記があること');
+    assert.ok(html.includes('btn-repeat-export-copy') && html.includes('btn-repeat-restore-merge'), '引き継ぎUIが含まれること');
+    assert.ok(html.includes('const RepeatProgressUI ='), 'RepeatProgressUI スクリプトが含まれること');
+    assert.equal((html.match(/<\/body>/g) || []).length, 1, '</body> が1回だけ閉じること');
+
+    const inlineJs = html.slice(scriptPos + '<script>'.length, html.lastIndexOf('</script>'));
+    assert.doesNotThrow(() => new Function(inlineJs), 'Step 1B 組み込み後もインラインJS構文エラーゼロであること');
+  });
+
+  it('RepeatProgressUI VM実実行: bar/modal切替・ヘッダーバッジ更新・過去月ロック・引き継ぎプレビュー復元が動作する', () => {
+    const ids = [
+      'btn-open-repeat-modal', 'repeat-mini-bar', 'repeat-modal',
+      'repeat-month-tabs', 'repeat-summary-grid', 'repeat-past-lock-bar',
+      'repeat-past-edit-toggle', 'repeat-modal-undo-banner', 'repeat-fare-list-region',
+      'repeat-add-box', 'repeat-add-fare', 'repeat-add-count', 'btn-repeat-add-fare',
+      'repeat-add-msg', 'btn-repeat-clear-month', 'repeat-clear-hint',
+      'btn-repeat-export-copy', 'btn-repeat-export-download', 'btn-repeat-import-file',
+      'repeat-import-file-input', 'repeat-backup-textarea', 'btn-repeat-inspect-backup',
+      'btn-repeat-restore-replace', 'btn-repeat-restore-merge', 'repeat-backup-preview',
+      'repeat-backup-status',
+    ];
+    const domMap = new Map<string, FakeElement>();
+    ids.forEach((id) => domMap.set(id, new FakeElement(id, id === 'repeat-modal' ? ['hidden'] : [])));
+    const bodyEl = new FakeElement('body');
+    const store = new Map<string, string>();
+    let pinned: number[] = [178];
+
+    const sandbox: Record<string, unknown> = {
+      console, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, URL,
+      setTimeout, clearTimeout,
+      window: {
+        location: { pathname: '/trp', search: '', href: 'https://example.com/trp' },
+        addEventListener: () => {},
+      },
+      document: {
+        body: bodyEl,
+        getElementById: (id: string) => domMap.get(id) || null,
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener: () => {},
+      },
+      localStorage: {
+        getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+        setItem: (k: string, v: string) => { store.set(k, String(v)); },
+        removeItem: (k: string) => { store.delete(k); },
+      },
+      PinnedFaresFav: {
+        getRawItems: () => [...pinned],
+        add: (v: number) => { if (!pinned.includes(v)) pinned.push(v); },
+        remove: (k: string) => { pinned = pinned.filter((x) => x !== Number(k)); },
+        setAll: (arr: number[]) => { pinned = Array.from(arr); },
+      },
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(
+      CORE_SCRIPT + '\n' + REPEAT_PROGRESS_SCRIPT + '\nthis.__Store = RepeatProgressStore;\nthis.__UI = RepeatProgressUI;\nthis.__AppState = AppState;',
+      sandbox
+    );
+    const Store = sandbox.__Store as Record<string, (...args: any[]) => any>;
+    const UI = sandbox.__UI as Record<string, (...args: any[]) => any>;
+    const AppState = sandbox.__AppState as Record<string, any>;
+
+    UI.init();
+
+    // デフォルト bar モードではミニバーが表示され固定運賃(178円)が出る
+    assert.equal(domMap.get('repeat-mini-bar')!.classList.contains('hidden'), false);
+    assert.ok(domMap.get('repeat-mini-bar')!.innerHTML.includes('178円'));
+
+    // 追い込み中(8回)を追加するとヘッダーバッジが is-hot になり「あと2回」表示になる
+    Store.setCount(209, 8);
+    assert.equal(domMap.get('btn-open-repeat-modal')!.classList.contains('is-hot'), true);
+    assert.ok(domMap.get('btn-open-repeat-modal')!.innerHTML.includes('209円 あと2回'));
+
+    // modal モードへ切り替えるとミニバーが非表示になる
+    Store.setUiStyle('modal');
+    assert.equal(domMap.get('repeat-mini-bar')!.classList.contains('hidden'), true);
+    Store.setUiStyle('bar');
+    assert.equal(domMap.get('repeat-mini-bar')!.classList.contains('hidden'), false);
+
+    // モーダルを開いて先月タブへ切り替えると過去月ロックバーが表示され追加フォームが隠れる
+    UI.openModal();
+    assert.equal(AppState.repeatModalOpen, true);
+    assert.equal(domMap.get('repeat-modal')!.classList.contains('hidden'), false);
+    const prevKey = Store.getPrevMonthKeyJst();
+    UI.setActiveMonthKey(prevKey);
+    assert.equal(domMap.get('repeat-past-lock-bar')!.classList.contains('hidden'), false);
+    assert.equal(domMap.get('repeat-add-box')!.classList.contains('hidden'), true);
+
+    // 引き継ぎJSON書き出し → プレビュー検証 → 復元
+    const exported = Store.exportBackupJson();
+    Store.setCount(209, 0);
+    const previewRes = UI.renderBackupPreview(exported);
+    assert.equal(previewRes.ok, true);
+    assert.equal(domMap.get('btn-repeat-restore-replace')!.classList.contains('hidden'), false);
+    const restoreRes = UI.handleRestore('replace');
+    assert.equal(restoreRes.ok, true);
+    assert.equal(Store.getCount(209), 8);
+
+    UI.closeModal();
+    assert.equal(AppState.repeatModalOpen, false);
+    assert.equal(domMap.get('repeat-modal')!.classList.contains('hidden'), true);
+  });
+});
+

@@ -891,6 +891,10 @@ export const BOOTSTRAP_SCRIPT = `
       });
     })();
 
+    if (typeof RepeatProgressUI !== 'undefined' && RepeatProgressUI && typeof RepeatProgressUI.init === 'function') {
+      RepeatProgressUI.init();
+    }
+
     if (typeof Telemetry !== 'undefined' && Telemetry && typeof Telemetry.init === 'function') {
       Telemetry.init();
     }
