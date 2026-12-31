@@ -26,5 +26,14 @@
       "service": "ntf-core",
       "entrypoint": "NtfService"
     }
-  ]
+  ],
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "trp-preview-db",
+        "database_id": "cba2741f-546c-4271-abed-c3f59279eac5"
+      }
+    ]
+  }
 }
